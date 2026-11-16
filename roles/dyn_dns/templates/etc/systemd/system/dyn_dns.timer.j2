@@ -1,0 +1,14 @@
+# Managed by ansible. Editing is useless
+# Sheridan
+
+[Unit]
+Description=Periodic run of dyn_dns registrar
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec={{ dyn_dns.interval_sec }}s
+RandomizedDelaySec={{ dyn_dns.randomized_delay_sec }}s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,257 @@
+{#- Managed by ansible. Editing is useless -#}
+{#- The body is {% raw %}{% endraw %}-wrapped: pure python, config comes from config.json -#}
+#!/usr/bin/env python3
+"""dyn_dns: dynamic AAAA registrar.
+
+Correlates DHCPv4 leases (mac -> hostname) with IPv6 neighbor table entries
+(mac -> SLAAC address) and publishes AAAA records for names that belong to
+the inventory (exact MAC match first, then lease hostname == inventory host
+name or alias, case-insensitive). Unknown names are never registered.
+"""
+{% raw %}
+import argparse
+import ipaddress
+import json
+import os
+import re
+import subprocess
+import sys
+from datetime import datetime
+
+CONFIG_PATH = os.environ.get('DYN_DNS_CONFIG', '/etc/dyn_dns/config.json')
+
+
+def load_json(path, default=None):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+
+def sanitize(name):
+    if not name:
+        return ''
+    s = re.sub(r'[^a-z0-9]+', '-', name.lower())
+    return s.strip('-')
+
+
+def lease_is_active(block, now):
+    if 'binding state active' not in block:
+        return False
+    m = re.search(r'ends\s+\d+\s+(\d{4}/\d{2}/\d{2})\s+(\d{2}:\d{2}:\d{2});', block)
+    if not m:
+        return 'ends never' in block
+    try:
+        ends = datetime.strptime(m.group(1) + ' ' + m.group(2), '%Y/%m/%d %H:%M:%S')
+    except ValueError:
+        return False
+    return ends > now
+
+
+def parse_leases(text):
+    """mac(lower) -> {'hostname': str|None, 'active': bool}.
+
+    Any still-active block activates the mac; hostname is taken from the
+    newest block that carries one.
+    """
+    now = datetime.now()
+    leases = {}
+    for block in re.findall(r'lease\s+\S+\s+\{(.*?)\n\}', text, re.S):
+        if 'abandoned' in block:
+            continue
+        m = re.search(r'hardware ethernet (\S+);', block)
+        if not m:
+            continue
+        mac = m.group(1).lower().rstrip(';')
+        hn = re.search(r'option host-name "([^"]+)"', block)
+        rec = leases.setdefault(mac, {'hostname': None, 'active': False})
+        if hn:
+            rec['hostname'] = hn.group(1)
+        if lease_is_active(block, now):
+            rec['active'] = True
+    return leases
+
+
+def parse_neigh(output, slaac_net):
+    """[(ipv6 address, mac)] only within SLAAC pool, usable states."""
+    neigh = []
+    for line in output.splitlines():
+        parts = line.split()
+        if len(parts) < 3:
+            continue
+        try:
+            addr = ipaddress.ip_address(parts[0])
+        except ValueError:
+            continue
+        if addr not in slaac_net:
+            continue
+        if 'lladdr' not in parts:
+            continue
+        mac = parts[parts.index('lladdr') + 1].lower()
+        if 'router' in parts or 'FAILED' in parts or 'INCOMPLETE' in parts:
+            continue
+        neigh.append((addr, mac))
+    return neigh
+
+
+def build_hostname_index(host_map):
+    """sanitized hostname/alias -> inventory name"""
+    index = {}
+    for entry in host_map.values():
+        for n in [entry['name']] + list(entry.get('aliases', [])):
+            key = sanitize(n)
+            if key:
+                index.setdefault(key, entry['name'])
+    return index
+
+
+def desired_records(cfg, host_map, leases, neigh):
+    host_index = build_hostname_index(host_map)
+    desired = {}
+    claimed = {}
+    unmatched = set()
+    for addr, mac in neigh:
+        entry = host_map.get(mac)
+        name = None
+        if entry:
+            name = entry['name']
+        else:
+            rec = leases.get(mac)
+            if rec and rec['hostname']:
+                name = host_index.get(sanitize(rec['hostname']))
+                if not name:
+                    unmatched.add(rec['hostname'])
+        if name:
+            desired.setdefault(name, set()).add(str(addr))
+            claimed.setdefault(str(addr), set()).add(mac)
+    return desired, claimed, unmatched
+
+
+def macs_for_name(name, host_map, leases, host_index):
+    macs = set()
+    for mac, entry in host_map.items():
+        if entry['name'] == name:
+            macs.add(mac)
+    for mac, rec in leases.items():
+        if rec['active'] and rec['hostname'] and host_index.get(sanitize(rec['hostname'])) == name:
+            macs.add(mac)
+    return macs
+
+
+def merge_state(cfg, current, claimed, state, host_map, leases, host_index):
+    """Keep last published addresses while the lease is still active and the
+    address was not claimed by a different mac (ND entries age out when a
+    device is quiet; the zone record must not flap)."""
+    merged = {k: set(v) for k, v in current.items()}
+    for name, addrs in state.items():
+        if name in merged:
+            continue
+        macs = macs_for_name(name, host_map, leases, host_index)
+        if not any(leases.get(m, {}).get('active') for m in macs):
+            continue
+        for a in addrs:
+            claimants = claimed.get(a, set())
+            if not claimants or claimants & macs:
+                merged.setdefault(name, set()).add(a)
+    return merged
+
+
+def nsupdate_zone(cfg, ops):
+    if not ops:
+        return 0
+    script = 'server %s %d\nzone %s\n' % (cfg['dns_server'], cfg['dns_port'], cfg['domain'])
+    script += '\n'.join(ops) + '\nsend\n'
+    proc = subprocess.run(
+        ['nsupdate', '-k', cfg['key_file']],
+        input=script, text=True, capture_output=True)
+    if proc.returncode != 0:
+        sys.stderr.write('nsupdate failed rc=%d: %s\n' % (proc.returncode, proc.stderr.strip()))
+    return proc.returncode
+
+
+def plan_ops(cfg, desired, state):
+    ttl = cfg['ttl']
+    domain = cfg['domain']
+    ops = []
+    for name, addrs in desired.items():
+        old = set(state.get(name, []))
+        if old == addrs:
+            continue
+        for a in sorted(old - addrs):
+            ops.append('update delete %s.%s. %d AAAA %s' % (name, domain, ttl, a))
+        for a in sorted(addrs - old):
+            ops.append('update add %s.%s. %d AAAA %s' % (name, domain, ttl, a))
+    for name in state:
+        if name not in desired:
+            for a in sorted(state[name]):
+                ops.append('update delete %s.%s. %d AAAA %s' % (name, domain, ttl, a))
+    return ops
+
+
+def nft_add(cfg, addrs):
+    base = cfg.get('nft_base')
+    if not base:
+        return
+    for a in sorted(addrs):
+        try:
+            subprocess.run(base + ['{', a, '}'], capture_output=True)
+        except OSError:
+            break
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--config', default=CONFIG_PATH)
+    args = parser.parse_args()
+
+    cfg = load_json(args.config)
+    if not cfg:
+        sys.stderr.write('missing config %s\n' % args.config)
+        return 2
+
+    host_map = load_json(cfg['map_file'], {}) or {}
+    try:
+        lease_text = open(cfg['leases_file']).read()
+    except OSError as e:
+        sys.stderr.write('leases: %s\n' % e)
+        return 2
+    proc = subprocess.run(['ip', '-6', 'neigh', 'show', 'dev', cfg['interface']],
+                          text=True, capture_output=True)
+    if proc.returncode != 0:
+        sys.stderr.write('ip neigh: %s\n' % proc.stderr.strip())
+        return 2
+
+    slaac_net = ipaddress.ip_network(cfg['slaac_network'], strict=False)
+    leases = parse_leases(lease_text)
+    neigh = parse_neigh(proc.stdout, slaac_net)
+    current, claimed, unmatched = desired_records(cfg, host_map, leases, neigh)
+    state = load_json(cfg['state_file'], {}) or {}
+    host_index = build_hostname_index(host_map)
+    desired = merge_state(cfg, current, claimed, state, host_map, leases, host_index)
+
+    ops = plan_ops(cfg, desired, state)
+    for hn in sorted(unmatched):
+        print('UNMATCHED lease hostname: %r' % hn)
+    if args.dry_run:
+        print('dry-run: %d op(s)' % len(ops))
+        for op in ops:
+            print('  ' + op)
+        print('desired: %s' % json.dumps({k: sorted(v) for k, v in desired.items()}, indent=2))
+        return 0
+
+    rc = nsupdate_zone(cfg, ops)
+    nft_add(cfg, {a for addrs in desired.values() for a in addrs})
+    new_state = {k: sorted(v) for k, v in desired.items()}
+    if rc == 0 and new_state != state:
+        os.makedirs(os.path.dirname(cfg['state_file']), exist_ok=True)
+        with open(cfg['state_file'], 'w') as f:
+            json.dump(new_state, f)
+    print('dyn_dns: %d op(s), rc=%d, names=%d, neigh=%d' % (len(ops), rc, len(desired), len(neigh)))
+    return rc
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+{% endraw %}

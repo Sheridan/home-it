@@ -23,3 +23,8 @@ Domains={{ networks[target_interface.network].domain }}
 {% if target_interface.tunnel is defined %}
 Tunnel={{ target_interface.tunnel }}
 {% endif %}
+{% for prefix in target_interface.onlink_prefixes|default([]) %}
+
+[Route]
+Destination={{ prefix.full }}
+{% endfor %}

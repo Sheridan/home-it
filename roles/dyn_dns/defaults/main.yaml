@@ -1,0 +1,13 @@
+---
+  dyn_dns:
+    key_name: dyn_dns
+    key_file: /etc/bind/dyn_dns.key
+    map_file: /etc/dyn_dns/map.json
+    config_file: /etc/dyn_dns/config.json
+    state_file: /var/lib/dyn_dns/state.json
+    leases_file: /var/lib/dhcp/dhcpd.leases.4
+    script_path: /usr/local/bin/dyn_dns.py
+    ttl: 120
+    interval_sec: 180
+    randomized_delay_sec: 30
+    nft_set_path: inet filter dynamic_6_owned

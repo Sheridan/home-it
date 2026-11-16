@@ -4,3 +4,4 @@ vars_plugins/__pycache__
 vars_plugins/*pyc
 .vault-password
 plugins
+__pycache__/

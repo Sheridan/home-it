@@ -1,0 +1,63 @@
+{#- Managed by ansible. Editing is useless -#}
+{#- Shared renderer for inventory-derived nft objects:
+    empty defines/sets are simply not generated; chains must guard with has_*_addrs.
+    delegate.ipv6=false filters v6 addresses out of all nft objects. -#}
+{% macro _addrs_of(hostvar, ip_version) -%}
+  {%- set ns = namespace(addrs=[]) -%}
+  {%- for iface in hostvar.network|default([]) -%}
+    {%- set ipv6_disabled = iface.delegate is defined and iface.delegate.ipv6 is defined and not iface.delegate.ipv6 -%}
+    {%- if iface.ip is defined and iface.ip[ip_version] is defined and iface.ip[ip_version] is mapping and iface.ip[ip_version].ip is defined and (ip_version == 'ipv4' or not ipv6_disabled) -%}
+      {%- set _ = ns.addrs.append(iface.ip[ip_version].ip) -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {{ ns.addrs }}
+{%- endmacro -%}
+{% macro _group_refs(group_hostnames, ip_version) -%}
+  {%- set ns = namespace(refs=[]) -%}
+  {%- for h in group_hostnames -%}
+    {%- if _addrs_of(hostvars[h], ip_version)|from_yaml|length -%}
+      {%- set _ = ns.refs.append('$host__' ~ (h|replace('-','_')) ~ '__' ~ ip_version) -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {{ ns.refs }}
+{%- endmacro -%}
+{% macro has_host_addrs(hostvar, ip_version) -%}
+  {{- 1 if _addrs_of(hostvar, ip_version)|from_yaml|length else 0 -}}
+{%- endmacro -%}
+{% macro has_group_addrs(group_hostnames, ip_version) -%}
+  {{- 1 if _group_refs(group_hostnames, ip_version)|from_yaml|length else 0 -}}
+{%- endmacro -%}
+{% macro render_host_define(base_name, hostvar, ip_version) -%}
+  {%- set addrs = _addrs_of(hostvar, ip_version)|from_yaml|sort|list -%}
+  {%- if addrs %}
+define {{ base_name }}__{{ ip_version }} = {
+{% for a in addrs %}  {{ a }}{% if not loop.last %},{% endif %}
+{% endfor %}}
+{% endif -%}
+{%- endmacro -%}
+{% macro render_host_set(base_name, hostvar, ip_version) -%}
+  {%- if _addrs_of(hostvar, ip_version)|from_yaml|length %}
+set {{ base_name }}__{{ ip_version }} {
+  type {{ ip_version }}_addr
+  flags constant
+  elements = ${{ base_name }}__{{ ip_version }}
+}
+{% endif -%}
+{%- endmacro -%}
+{% macro render_group_define(base_name, group_hostnames, ip_version) -%}
+  {%- set refs = _group_refs(group_hostnames, ip_version)|from_yaml|sort|list -%}
+  {%- if refs %}
+define {{ base_name }}__{{ ip_version }} = {
+{% for r in refs %}  {{ r }}{% if not loop.last %},{% endif %}
+{% endfor %}}
+{% endif -%}
+{%- endmacro -%}
+{% macro render_group_set(base_name, group_hostnames, ip_version) -%}
+  {%- if _group_refs(group_hostnames, ip_version)|from_yaml|length %}
+set {{ base_name }}__{{ ip_version }} {
+  type {{ ip_version }}_addr
+  flags constant
+  elements = ${{ base_name }}__{{ ip_version }}
+}
+{% endif -%}
+{%- endmacro -%}

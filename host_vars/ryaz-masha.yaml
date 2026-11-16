@@ -5,3 +5,5 @@
     ip: "{{ query('ship', 'ip', 121) | first }}"
     network: 'home'
     type: 'dhcp'
+    delegate:
+      ipv6: false

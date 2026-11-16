@@ -6,6 +6,8 @@
     ipv6_link_local: "fe80::6f82:29d:4b5b:1889"
     network: 'home'
     type: 'dhcp'
+    delegate:
+      ipv6: false
 
 
   firewall:

@@ -1,0 +1,17 @@
+{#- Managed by ansible. Editing is useless -#}
+{%- set iface = network|selectattr('ifname', 'match', 'internal_.*')|first -%}
+{%- set nft_toks = ['nft', 'add', 'element'] + dyn_dns.nft_set_path.split() -%}
+{
+  "domain": "{{ networks.home.domain }}",
+  "dns_server": "127.0.0.1",
+  "dns_port": 53,
+  "slaac_network": "{{ networks.home.slaac.full }}",
+  "interface": "{{ iface.ifname }}",
+  "leases_file": "{{ dyn_dns.leases_file }}",
+  "map_file": "{{ dyn_dns.map_file }}",
+  "state_file": "{{ dyn_dns.state_file }}",
+  "key_file": "{{ dyn_dns.key_file }}",
+  "config_source": "{{ dyn_dns.config_file }}",
+  "ttl": {{ dyn_dns.ttl }},
+  "nft_base": {{ nft_toks|tojson }}
+}

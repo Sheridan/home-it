@@ -1,0 +1,75 @@
+---
+- name: Create dyn_dns directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: 0755
+  loop:
+  - /etc/dyn_dns
+  - /var/lib/dyn_dns
+
+- name: Check TSIG key presence
+  stat:
+    path: "{{ dyn_dns.key_file }}"
+  register: dyn_dns_key_stat
+
+- name: Generate TSIG key for dynamic DNS updates
+  command: "tsig-keygen -a hmac-sha256 {{ dyn_dns.key_name }}"
+  when: not dyn_dns_key_stat.stat.exists
+  register: dyn_dns_key_gen
+  changed_when: true
+
+- name: Install TSIG key file
+  copy:
+    content: "{{ dyn_dns_key_gen.stdout }}\n"
+    dest: "{{ dyn_dns.key_file }}"
+    owner: root
+    group: named
+    mode: 0640
+  when: dyn_dns_key_gen is changed
+  notify: reload named
+
+- name: Render host map (mac to name/aliases)
+  template:
+    src: etc/dyn_dns/map.json.j2
+    dest: "{{ dyn_dns.map_file }}"
+    owner: root
+    group: root
+    mode: 0644
+
+- name: Render registrar configuration
+  template:
+    src: etc/dyn_dns/config.json.j2
+    dest: "{{ dyn_dns.config_file }}"
+    owner: root
+    group: root
+    mode: 0644
+
+- name: Install registrar script
+  template:
+    src: usr/local/bin/dyn_dns.py.j2
+    dest: "{{ dyn_dns.script_path }}"
+    owner: root
+    group: root
+    mode: 0755
+
+- name: Install systemd units
+  template:
+    src: "etc/systemd/system/{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: 0644
+  loop:
+  - dyn_dns.service
+  - dyn_dns.timer
+
+- name: Enable and start registrar timer
+  systemd:
+    name: dyn_dns.timer
+    enabled: yes
+    state: started
+    daemon_reload: yes
+  when: not ansible_check_mode

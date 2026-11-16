@@ -1,0 +1,19 @@
+---
+# Дамп merged_vars для golden-сравнения до/после правок vars-плагина
+# ВАЖНО: playbook лежит в корне репозитория — vars_plugins/ резолвятся только относительно каталога playbook.
+# Запуск: ansible-playbook dump-merged-vars.yaml -e out_prefix=before
+- hosts: gate,spc,cephos-mirzamon,wpc
+  gather_facts: false
+  vars_files:
+  - vars/vault.yaml
+  - vars/dns.yaml
+  - vars/network.yaml
+  - vars/ssh_keys.yaml
+  - vars/telegram.yaml
+  tasks:
+  - name: Dump merged_vars to json
+    copy:
+      content: "{{ merged_vars | to_nice_json(sort_keys=True) }}"
+      dest: "/tmp/opencode/merged-vars-{{ out_prefix }}-{{ inventory_hostname }}.json"
+      mode: 0644
+    delegate_to: localhost

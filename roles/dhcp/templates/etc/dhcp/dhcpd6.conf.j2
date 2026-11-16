@@ -55,8 +55,9 @@ shared-network "{{ networks.home.domain }}"
 }
 
 {% for inventory_hostname in query('inventory_hostnames', 'all')|difference(['gate'])|sort -%}
-  {%- for hostname_interface in hostvars[inventory_hostname].network -%}
-    {%- if 'mac' in hostname_interface and 'ipv6' in hostname_interface.ip -%}
+  {%- for hostname_interface in hostvars[inventory_hostname].network|default([]) -%}
+    {%- set ipv6_disabled = hostname_interface.delegate is defined and hostname_interface.delegate.ipv6 is defined and not hostname_interface.delegate.ipv6 -%}
+    {%- if 'mac' in hostname_interface and hostname_interface.ip is defined and 'ipv6' in hostname_interface.ip and not ipv6_disabled -%}
 host {{ inventory_hostname }}_{{ hostname_interface.mac|regex_replace(':', '_') }}
 {
   hardware ethernet {{ hostname_interface.mac }};

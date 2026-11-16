@@ -1,17 +1,13 @@
 # Managed by ansible. Editing is useless
 # Sheridan
 
-{# per group #}
+{% from 'sets_common.j2' import render_group_set with context %}
+{# per group; sets for empty address groups are not generated #}
 {%  for group_name in groups|sort                                                             %}
-{%    set group_hosts = query('inventory_hostnames', group_name)|difference(['gate'])         %}
+{%    set group_hosts = query('inventory_hostnames', group_name)|difference(['gate'])|sort|list %}
 {%    if group_hosts|length                                                                   %}
-{%      set nft_group_name = group_name | replace('-','_')                                    %}
-{%      for ip_version in ['ipv6', 'ipv4']                                                    %}
-set group__{{ nft_group_name }}__{{ ip_version }} {
-  type {{ ip_version }}_addr
-  flags constant
-  elements = $group__{{ nft_group_name }}__{{ ip_version }}
-}
-{%      endfor                                                                                %}
+{%      set nft_base = 'group__' + (group_name | replace('-','_'))                            %}
+{{        render_group_set(nft_base, group_hosts, 'ipv6')                                     }}
+{{        render_group_set(nft_base, group_hosts, 'ipv4')                                     }}
 {%    endif                                                                                   %}
 {%  endfor                                                                                    %}

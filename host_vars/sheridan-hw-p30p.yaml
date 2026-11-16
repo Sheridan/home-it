@@ -5,6 +5,8 @@
     ip: "{{ query('ship', 'ip', 211) | first }}"
     network: 'home'
     type: 'dhcp'
+    delegate:
+      ipv6: false
 
   firewall:
     host_to_internet:

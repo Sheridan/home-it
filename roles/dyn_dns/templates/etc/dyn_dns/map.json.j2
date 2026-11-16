@@ -1,0 +1,18 @@
+{#- Managed by ansible. Editing is useless -#}
+{#- mac -> {name, aliases} map for the registrar -#}
+{%- set entries = {} -%}
+{%- for h in query('inventory_hostnames', 'all')|difference(['gate'])|sort -%}
+  {%- for iface in hostvars[h].network|default([]) -%}
+    {%- if 'mac' in iface and ('ifname' not in iface or 'external' not in iface.ifname) -%}
+      {%- set als = (iface.dns.aliases if (iface.dns is defined and iface.dns is mapping and iface.dns.aliases is defined) else [])|map('lower')|list -%}
+      {%- set existing = entries.get(iface.mac|lower) -%}
+      {%- if existing -%}
+        {%- set merged = {'name': existing.name, 'aliases': (existing.aliases + als)|unique|list} -%}
+      {%- else -%}
+        {%- set merged = {'name': h, 'aliases': als} -%}
+      {%- endif -%}
+      {%- set _ = entries.update({iface.mac|lower: merged}) -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endfor -%}
+{{ entries | to_nice_json }}

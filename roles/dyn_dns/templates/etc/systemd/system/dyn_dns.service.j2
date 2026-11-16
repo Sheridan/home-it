@@ -1,0 +1,11 @@
+# Managed by ansible. Editing is useless
+# Sheridan
+
+[Unit]
+Description=Dynamic IPv6 DNS registrar (DHCPv4 lease x IPv6 ND -> AAAA)
+Wants=named.service
+After=network-online.target named.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 {{ dyn_dns.script_path }}

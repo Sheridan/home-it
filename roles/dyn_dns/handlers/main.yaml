@@ -1,0 +1,5 @@
+---
+  - name: reload named
+    systemd:
+      name: named
+      state: reloaded

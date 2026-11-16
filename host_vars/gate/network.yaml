@@ -12,6 +12,8 @@
     ip: "{{ query('ship', 'ip', 1) | first }}"
     network: 'home'
     type: 'static'
+    onlink_prefixes:
+      - "{{ networks.home.slaac }}"
 
   - name: "External KIS"
     ifname: "external_kis_0"

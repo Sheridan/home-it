@@ -9,5 +9,5 @@ MTUBytes=1480
 
 [Tunnel]
 Local={{ v4_interface.ip.ipv4.ip }}
-Remote={{ networks.henet.tunnel_addr | ipaddr('address') }}
+Remote={{ networks.henet.tunnel_addr | ansible.utils.ipaddr('address') }}
 TTL=255

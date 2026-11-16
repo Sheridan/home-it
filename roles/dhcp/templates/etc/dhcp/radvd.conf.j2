@@ -15,12 +15,12 @@ interface {{ interface.ifname }}
         AdvAutonomous off;
         AdvRouterAddr on;
     };
-    {# prefix {{ networks.home.slaac.full }}
+    prefix {{ networks.home.slaac.full }}
     {
         AdvOnLink on;
         AdvAutonomous on;
         AdvRouterAddr on;
-    }; #}
+    };
     {#
     # AdvRASrcAddress
     # {

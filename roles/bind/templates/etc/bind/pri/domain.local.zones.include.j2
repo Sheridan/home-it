@@ -7,6 +7,11 @@ zone "{{ networks.home.domain }}" in
         type master;
         file "/etc/bind/pri/{{ networks.home.domain }}.zone";
         notify no;
+        journal "dyn-{{ networks.home.domain | replace('.', '-') }}";
+        update-policy
+        {
+                grant dyn_dns. subdomain {{ networks.home.domain }}. AAAA;
+        };
 };
 
 {#

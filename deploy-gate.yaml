@@ -8,7 +8,6 @@
   - vars/ssh_keys.yaml
   - vars/telegram.yaml
   - vars/network_services.yaml
-  - vars/tor.yaml
   roles:
   - { role: portage, tags: portage }
   - { role: packages, tags: packages }
@@ -26,6 +25,7 @@
   - { role: logrotate, tags: logrotate }
   - { role: journald, tags: journald }
   - { role: bind, tags: bind }
+  - { role: dyn_dns, tags: dyn_dns }
   - { role: dhcp, tags: dhcp }
   - { role: firewall, tags: firewall }
   - { role: ntpd, tags: ntpd }

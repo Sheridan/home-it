@@ -1,0 +1,9 @@
+# Managed by ansible. Editing is useless
+# Sheridan
+
+{# dynamic set of known SLAAC-issued v6 addresses; elements added by dyn_dns registrar; timeout purges stale ones -#}
+set dynamic_6_owned {
+  type ipv6_addr
+  flags dynamic
+  timeout 4d
+}

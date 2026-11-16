@@ -3,11 +3,12 @@
 ;; Sheridan
 
 {% for inventory_hostname in query('inventory_hostnames', 'all')|sort -%}
-  {%- for interface in hostvars[inventory_hostname].network -%}
+  {%- for interface in hostvars[inventory_hostname].network|default([]) -%}
     {%- if 'ifname' not in interface or ( 'ifname' in interface and 'external' not in interface.ifname ) -%}
       {%- set aliases = [] -%}
+      {%- set ipv6_disabled = interface.delegate is defined and interface.delegate.ipv6 is defined and not interface.delegate.ipv6 -%}
       {%- for ip_ver in ['ipv6', 'ipv4'] -%}
-        {%- if ip_ver in interface.ip and interface.ip[ip_ver] != 'dynamic' -%}
+        {%- if interface.ip is defined and ip_ver in interface.ip and interface.ip[ip_ver] != 'dynamic' and (ip_ver == 'ipv4' or not ipv6_disabled) -%}
 {{ inventory_hostname }} {% if ip_ver == 'ipv4' %} A {% else %} AAAA {% endif %} {{ interface.ip[ip_ver].ip }}
 {# -#}
         {%- endif -%}
