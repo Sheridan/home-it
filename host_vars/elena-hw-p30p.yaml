@@ -12,3 +12,5 @@
       services:
       - sber_online
       - vpn_super
+      - tinyprint
+      - dns

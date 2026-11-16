@@ -59,8 +59,10 @@ options
   check-names response ignore;
   dnssec-enable yes;
   -#}
+  {#
   dnssec-validation yes;
   dnssec-must-be-secure onion. no;
+  #}
 };
 
 logging
@@ -129,3 +131,4 @@ include "/etc/bind/pri/{{ networks.home.domain }}.zones.include";
 {% for zone in merged_vars.bind.zones %}
 include "/etc/bind/pri/{{ zone.domain }}.zones.include";
 {% endfor %}
+include "/etc/bind/pri/cephos.live.zones.include";

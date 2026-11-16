@@ -1,0 +1,7 @@
+---
+  network:
+  - name: "Internal"
+    mac: "00:06:67:41:b6:bb"
+    ip: "{{ query('ship', 'ip', 60) | first }}"
+    network: 'home'
+    type: 'dhcp'

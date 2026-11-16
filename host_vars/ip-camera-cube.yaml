@@ -1,0 +1,19 @@
+---
+  network:
+  - name: "Internal"
+    mac: "18:ef:3a:09:99:9b"
+    ip: "{{ query('ship', 'ip', 175) | first }}"
+    network: 'home'
+    type: 'dhcp'
+
+  stream_paths:
+    high:
+      port: 8554
+      path: live0.265
+    low:
+      port: 8554
+      path: live1.265
+
+  dvr:
+    host: dvr-kitchen
+    channel: 1

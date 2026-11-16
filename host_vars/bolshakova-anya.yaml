@@ -1,7 +1,16 @@
 ---
   network:
   - name: "Internal"
-    mac: "9a:b9:a7:f5:9b:25"
+    mac: "12:e2:e8:98:e6:e6"
     ip: "{{ query('ship', 'ip', 87) | first }}"
     network: 'home'
     type: 'dhcp'
+
+  firewall:
+    host_to_internet:
+      services:
+      - sber_online
+      - vpn_super
+      - tinyprint
+      - dns
+      - fantasyradio

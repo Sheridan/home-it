@@ -7,14 +7,15 @@
       - fantasyradio
       - ftp
       - google
+      - high_ports
+      - homed
       - irc
       - rtsp_streams
       - socks5
       - steam
       - telegram
       - torrent
+      - tracepath
       - ultima_online
       - whatsapp
-      - tracepath
-      - high_ports
-      - homed
+      - vnc

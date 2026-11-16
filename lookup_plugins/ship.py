@@ -41,10 +41,16 @@ class LookupModule(LookupBase):
         try:
             if terms[0] == 'ip':  # 1 == номер
                 return [self.ip(int(terms[1]))]
+            if terms[0] == 'ipv4':  # 1 == номер
+                return [self.ipv4(int(terms[1]))]
+            if terms[0] == 'ipv6':  # 1 == номер
+                return [self.ipv6(int(terms[1]))]
             if terms[0] == 'net':  # 1 == версия ip
                 return [self._format_net(self._home_net(terms[1]))]
             if terms[0] == 'delegated_net':
                 return [self._format_net(self._delegated_net())]
+            if terms[0] == 'slaac_net':
+                return [self._format_net(self._slaac_net())]
             if terms[0] == 'kis_ip':  # 1 == номер
                 return [self.prov_ip('ipv4', 'kis', int(terms[1]))]
             if terms[0] == 'kis_net':
@@ -74,6 +80,17 @@ class LookupModule(LookupBase):
             'ipv6': self._format_ip(num, self._home_net('ipv6'))
         }
 
+    def ipv4(self, num):
+        return {
+            'ipv4': self._format_ip(num, self._home_net('ipv4'))
+        }
+
+    def ipv6(self, num):
+        return {
+            'ipv6': self._format_ip(num, self._home_net('ipv6'))
+        }
+
+
     def prov_net(self, ip_ver, name):
         return self._format_net(self._prov_net(ip_ver, name))
 
@@ -87,6 +104,10 @@ class LookupModule(LookupBase):
     def _delegated_net(self):
         return netaddr.IPNetwork(self._to_net(prepared_data['home']['delegated']['net'],
                                               prepared_data['home']['delegated']['mask']))
+
+    def _slaac_net(self):
+        return netaddr.IPNetwork(self._to_net(prepared_data['home']['slaac']['net'],
+                                              prepared_data['home']['slaac']['mask']))
 
     def _home_net(self, ip_ver):
         return netaddr.IPNetwork(self._to_net(prepared_data['home'][ip_ver]['net'],

@@ -1,0 +1,8 @@
+---
+  network:
+  - name: "Internal"
+    mac: "d0:ea:11:5e:3f:4d"
+    duid: "00:03:00:01:d0:ea:11:5e:3f:4d"
+    ip: "{{ query('ship', 'ip', 112) | first }}"
+    network: 'home'
+    type: 'dhcp'

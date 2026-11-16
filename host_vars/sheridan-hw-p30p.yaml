@@ -10,3 +10,6 @@
     host_to_internet:
       services:
       - navitel
+      - tinyprint
+      - dns
+      - fantasyradio

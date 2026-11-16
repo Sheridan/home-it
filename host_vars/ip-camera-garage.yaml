@@ -1,0 +1,21 @@
+---
+  # Procon IB8-PMX
+  network:
+  - name: "Ethernet"
+    mac: "c8:22:02:45:7c:a4"
+    ip: "{{ query('ship', 'ip', 177) | first }}"
+    network: 'home'
+    type: 'dhcp'
+
+
+  # stream_paths:
+  #   high:
+  #     port: 554
+  #     path: "11"
+  #   low:
+  #     port: 554
+  #     path: "12"
+
+  # dvr:
+  #   host: dvr-kitchen
+  #   channel: 6

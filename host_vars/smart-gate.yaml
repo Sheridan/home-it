@@ -1,0 +1,13 @@
+---
+  network:
+  - name: "Internal"
+    mac: "d8:c8:c:8f:de:e7"
+    # duid: "00:01:00:01:28:15:8f:52:b8:87:6e:05:ad:cd"
+    ip: "{{ query('ship', 'ip', 152) | first }}"
+    network: 'home'
+    type: 'dhcp'
+
+  firewall:
+    host_to_internet:
+      services:
+      - high_ports

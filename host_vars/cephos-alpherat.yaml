@@ -1,0 +1,19 @@
+---
+  network:
+  # - name: "Buildin"
+  #   mac: "d4:3d:7e:97:a5:7e" # 100BASE
+  #   ip: "{{ query('ship', 'ip', 281) | first }}"
+  #   network: 'home'
+  #   type: 'dhcp'
+
+  - name: "Internal"
+    mac: "c4:62:37:07:c2:0e" # 5GBASE
+    ip: "{{ query('ship', 'ip', 281) | first }}"
+    network: 'home'
+    type: 'dhcp'
+
+  # - name: "Ceph"
+  #   mac: "00:e0:4c:68:00:4a" # 2.5GBASE
+  #   ip: "{{ query('ship', 'ip', 281) | first }}"
+  #   network: 'home'
+  #   type: 'dhcp'

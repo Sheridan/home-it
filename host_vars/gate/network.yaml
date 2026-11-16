@@ -7,6 +7,7 @@
         - grafana
         - prometheus
         - ntp
+        - cephos
     mac: "94:de:80:6c:66:b0"
     ip: "{{ query('ship', 'ip', 1) | first }}"
     network: 'home'

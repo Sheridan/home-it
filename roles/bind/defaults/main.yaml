@@ -6,7 +6,7 @@ bind:
     - config
     - database
     - default
-    - delegation-only
+    # - delegation-only
     - dispatch
     - dnssec
     - dnstap
