@@ -1,0 +1,16 @@
+default_nodes = {
+{% for media_class, name in merged_vars.pipewire.default_nodes.items() %}
+  ["{{ media_class }}"] = "{{ name }}",
+{% endfor %}
+}
+
+for media_class, name in pairs(default_nodes) do
+  table.insert(default_node.rules, {
+    matches = {
+      { { "media.class", "equals", media_class } },
+    },
+    apply_properties = {
+      ["node.name"] = name,
+    }
+  })
+end

@@ -1,0 +1,184 @@
+{%- macro rgba(hex, a) -%}
+rgba({{ hex[1:3] | int(base=16) }}, {{ hex[3:5] | int(base=16) }}, {{ hex[5:7] | int(base=16) }}, {{ a }})
+{%- endmacro -%}
+{%- set c = desktop_theme.colors -%}
+* {
+  border: none;
+  border-radius: 4px;
+  font-family: {{ desktop_theme.fonts.ui }};
+  font-size: {{ desktop_theme.fonts.ui_size }}px;
+  min-height: 0;
+}
+
+window#waybar {
+  background-color: {{ rgba(c.surface, 0.55) }};
+  color: {{ rgba(c.text, 0.972) }};
+  border: 1px solid {{ rgba(c.accent, 0.455) }};
+  padding: 1px 1px 1px 1px;
+}
+
+tooltip {
+  background-color: {{ rgba(c.inset, 0.85) }};
+  border: 1px solid {{ rgba(c.accent, 0.8) }};
+  margin: 0;
+  padding: 0;
+}
+tooltip label {
+  color: {{ rgba(c.text, 0.972) }};
+  font-size: 14px;
+  font-weight: bold;
+}
+
+#workspaces {
+  /* background-color: {{ rgba(c.surface, 0.55) }}; */
+  margin: 0;
+  padding: 0;
+}
+#workspaces button {
+  color: {{ rgba(c.text, 0.972) }};
+  background-color: {{ rgba(c.accent_dark, 0.7) }};
+  font-size: 18px;
+  padding-left:   6px;
+  padding-right:  4px;
+  padding-top:    4px;
+  padding-bottom: 6px;
+  margin: 1px 1px 1px 1px;
+  box-shadow: none;
+  text-shadow: none;
+  font-weight: bold;
+}
+#workspaces button.empty {
+  background-color: {{ rgba(c.surface, 0.35) }};
+}
+#workspaces button.visible {
+  border-width: 1px;
+  border-style: solid;
+  border-color: {{ rgba(c.accent, 0.856) }};
+}
+#workspaces button.active {
+  background-color: {{ rgba(c.success, 0.856) }};
+}
+
+#taskbar {
+  background-color: {{ rgba(c.accent_dark, 0.5) }};
+}
+#taskbar button {
+  box-shadow: none;
+  text-shadow: none;
+}
+
+#taskbar button:hover, #workspaces button:hover {
+  background-color: {{ rgba(c.bg, 0.8) }};
+  color: {{ rgba(c.accent, 1) }};
+}
+
+#window {
+  background-color: {{ rgba(c.accent_dark, 0.7) }};
+  font-weight: bold;
+  font-size: 16px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+window#waybar.empty #window {
+  background-color: transparent;
+  color: transparent;
+}
+
+#windowcount {
+  background-color: {{ rgba(c.surface, 0.6) }};
+  margin-left: 5px;
+  margin-right: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+  font-weight: bolder;
+  font-family: {{ desktop_theme.fonts.display }};
+  font-size: 16px;
+  color:{{ rgba(c.accent, 1) }};
+}
+
+#clock, #language, #bluetooth, #tray, #wireplumber, #cpu, #privacy, #network {
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+
+#tray {
+  background-color: {{ rgba(c.border, 0.559) }};
+  font-size: 16px;
+  border-width: 1px;
+  border-style: solid;
+}
+#tray > .passive {
+  border-color: {{ rgba(c.success, 0.856) }};
+}
+#tray > .active {
+  border-color: {{ rgba(c.danger, 0.856) }};
+}
+
+#wireplumber {
+  background-color: {{ rgba(c.warning, 0.7) }};
+  color:  {{ rgba(c.bg, 0.9) }};
+  font-weight: bolder;
+  font-size: 14px;
+}
+
+#language {
+  font-size: 16px;
+}
+
+#temperature {
+  background-color: {{ rgba(c.accent_dark, 0.4) }};
+  font-family: {{ desktop_theme.fonts.mono }};
+  font-size: 14px;
+  padding-left: 2px;
+  padding-right: 2px;
+  margin-left: 1px;
+  margin-right: 1px;
+  margin-top: 4px;
+  margin-bottom: 4px;
+}
+
+#cpu {
+  font-size: 16px;
+  color: {{ c.text }};
+  font-family: {{ desktop_theme.fonts.mono }};
+  background-color: {{ rgba(c.inset, 0.8) }};
+  margin: 1px;
+}
+
+#network {
+  font-size: 14px;
+  color: {{ c.text }};
+  font-family: {{ desktop_theme.fonts.mono }};
+  background-color: {{ rgba(c.inset, 0.8) }};
+  margin: 1px;
+}
+
+#privacy {
+  background-color: {{ c.bg }};
+  color: {{ c.danger }};
+}
+
+#clock {
+    background-color: {{ rgba(c.inset, 0.916) }};
+    color: {{ rgba(c.warning, 0.916) }};
+    font-size: 16px;
+    font-family: {{ desktop_theme.fonts.mono }};
+    font-weight: bold;
+    padding-right: 8px;
+    padding-left: 8px;
+    text-shadow: 4px 2px {{ rgba(c.accent, 0.3) }};
+}
+
+#custom-menu {
+  padding: 4px 8px 4px 8px;
+  background-color: {{ rgba(c.accent_dark, 0.837) }};
+  margin: 1px;
+}
+
+@keyframes blink {
+    to {
+        background-color: {{ rgba(c.text, 0.972) }};
+        color: {{ c.bg }};
+    }
+}

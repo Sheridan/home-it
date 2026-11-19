@@ -1,0 +1,27 @@
+---
+  - name: "Создаём каталог kitty [{{ i_user.name }}]"
+    file:
+      dest: "/home/{{ i_user.name }}/.config/kitty"
+      state: directory
+      owner: "{{ i_user.name }}"
+    become: true
+    become_user: "{{ i_user.name }}"
+
+  - name: "Устанавливаем kitty.conf [{{ i_user.name }}]"
+    template:
+      src: home/kitty/kitty.conf.j2
+      dest: "/home/{{ i_user.name }}/.config/kitty/kitty.conf"
+      mode: 0644
+      owner: "{{ i_user.name }}"
+    become: true
+    become_user: "{{ i_user.name }}"
+
+  - name: "Клонируем тему kitty-themes [{{ i_user.name }}]"
+    git:
+      repo: "{{ merged_vars.kitty.themes_repo }}"
+      dest: "/home/{{ i_user.name }}/.config/kitty/kitty-themes"
+    become: true
+    become_user: "{{ i_user.name }}"
+    environment:
+      HOME: "/home/{{ i_user.name }}"
+    ignore_errors: "{{ ansible_check_mode }}"

@@ -1,0 +1,14 @@
+-- x11.lua
+
+-- ==========================================
+-- Настройки XWayland
+-- ==========================================
+hl.config({
+  xwayland = {
+    enabled = true,
+    force_zero_scaling = true,
+    create_abstract_socket = true,
+  }
+})
+
+hl.window_rule({match = { xwayland = 1 }, border_color = { colors = {"rgb({{ desktop_theme.colors.danger[1:] | upper }})", "rgb({{ desktop_theme.colors.danger_dark[1:] | upper }})"}, angle = 45 }})

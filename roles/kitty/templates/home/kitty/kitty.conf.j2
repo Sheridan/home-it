@@ -1,0 +1,21 @@
+font_family      {{ desktop_theme.fonts.terminal }}
+bold_font        auto
+italic_font      auto
+bold_italic_font auto
+font_size {{ desktop_theme.fonts.terminal_size }}
+term xterm-256color
+cursor_shape beam
+cursor_blink_interval      0.7
+cursor_stop_blinking_after 600.0
+focus_follows_mouse yes
+scrollback_lines 8196
+copy_on_select yes
+tab_bar_edge top
+tab_fade 0.7 0.8 0.9 1
+background_opacity         0.8
+dynamic_background_opacity yes
+hide_window_decorations yes
+include {{ desktop_theme.terminal.theme_include }}
+background {{ desktop_theme.colors.bg }}
+foreground {{ desktop_theme.colors.text }}
+cursor {{ desktop_theme.colors.accent }}

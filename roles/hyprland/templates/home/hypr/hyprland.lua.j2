@@ -1,0 +1,123 @@
+-- hyprland.lua
+
+-- ==========================================
+-- Глобальные переменные (доступны во всех подключаемых файлах)
+-- ==========================================
+mod = "SUPER"
+terminal = "{{ merged_vars.hyprland.terminal }}"
+font = "{{ desktop_theme.fonts.ui }}"
+
+-- Мониторы (объявлены глобально, чтобы workspaces.lua мог их использовать)
+{% for name, m in merged_vars.wayland.monitors.items() %}
+monitor_{{ name }} = "{{ m.output }}"
+{% endfor %}
+
+conf_root = os.getenv("HOME") .. "/.config/hypr"
+
+-- ==========================================
+-- Переменные окружения
+-- ==========================================
+hl.env("LIBVA_DRIVER_NAME", "nvidia")
+hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+hl.env("NVD_BACKEND", "direct")
+hl.env("ELECTRON_OZONE_PLATFORM_HINT", "wayland")
+hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
+hl.env("XDG_SESSION_DESKTOP", "Hyprland")
+hl.env("XDG_SESSION_TYPE", "wayland")
+hl.env("QT_QPA_PLATFORM", "wayland")
+hl.env("SDL_VIDEODRIVER", "wayland")
+hl.env("CLUTTER_BACKEND", "wayland")
+hl.env("GDK_BACKEND", "wayland,x11,*")
+hl.env("XDG_DESKTOP_PORTAL", "hyprland")
+hl.env("WAYLANDDRV_PRIMARY_MONITOR", monitor_{{ merged_vars.hyprland.primary_monitor }})
+hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
+
+-- ==========================================
+-- Выполнение команд при запуске
+-- ==========================================
+hl.exec_cmd('gsettings set org.gnome.desktop.interface icon-theme "{{ desktop_theme.icons.name }}"')
+hl.exec_cmd("hyprpm reload -n")
+
+-- ==========================================
+-- Подключение конфигурационных файлов
+-- ==========================================
+dofile(conf_root .. "/input.lua")
+dofile(conf_root .. "/binds.lua")
+dofile(conf_root .. "/monitors.lua")
+
+-- Плагины
+-- dofile(conf_root .. "/hyprfocus.lua")
+
+-- ==========================================
+-- Основные настройки композитора
+-- ==========================================
+hl.config({
+  general = {
+    layout = "{{ 'hy3' if merged_vars.hyprland.hy3.enabled | bool else 'dwindle' }}",
+    gaps_in = 2,
+    gaps_out = 2,
+    border_size = 2,
+    allow_tearing = true,
+    col = {
+      active_border   = { colors = { "rgba({{ desktop_theme.colors.accent[1:] }}ff)", "rgba({{ desktop_theme.colors.success[1:] }}ff)" }, angle = 45 },
+      inactive_border = { colors = { "rgba({{ desktop_theme.colors.border[1:] }}ff)", "rgba({{ desktop_theme.colors.muted[1:] }}ff)" }, angle = 45 },
+    },
+  },
+  ecosystem = {
+    no_update_news = true,
+    no_donation_nag = true,
+  },
+  misc = {
+    disable_splash_rendering = true,
+    font_family = font,
+    force_default_wallpaper = 0,
+    disable_hyprland_logo   = true,
+    animate_manual_resizes  = false,
+    mouse_move_enables_dpms = true,
+    key_press_enables_dpms  = true,
+  },
+  decoration = {
+    rounding = 5,
+    active_opacity = 1.0,
+    inactive_opacity = 0.9,
+    border_part_of_window = false,
+  },
+  dwindle = {
+    force_split                  = 0,
+    preserve_split               = false,
+    smart_split                  = false,
+    smart_resizing               = true,
+    permanent_direction_override = false,
+    special_scale_factor         = 1,
+    split_width_multiplier       = 1.0,
+    use_active_for_splits        = true,
+    default_split_ratio          = 1.0,
+    split_bias                   = 0,
+    precise_mouse_move           = false,
+  },
+  master = {
+    new_status  = "master",
+    mfact       = 0.55,
+    orientation = "left",
+    new_on_top  = false,
+  },
+  debug = {
+    disable_logs = true,
+    enable_stdout_logs = true,
+  },
+})
+
+{% if merged_vars.hyprland.hy3.enabled | bool %}
+-- hy3: конфиг и бинды плагина (после основного hl.config, до workspaces.lua)
+dofile(conf_root .. "/layout.hy3.lua")
+{% endif %}
+dofile(conf_root .. "/workspaces.lua")
+dofile(conf_root .. "/flameshot.lua")
+dofile(conf_root .. "/windows-rules.lua")
+dofile(conf_root .. "/x11.lua")
+dofile(conf_root .. "/animations.lua")
+
+-- ==========================================
+-- Автозапуск (в конце, как в оригинале)
+-- ==========================================
+dofile(conf_root .. "/autostart.lua")

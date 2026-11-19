@@ -1,0 +1,5 @@
+---
+  hyprland:
+    # Тема оформления: roles/hyprland/defaults/themes/<theme>.yaml
+    theme: github-dark
+    primary_monitor: center

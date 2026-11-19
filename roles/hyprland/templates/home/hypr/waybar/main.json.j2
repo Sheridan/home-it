@@ -1,0 +1,38 @@
+{% set wm = merged_vars.wayland.monitors %}
+{% set right_modules = {
+     'center': ["wireplumber", "tray"],
+     'top': ["network", "temperature#1", "temperature#2", "temperature#3", "temperature#4", "temperature#5", "temperature#6", "temperature#7", "temperature#8", "cpu", "privacy"],
+     'left': ["clock"],
+     'right': ["bluetooth", "hyprland/language"] } %}
+{% set extra_includes = {
+     'center': ["wireplumber", "tray"],
+     'top': ["network", "cpu", "temperature", "privacy"],
+     'left': ["clock"],
+     'right': ["hyprland.language", "bluetooth"] } %}
+[
+{% for name in merged_vars.hyprland.workspaces.keys() %}
+  {
+    "name": "{{ name }}",
+    "layer": "top",
+    "position": "top",
+    "height": {{ merged_vars.hyprland.waybar.height }},
+{% if name == 'center' %}
+    "spacing": {{ merged_vars.hyprland.waybar.spacing }},
+{% endif %}
+    "modules-left": ["custom/menu", "hyprland/workspaces"],
+    "modules-center": ["wlr/taskbar", "hyprland/windowcount", "hyprland/window"],
+    "modules-right": {{ right_modules[name] | tojson }},
+    "output": "{{ wm[name].output }}",
+    "include":
+    [
+      "$HOME/.config/hypr/waybar/custom.menu.json",
+      "$HOME/.config/hypr/waybar/hyprland.window.json",
+      "$HOME/.config/hypr/waybar/hyprland.windowcount.json",
+{% for inc in extra_includes[name] %}
+      "$HOME/.config/hypr/waybar/{{ inc }}.json",
+{% endfor %}
+      "$HOME/.config/hypr/waybar/hyprland.workspaces.json"
+    ]
+  }{{ ',' if not loop.last }}
+{% endfor %}
+]

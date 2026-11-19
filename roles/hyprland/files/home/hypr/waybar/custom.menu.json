@@ -1,0 +1,7 @@
+{
+  "custom/menu":
+  {
+    "format": "✈️",
+    "on-click": "killall jgmenu; jgmenu --config-file=$HOME/.config/hypr/jgmenu/main.conf"
+  }
+}

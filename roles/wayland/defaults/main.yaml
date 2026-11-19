@@ -1,0 +1,8 @@
+---
+  wayland:
+    # Роли не устанавливают пакеты — проверяем наличие (установка на ответственности пользователя)
+    required_paths:
+    - /usr/libexec/xdg-desktop-portal
+    - /usr/libexec/xdg-desktop-portal-hyprland
+    portal:
+      impl: hyprland

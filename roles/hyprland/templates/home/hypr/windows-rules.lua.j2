@@ -1,0 +1,17 @@
+-- windows-rules.lua
+
+local dialog_titles = "(?i).*(Save|Open|Choose|Select|Print|Browse|Export|Import|Settings|Preferences|Сохранить|Открыть|Выбор|Выбрать|Обзор|Печать|Экспорт|Импорт|Настройки|Параметры|Просмотр медиа).*"
+hl.window_rule({ match = { title = dialog_titles }, float = true, center = true })
+
+hl.window_rule({match = {float = 0 }, no_shadow = true})
+
+hl.layer_rule({ match = { namespace = "waybar" }, blur = true })
+hl.layer_rule({ match = { namespace = "notifications" }, blur = true })
+
+-- Запуск на конкретных рабочих столах
+hl.window_rule({ match = { class = "org.telegram.desktop" }, workspace = "{{ merged_vars.hyprland.app_workspaces.telegram }}" })
+hl.window_rule({ match = { class = "code" }, workspace = "{{ merged_vars.hyprland.app_workspaces.code }}" })
+
+
+hl.window_rule({ match = {title = ".*\\.exe" }, immediate = true })
+hl.window_rule({ match = {class = ".*(steam_app|minecraft|factorio).*" }, immediate = true, workspace = "{{ merged_vars.hyprland.app_workspaces.game }}", border_color = { colors = {"rgb({{ desktop_theme.colors.accent_dark[1:] }})", "rgb({{ desktop_theme.colors.border[1:] }})"}, angle = 45 } })

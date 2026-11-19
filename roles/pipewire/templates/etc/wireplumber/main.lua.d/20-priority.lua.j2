@@ -1,0 +1,12 @@
+alsa_monitor.rules = {
+{% for dev in merged_vars.pipewire.priority_devices %}
+  {
+    matches = {
+      { { "device.name", "matches", "{{ dev.name }}" } }, -- {{ dev.comment }}
+    },
+    apply_properties = {
+      ["device.priority"] = {{ dev.priority }},
+    }
+  }{{ ',' if not loop.last else '' }}
+{% endfor %}
+}

@@ -1,0 +1,76 @@
+---
+  - name: "Создаём каталоги конфигурации [{{ i_user.name }}]"
+    file:
+      dest: "/home/{{ i_user.name }}/{{ item }}"
+      state: directory
+      owner: "{{ i_user.name }}"
+    become: true
+    become_user: "{{ i_user.name }}"
+    loop:
+    - .config/hypr
+    - .config/hypr/waybar
+    - .config/hypr/waybar/style
+    - .config/hypr/dunst
+    - .config/hypr/jgmenu
+    - .config/hypr/scripts
+    - .config/hypr/lib
+    - "{{ merged_vars.wayland.wallpapers_dir }}"
+
+  - name: "Ставим hy3 через hyprpm [{{ i_user.name }}]"
+    include_tasks: hy3_user.yaml
+    when: merged_vars.hyprland.hy3.enabled | bool
+
+  - name: "Копируем статичное дерево ~/.config/hypr [{{ i_user.name }}]"
+    copy:
+      src: home/hypr/
+      dest: "/home/{{ i_user.name }}/.config/hypr/"
+      owner: "{{ i_user.name }}"
+    become: true
+    become_user: "{{ i_user.name }}"
+
+  - name: "Генерируем конфиги из переменных [{{ i_user.name }}]"
+    template:
+      src: "home/hypr/{{ item.src }}"
+      dest: "/home/{{ i_user.name }}/.config/hypr/{{ item.src | regex_replace('\\.j2$', '') }}"
+      mode: "{{ item.mode | default('0644') }}"
+      owner: "{{ i_user.name }}"
+    become: true
+    become_user: "{{ i_user.name }}"
+    loop:
+    - {src: hyprland.lua.j2}
+    - {src: monitors.lua.j2}
+    - {src: binds.lua.j2}
+    - {src: workspaces.lua.j2}
+    - {src: windows-rules.lua.j2}
+    - {src: autostart.lua.j2}
+    - {src: cursor.lua.j2}
+    - {src: x11.lua.j2}
+    - {src: hyprpaper.conf.j2}
+    - {src: hyprqt6engine.conf.j2}
+    - {src: _style.css.j2}
+    - {src: scripts/wallpaper.sh.j2, mode: '0755'}
+    - {src: scripts/wallpaper-change.sh.j2, mode: '0755'}
+    - {src: waybar/main.json.j2}
+    - {src: waybar/hyprland.workspaces.json.j2}
+    - {src: waybar/clock.json.j2}
+    - {src: waybar/wlr.taskbar.json.j2}
+    - {src: waybar/style/main.css.j2}
+    - {src: dunst/main.conf.j2}
+    - {src: jgmenu/main.conf.j2}
+
+  - name: "Генерируем layout.hy3.lua [{{ i_user.name }}]"
+    template:
+      src: home/hypr/layout.hy3.lua.j2
+      dest: "/home/{{ i_user.name }}/.config/hypr/layout.hy3.lua"
+      owner: "{{ i_user.name }}"
+    become: true
+    become_user: "{{ i_user.name }}"
+    when: merged_vars.hyprland.hy3.enabled | bool
+
+  - name: "Убираем layout.hy3.lua при выключенном hy3 [{{ i_user.name }}]"
+    file:
+      dest: "/home/{{ i_user.name }}/.config/hypr/layout.hy3.lua"
+      state: absent
+    become: true
+    become_user: "{{ i_user.name }}"
+    when: not merged_vars.hyprland.hy3.enabled | bool

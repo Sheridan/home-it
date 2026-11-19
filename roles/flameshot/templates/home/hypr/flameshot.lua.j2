@@ -1,0 +1,22 @@
+require("lib/process")
+
+if not is_process_running("flameshot") then
+  hl.exec_cmd('flameshot')
+end
+
+hl.window_rule({
+  match = {
+    class = "flameshot",
+    -- title = "flameshot"  -- Убедись, что title совпадает, иначе закомментируй
+  },
+  float = true,
+  pin = true,
+  fullscreen_state = "0",  -- 0=none, 1=maximize, 2=fullscreen, 3=maximize+fullscreen
+  move = { {{ merged_vars.flameshot.pin_move | join(', ') }} },   -- координаты относительно монитора
+  -- monitor = "DP-1",    -- Альтернатива move: привязка к конкретному монитору
+})
+
+-- ==========================================
+-- Бинд клавиши Print Screen
+-- ==========================================
+hl.bind("{{ merged_vars.flameshot.bind }}", hl.dsp.exec_cmd("flameshot gui"))

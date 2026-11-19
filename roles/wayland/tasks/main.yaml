@@ -1,0 +1,13 @@
+---
+  - name: Проверяем требования роли
+    include_tasks: check.yaml
+
+  - name: Загружаем тему оформления
+    include_tasks: load_theme.yaml
+
+  - name: Деплоим в юзера
+    include_tasks: user_part.yaml
+    loop: "{{ users }}"
+    loop_control:
+      loop_var: i_user
+    when: i_user.name != 'root'

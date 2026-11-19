@@ -1,0 +1,21 @@
+---
+  # wayland.monitors (host_vars, формат xorg.yaml) -> абсолютные позиции мониторов.
+  # left-of/right-of: выравнивание по нижнему краю ссылочного; above/below: по центру
+  # горизонтали; transform 1/3 меняют местами логические w/h (см. design.md D11).
+  - name: Сбрасываем раскладку
+    ansible.builtin.set_fact:
+      monitor_layout: {}
+
+  - name: Разрешаем зависимости позиции проходами
+    ansible.builtin.include_tasks: monitors_pass.yaml
+    loop: "{{ range(0, merged_vars.wayland.monitors | length) | list }}"
+    loop_control:
+      loop_var: pass_no
+
+  - name: Все мониторы размещены
+    ansible.builtin.assert:
+      that: monitor_layout | length == merged_vars.wayland.monitors | length
+      fail_msg: >-
+        Не все мониторы размещены: проверь position.from (известные имена, без циклов).
+        Размещено: {{ monitor_layout.keys() | list | join(', ') }}
+      quiet: true

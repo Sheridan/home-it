@@ -1,0 +1,8 @@
+include "/usr/share/themes/{{ desktop_theme.gtk.theme }}/gtk-2.0/gtkrc"
+style "user-font"
+{
+  font_name="{{ desktop_theme.fonts.gtk_name }} {{ desktop_theme.fonts.gtk_size }}"
+}
+widget_class "*" style "user-font"
+
+gtk-cursor-theme-name={{ desktop_theme.cursor.name }}

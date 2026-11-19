@@ -1,0 +1,26 @@
+require("lib/process")
+{% for a in merged_vars.hyprland.autostart.run %}
+{% if a.guard is defined %}
+
+if not is_process_running("{{ a.guard }}") then
+  hl.exec_cmd('{{ a.cmd }}')
+end
+{% else %}
+
+hl.exec_cmd("{{ a.cmd }}")
+{% endif %}
+{% endfor %}
+
+hl.on("hyprland.start", function()
+  hl.exec_cmd('gsettings set org.gnome.desktop.interface icon-theme "{{ desktop_theme.icons.name }}"')
+{% for a in merged_vars.hyprland.autostart.start %}
+  hl.exec_cmd("{{ a.cmd }}")
+{% endfor %}
+end)
+
+hl.on("window.open", function(w)
+  if w.title ~= "jgmenu"
+  then
+    hl.notification.create({ text = "Window open: " .. w.title .. " (" .. w.class .. ")", timeout = 5000, icon = "ok" })
+  end
+end)

@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+
+wallpaper_storage="$HOME/{{ merged_vars.wayland.wallpapers_dir }}/"
+
+function change_wallpaper()
+{
+  local monitor=$(hyprctl monitors -j | jq -r '.[].name' 2>/dev/null | shuf -n 1)
+  local wallpaper=$(find "$wallpaper_storage" -type f | shuf -n 1)
+
+  echo "${wallpaper} -> ${monitor}"
+
+  if [ -n "$monitor" ] && [ -n "$wallpaper" ] && [ -f "$wallpaper" ]
+  then
+    hyprctl hyprpaper preload "$wallpaper" > /dev/null
+    sleep 0.3
+    hyprctl hyprpaper wallpaper "$monitor,$wallpaper,cover" #> /dev/null
+
+    local prev_wallpaper_f="/tmp/hyprland.${monitor}.wp"
+    if [ -f "$prev_wallpaper_f" ]
+    then
+      prev_wallpaper=$(cat "$prev_wallpaper_f")
+      if [ -n "$prev_wallpaper" ]
+      then
+        hyprctl hyprpaper unload "$current_wallpaper" > /dev/null
+      fi
+    fi
+    echo "$wallpaper" > $prev_wallpaper_f
+  fi
+}
+
+# Проверка запуска hyprpaper
+if ! pgrep -x "hyprpaper" > /dev/null; then
+  echo "hyprpaper не запущен. Запустите его перед использованием скрипта."
+  exit 1
+fi
+
+change_wallpaper

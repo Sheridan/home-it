@@ -1,0 +1,127 @@
+---
+  hyprland:
+    # Роли не устанавливают пакеты — проверяем наличие (kitty/flameshot проверяют свои роли)
+    required_binaries:
+    - hyprland
+    - uwsm
+    - hyprctl
+    - hyprpaper
+    - hyprshade
+    - waybar
+    - dunst
+    - jgmenu
+    - blueman-applet
+    - telegram-desktop
+    - openrazer-daemon
+    - polychromatic-tray-applet
+    - wpctl
+    - playerctl
+    - hyprpicker
+    - jq
+    required_paths:
+    - /usr/share/wayland-sessions/hyprland-uwsm.desktop
+    # Тема: файл <theme>.yaml в theme_dir, см. roles/hyprland/defaults/themes/
+    theme: github-dark
+    theme_dir: "{{ playbook_dir }}/roles/hyprland/defaults/themes"
+    terminal: kitty
+    primary_monitor: center
+    # Воркспейсы: имя монитора из wayland.monitors -> список id
+    workspaces:
+      left: [1, 2, 3, 4]
+      right: [5, 6, 7, 8]
+      center: [9, 10, 11, 12]
+      top: [13, 14, 15, 16]
+    waybar:
+      height: 28
+      spacing: 2
+    # Рабочие столы для правил окон (windows-rules.lua)
+    app_workspaces:
+      telegram: 13
+      code: 9
+      game: 12
+    dunst:
+      # имя монитора из wayland.monitors -> index в dunst
+      monitor: center
+      shortcuts:
+        close: ctrl+space
+        close_all: ctrl+shift+space
+        history: ctrl+grave
+        context: ctrl+shift+period
+      timeouts:
+        low: 8
+        normal: 16
+    binds:
+      drag_threshold: 10
+      allow_workspace_cycles: true
+    # hy3 (i3-like layout, вкладки/группы): установка per-user через hyprpm,
+    # конфиг — templates/home/hypr/layout.hy3.lua.j2. Теги hy3 должны
+    # соответствовать версии hyprland (hyprpm подбирает тег hl<version> сам).
+    hy3:
+      enabled: true
+      url: https://github.com/outfoxxed/hy3
+      # Тулчейн сборки плагинов (проверяется в check.yaml, пакеты ставит пользователь)
+      required_binaries: [git, cmake, g++, pkg-config]
+      tabs:
+        height: 18
+        padding: 2
+        radius: 4
+        border_width: 1
+        text_height: 9
+        text_padding: 1
+      autotile:
+        enable: true
+        trigger_width: 800
+        trigger_height: 500
+    # Клавиши биндов (action задаётся в templates binds.lua.j2).
+    # mods: SUPER подставляется lua-переменной mod, прочие — литералом.
+    # opts: mouse/drag/click/repeating — третий аргумент hl.bind.
+    keybindings:
+      close_window: {keys: Q, mods: [SUPER]}
+      launch_terminal: {keys: Return, mods: [SUPER]}
+      toggle_fullscreen: {keys: f, mods: [SUPER]}
+      reload_config: {keys: R, mods: [SUPER, CTRL]}
+      exit_hyprland: {keys: BackSpace, mods: [ALT, CTRL]}
+      move_window: {keys: 'mouse:272', mods: [SUPER], opts: {mouse: true, drag: true}}
+      float_window: {keys: 'mouse:272', mods: [SUPER], opts: {mouse: true, click: true}}
+      resize_window: {keys: 'mouse:273', mods: [SUPER], opts: {mouse: true, drag: true}}
+      window_cycle: {keys: Tab, mods: [ALT]}
+      window_cycle_top: {keys: Tab, mods: [ALT]}
+      volume_up: {keys: XF86AudioRaiseVolume, opts: {repeating: true}}
+      volume_down: {keys: XF86AudioLowerVolume, opts: {repeating: true}}
+      volume_mute: {keys: XF86AudioMute, opts: {repeating: true}}
+      media_play_pause: {keys: XF86AudioPlay, opts: {repeating: true}}
+      color_picker: {keys: C, mods: [SUPER]}
+      wallpaper_change: {keys: W, mods: [SUPER]}
+      # hy3: группы/вкладки, фокус по дереву, навигация по вкладкам (layout.hy3.lua)
+      hy3_group_horizontal: {keys: d, mods: [SUPER]}
+      hy3_group_vertical: {keys: s, mods: [SUPER]}
+      hy3_group_tab: {keys: z, mods: [SUPER]}
+      hy3_group_opposite: {keys: r, mods: [SUPER]}
+      hy3_focus_raise: {keys: a, mods: [SUPER]}
+      hy3_focus_lower: {keys: a, mods: [SUPER, SHIFT]}
+      hy3_lock_tab: {keys: x, mods: [SUPER]}
+      hy3_expand: {keys: e, mods: [SUPER]}
+      hy3_expand_base: {keys: e, mods: [SUPER, SHIFT]}
+      hy3_move_focus_left: {keys: left, mods: [SUPER]}
+      hy3_move_focus_right: {keys: right, mods: [SUPER]}
+      hy3_move_focus_up: {keys: up, mods: [SUPER]}
+      hy3_move_focus_down: {keys: down, mods: [SUPER]}
+      hy3_tab_prev: {keys: comma, mods: [SUPER]}
+      hy3_tab_next: {keys: period, mods: [SUPER]}
+    # Автозапуск: guard — имя процесса, запускать только если не запущен
+    autostart:
+      run:
+      - {cmd: 'waybar -c $HOME/.config/hypr/waybar/main.json -s $HOME/.config/hypr/waybar/style/main.css', guard: waybar}
+      - {cmd: blueman-applet, guard: blueman-applet}
+      - {cmd: systemctl --user restart xdg-desktop-portal}
+      - {cmd: systemctl --user restart xdg-desktop-portal-hyprland}
+      - {cmd: openrazer-daemon --respawn}
+      - {cmd: polychromatic-tray-applet}
+      start:
+      - {cmd: hyprpm reload -n}
+      - {cmd: hyprshade on vibrance}
+      - {cmd: 'dunst -config $HOME/.config/hypr/dunst/main.conf'}
+      - {cmd: hyprpaper}
+      - {cmd: '$HOME/.config/hypr/scripts/wallpaper.sh'}
+      - {cmd: telegram-desktop}
+      - {cmd: kitty}

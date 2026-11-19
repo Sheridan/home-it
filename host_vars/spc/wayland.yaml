@@ -1,0 +1,37 @@
+---
+  wayland:
+    # Каталоги пользователя (относительно домашнего каталога)
+    wallpapers_dir: wallpapers
+    monitors:
+      left:
+        desc: "Iiyama PL2395W (Левый)"
+        output: DP-2
+        mode: {width: 1920, height: 1200, rate: 74.94}
+        transform: 3
+        scale: 1
+        vrr: false
+        position: {where: left-of, from: center}
+      right:
+        desc: "Iiyama PL2395W (Правый)"
+        output: DP-1
+        mode: {width: 1920, height: 1200, rate: 74.94}
+        transform: 1
+        scale: 1
+        vrr: false
+        position: {where: right-of, from: center}
+      center:
+        desc: "LG HDR 4K (Центральный)"
+        output: DP-3
+        mode: {width: 3840, height: 2160, rate: 60}
+        transform: 0
+        scale: 1
+        vrr: true
+        position: {base: true}
+      top:
+        desc: "ASUS VA27EHE (Верхний)"
+        output: HDMI-A-1
+        mode: {width: 1920, height: 1080, rate: 74.97}
+        transform: 0
+        scale: 1
+        vrr: true
+        position: {where: above, from: center}

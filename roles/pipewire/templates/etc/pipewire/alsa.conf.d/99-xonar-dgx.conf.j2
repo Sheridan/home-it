@@ -1,0 +1,13 @@
+# Принудительно включаем раздельные устройства для Xonar DGX
+{ path = "{{ merged_vars.pipewire.dgx.path }}",   capture.channels = 2, playback.channels = 2,
+  capture.props = {
+    node.name = "{{ merged_vars.pipewire.dgx.capture_node }}"
+    node.description = "{{ merged_vars.pipewire.dgx.capture_desc }}"
+    media.class = "Audio/Source"
+  },
+  playback.props = {
+    node.name = "{{ merged_vars.pipewire.dgx.playback_node }}"
+    node.description = "{{ merged_vars.pipewire.dgx.playback_desc }}"
+    media.class = "Audio/Sink"
+  }
+}

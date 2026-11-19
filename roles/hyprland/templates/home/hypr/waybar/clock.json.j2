@@ -1,0 +1,23 @@
+{
+  "clock":
+  {
+    "timezone": "Europe/Moscow",
+    "format": "{:%Y.%m.%d %H:%M}",
+    "tooltip-format": "<tt><small>{calendar}</small></tt>",
+    "calendar":
+    {
+      "mode"          : "year",
+      "mode-mon-col"  : 3,
+      "weeks-pos"     : "right",
+      "on-scroll"     : 1,
+      "format":
+      {
+        "months":     "<span color='{{ desktop_theme.colors.success }}'><b>{}</b></span>",
+        "days":       "<span color='{{ desktop_theme.colors.accent }}'><b>{}</b></span>",
+        "weeks":      "<span color='{{ desktop_theme.colors.muted }}'><b>W{}</b></span>",
+        "weekdays":   "<span color='{{ desktop_theme.colors.warning }}'><b>{}</b></span>",
+        "today":      "<span color='{{ desktop_theme.colors.danger }}'><b><u>{}</u></b></span>"
+      }
+    }
+  }
+}

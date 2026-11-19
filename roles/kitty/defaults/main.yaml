@@ -1,0 +1,6 @@
+---
+  kitty:
+    # Роли не устанавливают пакеты — проверяем наличие
+    required_binaries:
+    - kitty
+    themes_repo: "git@github.com:dexpota/kitty-themes.git"

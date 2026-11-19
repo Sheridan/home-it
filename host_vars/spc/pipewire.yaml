@@ -1,0 +1,15 @@
+---
+  pipewire:
+    default_nodes:
+      "Audio/Sink": alsa_output.pci-0000_07_04.0.analog-stereo
+      "Audio/Source": alsa_input.pci-0000_07_04.0.analog-stereo
+    disabled_devices:
+    - name: alsa_card.pci-0000_01_00.1
+      comment: GA104
+    priority_devices:
+    - name: alsa_card.pci-0000_07_04.0
+      priority: 200
+      comment: DGX
+    - name: alsa_card.pci-0000_00_1f.3
+      priority: 100
+      comment: PCH

@@ -1,0 +1,83 @@
+{%- macro kb(name) -%}
+{%- set b = merged_vars.hyprland.keybindings[name] -%}
+{%- set mods = b.mods | default([]) -%}
+{%- set parts = ((mods | reject('equalto', 'SUPER') | list) + [b['keys']]) | join(' + ') -%}
+{%- if 'SUPER' in mods -%}
+mod .. " + {{ parts }}"
+{%- else -%}
+"{{ parts }}"
+{%- endif -%}
+{%- endmacro -%}
+{%- macro opts(name) -%}
+{%- set o = merged_vars.hyprland.keybindings[name].opts | default({}) -%}
+{%- if o %}, { {% for k, v in o.items() %}{{ k }} = {{ 'true' if v else 'false' }}{{ ', ' if not loop.last }}{% endfor %} }{% endif -%}
+{%- endmacro -%}
+{%- set hy3c = merged_vars.hyprland.hy3 -%}
+{%- set c = desktop_theme.colors -%}
+-- layout.hy3.lua — сгенерировано ролью hyprland (hy3 {{ hy3c.url }})
+
+-- Фабрики диспетчеров hy3 (плагин грузится hyprpm reload -n из autostart.lua)
+local hy3 = hl.plugin.hy3
+
+-- ==========================================
+-- Настройки плагина hy3 (геометрия/autotile — из переменных, палитра — из темы)
+-- ==========================================
+hl.config({
+  plugin = {
+    hy3 = {
+      tabs = {
+        height = {{ hy3c.tabs.height }},
+        padding = {{ hy3c.tabs.padding }},
+        radius = {{ hy3c.tabs.radius }},
+        border_width = {{ hy3c.tabs.border_width }},
+        text_font = font .. " Bold",
+        text_height = {{ hy3c.tabs.text_height }},
+        text_padding = {{ hy3c.tabs.text_padding }},
+        colors = {
+          active = "rgba({{ c.accent_dark[1:] }}ff)",
+          active_border = "rgba({{ c.success[1:] }}ff)",
+          active_alt_monitor = "rgba({{ c.accent_dark[1:] }}99)",
+          active_alt_monitor_border = "rgba({{ c.success[1:] }}99)",
+          inactive = "rgba({{ c.border[1:] }}4d)",
+          inactive_border = "rgba({{ c.muted[1:] }}4d)",
+        },
+      },
+      autotile = {
+        enable = {{ 'true' if hy3c.autotile.enable else 'false' }},
+        trigger_width = {{ hy3c.autotile.trigger_width }},
+        trigger_height = {{ hy3c.autotile.trigger_height }},
+      },
+    }
+  }
+})
+
+-- ==========================================
+-- Бинды hy3 (клавиши — из merged_vars.hyprland.keybindings, action — здесь)
+-- ==========================================
+
+-- Создание групп: горизонтальная / вертикальная / вкладки
+hl.bind({{ kb('hy3_group_horizontal') }}, hy3.make_group("h"))
+hl.bind({{ kb('hy3_group_vertical') }}, hy3.make_group("v"))
+hl.bind({{ kb('hy3_group_tab') }}, hy3.make_group("tab"))
+
+-- Смена направления группы
+hl.bind({{ kb('hy3_group_opposite') }}, hy3.change_group("opposite"))
+
+-- Фокус по дереву: raise / lower
+hl.bind({{ kb('hy3_focus_raise') }}, hy3.change_focus("raise"))
+hl.bind({{ kb('hy3_focus_lower') }}, hy3.change_focus("lower"))
+
+-- Блокировка вкладки и раскрытие (expand / base)
+hl.bind({{ kb('hy3_lock_tab') }}, hy3.lock_tab())
+hl.bind({{ kb('hy3_expand') }}, hy3.expand("expand"))
+hl.bind({{ kb('hy3_expand_base') }}, hy3.expand("base"))
+
+-- Перемещение фокуса по сторонам света
+hl.bind({{ kb('hy3_move_focus_left') }}, hy3.move_focus("left"))
+hl.bind({{ kb('hy3_move_focus_right') }}, hy3.move_focus("right"))
+hl.bind({{ kb('hy3_move_focus_up') }}, hy3.move_focus("up"))
+hl.bind({{ kb('hy3_move_focus_down') }}, hy3.move_focus("down"))
+
+-- Навигация по вкладкам (focus_tab принимает таблицу opts)
+hl.bind({{ kb('hy3_tab_prev') }}, hy3.focus_tab({ direction = "left" }))
+hl.bind({{ kb('hy3_tab_next') }}, hy3.focus_tab({ direction = "right" }))

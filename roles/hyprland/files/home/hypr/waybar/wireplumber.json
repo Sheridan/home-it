@@ -1,0 +1,9 @@
+{
+  "wireplumber":
+  {
+    "format": "{volume}% {icon}",
+    "format-muted": "🔇",
+    "format-icons": ["🔈", "🔊"],
+    "on-click": "helvum"
+  }
+}

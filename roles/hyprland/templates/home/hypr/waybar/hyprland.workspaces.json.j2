@@ -1,0 +1,39 @@
+{
+  "hyprland/workspaces":
+  {
+    "disable-scroll": true,
+    "all-outputs": false,
+    "format": "{icon}",
+    "format-icons":
+    {
+{% set last_id = merged_vars.hyprland.workspaces.values() | list | last | last %}
+{% for ids in merged_vars.hyprland.workspaces.values() %}
+{% for ws in ids %}
+      "{{ ws }}":{{ ' ' if ws < 10 else '' }} "{{ ['⚌', '⚍', '⚎', '⚏'][(ws - 1) % 4] }}"{{ ',' if ws != last_id }}
+{% endfor %}
+{% if not loop.last %}
+
+{% endif %}
+{% endfor %}
+    },
+
+    "on-click": "activate",
+    "sort-by-number": true,
+
+    // "format-window-separator": "|",
+    // "workspace-taskbar":
+    // {
+    //   "enable": true,
+    //   "update-active-window": true,
+    //   "format": "{icon}",
+    //   "icon-size": 16
+    // },
+
+    "persistent-workspaces":
+    {
+{% for name, ids in merged_vars.hyprland.workspaces.items() %}
+      "{{ merged_vars.wayland.monitors[name].output }}": [{{ ids | join(', ') }}]{{ ',' if not loop.last }}
+{% endfor %}
+    }
+  }
+}

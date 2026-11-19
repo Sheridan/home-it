@@ -1,0 +1,8 @@
+{
+  "network":
+  {
+    "interface": "internal_0",
+    "format": "{bandwidthUpBits}<b>⥮</b>{bandwidthDownBits}",
+    "interval": 4
+  }
+}

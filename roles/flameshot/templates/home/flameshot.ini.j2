@@ -1,0 +1,28 @@
+[General]
+buttons=@Variant(\0\0\0\x7f\0\0\0\vQList<int>\0\0\0\0\x16\0\0\0\0\0\0\0\x1\0\0\0\x2\0\0\0\x3\0\0\0\x4\0\0\0\x5\0\0\0\x6\0\0\0\x12\0\0\0\x13\0\0\0\xf\0\0\0\x16\0\0\0\b\0\0\0\t\0\0\0\x10\0\0\0\n\0\0\0\v\0\0\0\f\0\0\0\xe\0\0\0\x11\0\0\0\x14\0\0\0\x15\0\0\0\x17)
+contrastOpacity=188
+contrastUiColor={{ desktop_theme.colors.warning }}
+copyOnDoubleClick=true
+disabledTrayIcon=false
+drawColor={{ desktop_theme.colors.danger }}
+drawFontSize=3
+drawThickness=5
+filenamePattern=%F_%T
+ignoreUpdateToVersion=0.10.2
+predefinedColorPaletteLarge=true
+saveAfterCopy=true
+saveAsFileExtension=png
+savePath=/home/{{ i_user.name }}/{{ merged_vars.flameshot.screenshots_dir }}
+savePathFixed=true
+showMagnifier=true
+showSelectionGeometry=5
+showStartupLaunchMessage=true
+squareMagnifier=true
+startupLaunch=false
+uiColor={{ desktop_theme.colors.accent }}
+useGrimAdapter=true
+
+[Shortcuts]
+{% for name, key in merged_vars.flameshot.shortcuts.items() %}
+{{ name }}={{ key }}
+{% endfor %}

@@ -1,0 +1,19 @@
+---
+  - name: Проверяем требования роли
+    include_tasks: check.yaml
+
+  - name: Устанавливаем конфиг ALSA для Xonar DGX
+    template:
+      src: etc/pipewire/alsa.conf.d/99-xonar-dgx.conf.j2
+      dest: /etc/pipewire/alsa.conf.d/99-xonar-dgx.conf
+      mode: 0644
+
+  - name: Устанавливаем правила wireplumber
+    template:
+      src: "etc/wireplumber/main.lua.d/{{ item }}"
+      dest: "/etc/wireplumber/main.lua.d/{{ item | regex_replace('\\.j2$', '') }}"
+      mode: 0644
+    loop:
+    - 10-default-nodes.lua.j2
+    - 10-disable-nvidia.lua.j2
+    - 20-priority.lua.j2

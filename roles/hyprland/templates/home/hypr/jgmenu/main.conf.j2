@@ -1,0 +1,67 @@
+
+stay_alive          = 0
+#hide_on_startup     = 0
+#csv_cmd             = pmenu
+tint2_look          = 0
+# at_pointer          = 1
+terminal_exec       = {{ merged_vars.hyprland.terminal }}
+#terminal_args       = -e
+# monitor             = 0
+#hover_delay	     = 100
+#hide_back_items     = 1
+
+menu_margin_x       = 4
+menu_margin_y       = 40
+#menu_width          = 200
+menu_padding_top    = 20
+#menu_padding_right  = 5
+#menu_padding_bottom = 5
+#menu_padding_left   = 5
+menu_radius         = 4
+menu_border         = 1
+menu_halign         = left
+menu_valign         = top
+
+#sub_spacing         = 1
+#sub_padding_top     = auto
+#sub_padding_right   = auto
+#sub_padding_bottom  = auto
+#sub_padding_left    = auto
+#sub_hover_action    = 1
+
+item_margin_x       = 2
+item_margin_y       = 2
+#item_height         = 25
+#item_padding_x      = 4
+#item_radius         = 1
+item_border         = 1
+#item_halign         = left
+
+#sep_height          = 5
+
+font                = {{ desktop_theme.fonts.ui }} {{ desktop_theme.fonts.ui_size }}
+#font_fallback       = xtg
+#icon_size           = 22
+#icon_text_spacing   = 10
+icon_theme          = {{ desktop_theme.icons.name }}
+#icon_theme_fallback = xtg
+
+arrow_string        = ➾
+#arrow_width         = 15
+
+color_menu_bg	    = {{ desktop_theme.colors.bg }} 100
+color_menu_border   = {{ desktop_theme.colors.accent }} 8
+
+color_norm_bg	    = {{ desktop_theme.colors.muted }} 0
+color_norm_fg	    = {{ desktop_theme.colors.muted }} 100
+
+color_sel_bg	    = {{ desktop_theme.colors.accent }} 60
+color_sel_fg	    = {{ desktop_theme.colors.text }} 100
+color_sel_border    = {{ desktop_theme.colors.muted }} 8
+
+color_sep_fg        = {{ desktop_theme.colors.accent }} 20
+
+#csv_name_format     = %n (%g)
+#csv_single_window   = 0
+
+position_mode = fixed

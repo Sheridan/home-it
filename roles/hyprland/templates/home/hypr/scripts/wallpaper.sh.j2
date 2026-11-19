@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+wallpaper_storage="$HOME/{{ merged_vars.wayland.wallpapers_dir }}/"
+current_wallpaper=""
+
+function change_wallpaper()
+{
+  $HOME/.config/hypr/scripts/wallpaper-change.sh
+}
+
+function random_sleep()
+{
+  local st=$(($RANDOM % 60 + 60))
+  sleep "$st"
+}
+
+while true; do
+  change_wallpaper
+  random_sleep
+done

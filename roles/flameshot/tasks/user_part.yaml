@@ -1,0 +1,26 @@
+---
+  - name: "Создаём каталог скриншотов [{{ i_user.name }}]"
+    file:
+      dest: "/home/{{ i_user.name }}/{{ merged_vars.flameshot.screenshots_dir }}"
+      state: directory
+      owner: "{{ i_user.name }}"
+    become: true
+    become_user: "{{ i_user.name }}"
+
+  - name: "Устанавливаем flameshot.ini [{{ i_user.name }}]"
+    template:
+      src: home/flameshot.ini.j2
+      dest: "/home/{{ i_user.name }}/.config/flameshot.ini"
+      mode: 0644
+      owner: "{{ i_user.name }}"
+    become: true
+    become_user: "{{ i_user.name }}"
+
+  - name: "Устанавливаем hypr-мод flameshot [{{ i_user.name }}]"
+    template:
+      src: home/hypr/flameshot.lua.j2
+      dest: "/home/{{ i_user.name }}/.config/hypr/flameshot.lua"
+      mode: 0644
+      owner: "{{ i_user.name }}"
+    become: true
+    become_user: "{{ i_user.name }}"

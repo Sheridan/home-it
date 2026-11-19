@@ -1,0 +1,22 @@
+-- cursor.lua
+
+-- Объявление переменных (тема {{ desktop_theme.name }})
+local cursor_theme = "{{ desktop_theme.cursor.name }}"
+local cursor_size = {{ desktop_theme.cursor.size }}
+
+-- Установка переменных окружения
+-- (tostring используется, так как переменные окружения ожидают строковое значение)
+hl.env("HYPRCURSOR_THEME", cursor_theme)
+hl.env("HYPRCURSOR_SIZE", tostring(cursor_size))
+hl.env("XCURSOR_THEME", cursor_theme)
+hl.env("XCURSOR_SIZE", tostring(cursor_size))
+
+-- Выполнение команды при запуске (аналог exec)
+hl.exec_cmd("hyprctl setcursor " .. cursor_theme .. " " .. cursor_size)
+
+-- Настройки композитора (аналог блока cursor { ... })
+hl.config({
+  cursor = {
+    no_hardware_cursors = true,
+  }
+})

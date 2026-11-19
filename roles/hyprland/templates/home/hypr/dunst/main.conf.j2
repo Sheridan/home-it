@@ -1,0 +1,82 @@
+{% set mi = (merged_vars.wayland.monitors.keys() | list).index(merged_vars.hyprland.dunst.monitor) + 1 %}
+[global]
+  monitor = {{ mi }}
+  force_xinerama = false
+  follow = none
+  layer = overlay
+
+  alignment = left
+  icon_position = left
+  hide_duplicate_count = false
+  indicate_hidden = true
+  stack_duplicates = true
+  startup_notification = true
+  sticky_history = true
+  show_indicators = true
+  sort = update
+  verbosity = mesg
+  word_wrap = true
+  progress_bar = true
+  class = Dunst
+  title = Dunst
+
+  frame_color = "{{ desktop_theme.colors.muted }}"
+  background  = "{{ desktop_theme.colors.bg }}2a"
+  foreground  = "{{ desktop_theme.colors.text }}"
+
+  font = {{ desktop_theme.fonts.ui }} {{ desktop_theme.fonts.ui_size }}
+  min_icon_size = 24
+  max_icon_size = 128
+  corner_radius = 8
+  frame_width = 1
+  gap_size = 2
+  horizontal_padding = 8
+  text_icon_padding = 16
+  padding = 8
+  separator_color = auto
+  separator_height = 2
+  transparency = 0
+  line_height = 0
+  icon_path = {{ desktop_theme.icons.path }}
+  icon_theme = {{ desktop_theme.icons.name }}
+  enable_recursive_icon_lookup = true
+  ellipsize = middle
+
+  format = "%a\t|\t%s\n%b"
+  ignore_newline = no
+
+  width = (0, 1024)
+  height = (0, 320)
+  origin = top-right
+  offset = (24, 24)
+
+  history_length = 32
+  show_age_threshold = 60
+  markup = full
+
+  mouse_left_click = do_action
+  mouse_middle_click = close_all
+  mouse_right_click = close_current
+
+[experimental]
+  per_monitor_dpi = false
+
+[shortcuts]
+  close = {{ merged_vars.hyprland.dunst.shortcuts.close }}
+  close_all = {{ merged_vars.hyprland.dunst.shortcuts.close_all }}
+  history = {{ merged_vars.hyprland.dunst.shortcuts.history }}
+  context = {{ merged_vars.hyprland.dunst.shortcuts.context }}
+
+[urgency_low]
+  timeout = {{ merged_vars.hyprland.dunst.timeouts.low }}
+  icon = text_icon_padding
+
+[urgency_normal]
+  timeout = {{ merged_vars.hyprland.dunst.timeouts.normal }}
+  icon = text_icon_padding
+
+[urgency_critical]
+  foreground = "{{ desktop_theme.colors.warning }}"
+  frame_color = "{{ desktop_theme.colors.danger }}"
+  timeout = 0
+  icon = system-error

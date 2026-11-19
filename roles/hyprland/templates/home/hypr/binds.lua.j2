@@ -1,0 +1,55 @@
+{%- macro kb(name) -%}
+{%- set b = merged_vars.hyprland.keybindings[name] -%}
+{%- set mods = b.mods | default([]) -%}
+{%- set parts = ((mods | reject('equalto', 'SUPER') | list) + [b['keys']]) | join(' + ') -%}
+{%- if 'SUPER' in mods -%}
+mod .. " + {{ parts }}"
+{%- else -%}
+"{{ parts }}"
+{%- endif -%}
+{%- endmacro -%}
+{%- macro opts(name) -%}
+{%- set o = merged_vars.hyprland.keybindings[name].opts | default({}) -%}
+{%- if o %}, { {% for k, v in o.items() %}{{ k }} = {{ 'true' if v else 'false' }}{{ ', ' if not loop.last }}{% endfor %} }{% endif -%}
+{%- endmacro -%}
+-- binds.lua
+
+-- ==========================================
+-- Настройки поведения биндов
+-- ==========================================
+hl.config({
+  binds = {
+    drag_threshold = {{ merged_vars.hyprland.binds.drag_threshold }},
+    allow_workspace_cycles = {{ 'true' if merged_vars.hyprland.binds.allow_workspace_cycles else 'false' }},
+  }
+})
+
+-- ==========================================
+-- Клавиши берутся из merged_vars.hyprland.keybindings, action — здесь
+-- ==========================================
+
+-- Основные бинды окон и запуска
+hl.bind({{ kb('close_window') }}, hl.dsp.window.close())
+hl.bind({{ kb('launch_terminal') }}, hl.dsp.exec_cmd(terminal))
+hl.bind({{ kb('toggle_fullscreen') }}, hl.dsp.window.fullscreen())
+hl.bind({{ kb('reload_config') }}, hl.dsp.exec_cmd("hyprctl reload"))
+hl.bind({{ kb('exit_hyprland') }}, hl.dsp.exit())
+
+-- Мышь: перемещение / плавающий режим / изменение размера
+hl.bind({{ kb('move_window') }}, hl.dsp.window.drag(){{ opts('move_window') }})
+hl.bind({{ kb('float_window') }}, hl.dsp.window.float(){{ opts('float_window') }})
+hl.bind({{ kb('resize_window') }}, hl.dsp.window.resize(){{ opts('resize_window') }})
+
+-- Переключение окон
+hl.bind({{ kb('window_cycle') }}, hl.dsp.window.cycle_next())
+hl.bind({{ kb('window_cycle_top') }}, hl.dsp.window.alter_zorder({mode="top"}))
+
+-- Звук
+hl.bind({{ kb('volume_up') }}, hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"){{ opts('volume_up') }})
+hl.bind({{ kb('volume_down') }}, hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"){{ opts('volume_down') }})
+hl.bind({{ kb('volume_mute') }}, hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"){{ opts('volume_mute') }})
+hl.bind({{ kb('media_play_pause') }}, hl.dsp.exec_cmd("playerctl play-pause"){{ opts('media_play_pause') }})
+
+-- Утилиты
+hl.bind({{ kb('color_picker') }}, hl.dsp.exec_cmd("hyprpicker --autocopy --lowercase-hex"))
+hl.bind({{ kb('wallpaper_change') }}, hl.dsp.exec_cmd(conf_root .. "/scripts/wallpaper-change.sh"))

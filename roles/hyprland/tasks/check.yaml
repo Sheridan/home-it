@@ -1,0 +1,42 @@
+---
+  # Единый для всех wayland-ролей read-only чеклист требований
+  # (ключ merged_vars совпадает с именем роли). Пакеты устанавливает пользователь.
+  # Дополнительный чеклист по условным фичам роли (у других wayland-ролей переменной
+  # нет -> пустой список). Сейчас: тулчейн сборки hyprpm-плагинов, когда hy3 включён.
+  - name: "Формируем дополнительный список бинарников [{{ ansible_role_name }}]"
+    ansible.builtin.set_fact:
+      required_binaries_extra: >-
+        {{ merged_vars[ansible_role_name].get('hy3', {}).get('required_binaries', [])
+           if merged_vars[ansible_role_name].get('hy3', {}).get('enabled', false) | bool
+           else [] }}
+
+  - name: "Проверяем требуемые бинарники [{{ ansible_role_name }}]"
+    ansible.builtin.shell: command -v {{ item }}
+    loop: "{{ merged_vars[ansible_role_name].required_binaries | default([]) + required_binaries_extra | default([]) }}"
+    register: required_binaries_check
+    failed_when: false
+    changed_when: false
+    check_mode: false
+
+  - name: "Проверяем требуемые пути [{{ ansible_role_name }}]"
+    ansible.builtin.stat:
+      path: "{{ item }}"
+    loop: "{{ merged_vars[ansible_role_name].required_paths | default([]) }}"
+    register: required_paths_check
+    changed_when: false
+    check_mode: false
+
+  - name: "Требования роли [{{ ansible_role_name }}] установлены"
+    ansible.builtin.assert:
+      that:
+      - missing_requirements | length == 0
+      fail_msg: "Не установлено (пакеты ставит пользователь): {{ missing_requirements | join(', ') }}"
+      quiet: true
+    vars:
+      missing_requirements: >-
+        {{ (required_binaries_check.results | default([])
+            | rejectattr('rc', 'equalto', 0)
+            | map(attribute='item') | list)
+           + (required_paths_check.results | default([])
+            | rejectattr('stat.exists')
+            | map(attribute='item') | list) }}

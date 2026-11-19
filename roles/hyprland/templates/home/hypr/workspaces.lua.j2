@@ -1,0 +1,10 @@
+-- workspaces.lua
+{% for mname, ids in merged_vars.hyprland.workspaces.items() %}
+
+-- ==========================================
+-- Монитор {{ mname }} ({{ merged_vars.wayland.monitors[mname].output }})
+-- ==========================================
+{% for ws in ids %}
+hl.workspace_rule({ workspace = "{{ ws }}", monitor = monitor_{{ mname }}, default = true, persistent = true })
+{% endfor %}
+{% endfor %}

@@ -1,0 +1,34 @@
+---
+  - name: "Создаём каталоги конфигурации [{{ i_user.name }}]"
+    file:
+      dest: "/home/{{ i_user.name }}/{{ item }}"
+      state: directory
+      owner: "{{ i_user.name }}"
+    become: true
+    become_user: "{{ i_user.name }}"
+    loop:
+    - .config/gtk-3.0
+    - .config/xdg-desktop-portal
+    - .config/qt6ct
+
+  - name: "Устанавливаем тему GTK [{{ i_user.name }}]"
+    template:
+      src: "home/{{ item.src }}"
+      dest: "/home/{{ i_user.name }}/{{ item.dest }}"
+      mode: 0644
+      owner: "{{ i_user.name }}"
+    become: true
+    become_user: "{{ i_user.name }}"
+    loop:
+    - { src: gtk-3.0/settings.ini.j2, dest: .config/gtk-3.0/settings.ini }
+    - { src: gtkrc-2.0.j2, dest: .gtkrc-2.0 }
+    - { src: xdg-desktop-portal/portals.conf.j2, dest: .config/xdg-desktop-portal/portals.conf }
+
+  - name: "Устанавливаем тему Qt (qt6ct) [{{ i_user.name }}]"
+    template:
+      src: home/qt6ct/qt6ct.conf.j2
+      dest: "/home/{{ i_user.name }}/.config/qt6ct/qt6ct.conf"
+      mode: 0644
+      owner: "{{ i_user.name }}"
+    become: true
+    become_user: "{{ i_user.name }}"

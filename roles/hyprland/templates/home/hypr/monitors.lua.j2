@@ -1,0 +1,18 @@
+{% for name, m in merged_vars.wayland.monitors.items() %}
+monitor_{{ name }} = "{{ m.output }}"
+{% endfor %}
+{% for name, m in merged_vars.wayland.monitors.items() %}
+{% set l = monitor_layout[name] %}
+
+-- {{ m.desc }}
+hl.monitor({
+  output = monitor_{{ name }},
+  mode = "{{ m.mode.width }}x{{ m.mode.height }}@{{ m.mode.rate }}",
+  position = "{{ l.x }}x{{ l.y }}",
+  scale = {{ m.scale | default(1) }},
+  transform = {{ m.transform | default(0) }},
+  vrr = {{ 1 if m.vrr | default(false) else 0 }},
+  bitdepth = {{ m.bitdepth | default(8) }},
+  cm = "{{ m.cm | default('srgb') }}",
+})
+{% endfor %}

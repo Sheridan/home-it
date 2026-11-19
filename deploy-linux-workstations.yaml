@@ -31,10 +31,16 @@
   - { role: observer, tags: observer }
   - { role: packages, tags: packages }
   - { role: nsswitch, tags: nsswitch }
-  - { role: pulseaudio, tags: pulseaudio }
+  - { role: pulseaudio, tags: pulseaudio, when: "inventory_hostname not in groups['workstations_wayland']" }
   - { role: htop, tags: htop }
-  - { role: xorg, tags: xorg }
-  - { role: awesome, tags: awesome }
+  - { role: xorg, tags: xorg, when: "inventory_hostname not in groups['workstations_wayland']" }
+  - { role: awesome, tags: awesome, when: "inventory_hostname not in groups['workstations_wayland']" }
+  - { role: wayland, tags: wayland, when: "inventory_hostname in groups['workstations_wayland']" }
+  - { role: kitty, tags: kitty, when: "inventory_hostname in groups['workstations_wayland']" }
+  - { role: ly, tags: ly, when: "inventory_hostname in groups['workstations_wayland']" }
+  - { role: hyprland, tags: hyprland, when: "inventory_hostname in groups['workstations_wayland']" }
+  - { role: flameshot, tags: flameshot, when: "inventory_hostname in groups['workstations_wayland']" }
+  - { role: pipewire, tags: pipewire, when: "inventory_hostname in groups['workstations_wayland']" }
   - { role: video_processing, tags: video_processing}
 
   # tasks:

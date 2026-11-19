@@ -1,0 +1,49 @@
+---
+  # Тема оформления Wayland-стека github-dark.
+  # Загружается ролями wayland и hyprland через include_vars (имя в hyprland.theme).
+  desktop_theme:
+    name: github-dark
+    colors:
+      bg: "#0d1117"
+      surface: "#161b22"
+      inset: "#010409"
+      border: "#30363d"
+      border_muted: "#21262d"
+      text: "#e6edf3"
+      muted: "#7d8590"
+      accent: "#58a6ff"
+      accent_dark: "#1f6feb"
+      success: "#3fb950"
+      warning: "#d29922"
+      danger: "#f85149"
+      danger_dark: "#7d2228"
+    fonts:
+      ui: Comfortaa
+      ui_size: 10
+      display: KeaniaOne
+      mono: Comfortaa Mono
+      gtk_name: Ubuntu
+      gtk_size: 10
+      gtk_small_name: Ubuntu
+      gtk_small_size: 8
+      gtk_mono_name: Ubuntu Mono
+      gtk_mono_size: 10
+      terminal: Comfortaa Mono
+      terminal_size: 9
+    cursor:
+      name: Nordzy-catppuccin-latte-red
+      size: 28
+    gtk:
+      theme: QtCurve
+    qt:
+      style: Fusion
+      icons: candy-icons
+      font_general: "Comfortaa,11,-1,5,400,0,0,0,0,0,0,0,0,0,1,Regular,0,0"
+      font_fixed: "Ubuntu Mono,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,Regular,0,0"
+    icons:
+      name: candy-icons
+      path: /usr/share/icons/candy-icons/
+    wallpaper:
+      file: Mi9Fob8-babylon-5-wallpaper.jpg
+    terminal:
+      theme_include: ./kitty-themes/themes/Wez.conf

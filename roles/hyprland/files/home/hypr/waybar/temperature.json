@@ -1,0 +1,74 @@
+{
+  "temperature#1":
+  {
+    "hwmon-path": "/sys/class/hwmon/hwmon4/temp2_input",
+    "format": "{temperatureC}",
+    "tooltip-format": "Core 0",
+    "critical-threshold": 100,
+    "format-critical": "<span foreground='red'>{temperatureC}</span>",
+    "interval": 4
+  },
+  "temperature#2":
+  {
+    "hwmon-path": "/sys/class/hwmon/hwmon4/temp3_input",
+    "format": "{temperatureC}",
+    "tooltip-format": "Core 1",
+    "critical-threshold": 100,
+    "format-critical": "<span foreground='red'>{temperatureC}</span>",
+    "interval": 4
+  },
+  "temperature#3":
+  {
+    "hwmon-path": "/sys/class/hwmon/hwmon4/temp4_input",
+    "format": "{temperatureC}",
+    "tooltip-format": "Core 2",
+    "critical-threshold": 100,
+    "format-critical": "<span foreground='red'>{temperatureC}</span>",
+    "interval": 4
+  },
+  "temperature#4":
+  {
+    "hwmon-path": "/sys/class/hwmon/hwmon4/temp5_input",
+    "format": "{temperatureC}",
+    "tooltip-format": "Core 3",
+    "critical-threshold": 100,
+    "format-critical": "<span foreground='red'>{temperatureC}</span>",
+    "interval": 4
+  },
+  "temperature#5":
+  {
+    "hwmon-path": "/sys/class/hwmon/hwmon4/temp6_input",
+    "format": "{temperatureC}",
+    "tooltip-format": "Core 4",
+    "critical-threshold": 100,
+    "format-critical": "<span foreground='red'>{temperatureC}</span>",
+    "interval": 4
+  },
+  "temperature#6":
+  {
+    "hwmon-path": "/sys/class/hwmon/hwmon4/temp7_input",
+    "format": "{temperatureC}",
+    "tooltip-format": "Core 5",
+    "critical-threshold": 100,
+    "format-critical": "<span foreground='red'>{temperatureC}</span>",
+    "interval": 4
+  },
+  "temperature#7":
+  {
+    "hwmon-path": "/sys/class/hwmon/hwmon4/temp8_input",
+    "format": "{temperatureC}",
+    "tooltip-format": "Core 6",
+    "critical-threshold": 100,
+    "format-critical": "<span foreground='red'>{temperatureC}</span>",
+    "interval": 4
+  },
+  "temperature#8":
+  {
+    "hwmon-path": "/sys/class/hwmon/hwmon4/temp9_input",
+    "format": "{temperatureC}",
+    "tooltip-format": "Core 7",
+    "critical-threshold": 100,
+    "format-critical": "<span foreground='red'>{temperatureC}</span>",
+    "interval": 4
+  }
+}
