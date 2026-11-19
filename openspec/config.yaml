@@ -1,5 +1,12 @@
 schema: spec-driven
 
+context: |
+  Секреты инфраструктуры хранятся в ansible-vault vars/vault.yaml; пароль — в локальном .vault-password.
+  vars/vault.yaml попадает в git только зашифрованным ($ANSIBLE_VAULT); расшифрованный vault коммитить нельзя.
+  .vault-password и любые файлы пароля vault никогда не добавляются в репозиторий (не коммитить, не отслеживать).
+  Новые пароли/токены сохраняются только в vars/vault.yaml по образцу существующих записей через ansible-vault,
+  не в открытых group_vars/, host_vars/, ролях или плейбуках.
+
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
 # Include constraints an agent cannot infer by reading the code.
