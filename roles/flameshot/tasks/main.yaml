@@ -1,4 +1,9 @@
 ---
+  - name: Устанавливаем необходимые пакеты
+    include_tasks: "{{ ansible_distribution }}/packages.yaml"
+    tags:
+    - packages
+
   - name: Проверяем требования роли
     include_tasks: check.yaml
 
