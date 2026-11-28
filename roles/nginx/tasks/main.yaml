@@ -16,7 +16,7 @@
       - /var/www/files
       - /run/nginx
 
-  - name: deploy nginx configuration
+  - name: deploy nginx configuration"
     template:
       owner: "{{ dist_difference.nginx.user[ansible_distribution] }}"
       group: "{{ dist_difference.nginx.user[ansible_distribution] }}"
@@ -38,6 +38,49 @@
     vars:
       target:
         name: files
+
+  - name: deploy opencode web proxy
+    when: inventory_hostname in groups.gateways
+    block:
+      - name: "ai : Deploying nginx auth"
+        htpasswd:
+          path: "/etc/nginx/sites/{{ opencode_proxy.name }}.auth"
+          name: "{{ opencode_proxy.auth.login }}"
+          password: "{{ opencode_proxy.auth.password }}"
+          owner: root
+          group: "{{ dist_difference.nginx.user[ansible_distribution] }}"
+          mode: 0640
+        no_log: true
+        notify:
+        - reload nginx
+
+      - name: "ai : Deploying nginx configuration"
+        template:
+          owner: "{{ dist_difference.nginx.user[ansible_distribution] }}"
+          group: "{{ dist_difference.nginx.user[ansible_distribution] }}"
+          src: etc/nginx/sites/ai.conf.j2
+          dest: "/etc/nginx/sites/{{ opencode_proxy.name }}.conf"
+          mode: 0644
+        notify:
+        - reload nginx
+
+      - name: "ai : Настройка ротации"
+        import_role:
+          name: logrotate
+          tasks_from: rotate
+        vars:
+          lr:
+            name: "nginx-{{ opencode_proxy.name }}"
+            files:
+            - "/var/log/nginx/{{ opencode_proxy.name }}.internet.access.log"
+            - "/var/log/nginx/{{ opencode_proxy.name }}.internet.error.log"
+            options:
+            - missingok
+            - rotate 7
+            - daily
+            - delaycompress
+            - sharedscripts
+            postrotate: "test -r {{ merged_vars.nginx.pid_file }} && kill -USR1 `cat {{ merged_vars.nginx.pid_file }}`"
 
   # - name: Deploy nginx site
   #   import_role:

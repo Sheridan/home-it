@@ -115,6 +115,10 @@ bind:
       addresses:
       - type: CNAME
         address: gate
+    - name: ai
+      addresses:
+      - type: CNAME
+        address: gate
     - name: spc
       addresses:
       - type: AAAA

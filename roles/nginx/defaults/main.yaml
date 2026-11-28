@@ -8,3 +8,11 @@
         Ubuntu: www-data
         Gentoo: nginx
         Debian: www-data
+
+  opencode_proxy:
+    name: ai
+    addr: "10.0.0.10"
+    port: 4096
+    auth:
+      login: "{{ opencode_secrets.auth.login }}"
+      password: "{{ opencode_secrets.auth.password }}"
