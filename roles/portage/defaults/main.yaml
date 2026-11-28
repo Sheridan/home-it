@@ -22,21 +22,41 @@
     - fixlafiles
     targets:
       python:
-        single: python3_7
+        single: python3_13
         enabled:
-        - python2_7
-        - python3_6
-        - python3_7
-        - python3_8
-        - python3_9
+        - python3_11
+        - python3_12
+        - python3_13
+        - python3_14
       ruby:
         enabled:
-        - ruby25
-        - ruby26
-      php:
+        - ruby33
+      perl:
+        features:
+        - ithreads
+      guile:
+        single: '3-0'
+      llvm:
         enabled:
-        - php5-6
-        - php7
+        - AArch64
+        - AMDGPU
+        - ARM
+        - AVR
+        - BPF
+        - Hexagon
+        - Lanai
+        - LoongArch
+        - Mips
+        - MSP430
+        - NVPTX
+        - PowerPC
+        - RISCV
+        - Sparc
+        - SystemZ
+        - VE
+        - WebAssembly
+        - X86
+        - XCore
       gpsd_protocols:
       - gpsclock
       - mtk3301
@@ -84,10 +104,6 @@
         user:
         - arm
         - x86_64
-      dotnet:
-        enabled:
-        - net45
-        - net40
     linguas:
     - ru
     - en
@@ -98,7 +114,7 @@
     - { name: app-portage/smart-live-rebuild }
     - { name: app-portage/gentoolkit }
     - { name: app-portage/euses }
-    - { name: app-portage/layman }
+    - { name: app-portage/layman, state: absent }
     - { name: net-misc/aria2, use: { enabled: [xmlrpc, metalink, bittorrent, libxml2, metalink] } }
     # - { name: app-portage/fetchcommandwrapper, unstable: yes }
     use:
@@ -117,7 +133,6 @@
         - ithreads
         - icu
         - webkit
-        - savedconfig
         - systemd
         - spell
         - utils
@@ -137,7 +152,7 @@
         - mng
         - aalib
         - libcaca
-        # - webp
+        - webp
         archivators:
         - rar
         - bzip2
@@ -163,7 +178,7 @@
         - efi
         - cups
         - alsa
-        - pulseaudio
+        - pipewire
         - udisks
         - lm_sensors
         - smp
@@ -193,6 +208,43 @@
         - truetype
         - fontconfig
         - fontforge
+        common:
+        - a52
+        - branding
+        - cet
+        - crypt
+        - default-stack-clash-protection
+        - default-znow
+        - dts
+        - dvd
+        - fftw
+        - flatpak
+        - flexiblas
+        - gdbm
+        - gpm
+        - gui
+        - iconv
+        - jpegxl
+        - lcms
+        - libei
+        - multilib
+        - ncurses
+        - nls
+        - opencl
+        - openmp
+        - pam
+        - pango
+        - pcre
+        - qt6
+        - readline
+        - ssl
+        - test-rust
+        - tk
+        - unicode
+        - vulkan
+        - vpx
+        - wxwidgets
+        - xattr
       disabled:
         main:
         - debug
@@ -210,10 +262,10 @@
         hardware:
         - glamor
         - cuda
-        - nvenc
         - smartcard
         - ipod
         - lirc
+        - pulseaudio
         network:
         - wext
         - server

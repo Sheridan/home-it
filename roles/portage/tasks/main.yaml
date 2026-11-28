@@ -1,6 +1,6 @@
 ---
   - name: Определяем флаги cpu
-    shell: "cpuid2cpuflags | sed -e 's/CPU_FLAGS_X86: //'"
+    shell: "cpuid2cpuflags | sed -e 's/CPU_FLAGS_X86: //' -e 's#\\*[^ ]* *##g'"
     register: cpu_flags_out
     check_mode: no
     changed_when: false
@@ -11,11 +11,6 @@
 
   - name: Подготавливаем portage
     include_tasks: prepare_portage.yaml
-
-  - name: Сужествует ли layman.conf?
-    stat:
-      path: /var/lib/layman/make.conf
-    register: r_layman_exists
 
   - name: Генерируем make.conf
     template:

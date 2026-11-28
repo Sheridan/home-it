@@ -1,8 +1,8 @@
 ---
   portage:
     directoryes:
-      portdir: /usr/portage
-      distdir: /storage/hdd/portage/distfiles
+      portdir: /storage/ceph/gentoo/portage
+      distdir: /storage/ceph/gentoo/distfiles
       pkgdir: /storage/hdd/portage/packages
       tmp: /storage/hdd/tmp
 
@@ -15,6 +15,7 @@
         - hamlib
         - radio
         - rtlsdr
+        - nvenc
       disabled:
         network:
         - wifi
