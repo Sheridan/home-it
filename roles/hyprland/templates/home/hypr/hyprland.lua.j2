@@ -33,12 +33,6 @@ hl.env("WAYLANDDRV_PRIMARY_MONITOR", monitor_{{ merged_vars.hyprland.primary_mon
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 
 -- ==========================================
--- Выполнение команд при запуске
--- ==========================================
-hl.exec_cmd('gsettings set org.gnome.desktop.interface icon-theme "{{ desktop_theme.icons.name }}"')
-hl.exec_cmd("hyprpm reload -n")
-
--- ==========================================
 -- Подключение конфигурационных файлов
 -- ==========================================
 dofile(conf_root .. "/input.lua")
@@ -102,14 +96,19 @@ hl.config({
     new_on_top  = false,
   },
   debug = {
-    disable_logs = true,
+    disable_logs = {{ 'false' if merged_vars.hyprland.logging.enabled | bool else 'true' }},
     enable_stdout_logs = true,
   },
 })
 
 {% if merged_vars.hyprland.hy3.enabled | bool %}
--- hy3: конфиг и бинды плагина (после основного hl.config, до workspaces.lua)
-dofile(conf_root .. "/layout.hy3.lua")
+-- hy3: синхронная загрузка плагина (после основного hl.config, до workspaces.lua).
+-- handlePluginLoads выполнится в конце прогона конфига, сделает dlopen и сам
+-- перезапустит конфиг; на втором проходе hl.plugin.hy3 уже доступен.
+hl.plugin.load("{{ merged_vars.hyprland.hy3.so_path }}")
+if hl.plugin.hy3 ~= nil then
+  dofile(conf_root .. "/layout.hy3.lua")
+end
 {% endif %}
 dofile(conf_root .. "/workspaces.lua")
 dofile(conf_root .. "/flameshot.lua")

@@ -1,0 +1,38 @@
+---
+  # Привилегированная часть персистентного лога: каталоги, tmpfiles, logrotate.
+  # Сам лог пишет tail -F из autostart.lua в <dir>/<user>/hyprland-<ts>.log.
+
+  - name: Создаём каталог логов Hyprland
+    ansible.builtin.file:
+      dest: "{{ merged_vars.hyprland.logging.dir }}"
+      state: directory
+      owner: root
+      group: root
+      mode: "0755"
+    become: true
+
+  - name: Создаём личные каталоги логов пользователей
+    ansible.builtin.file:
+      dest: "{{ merged_vars.hyprland.logging.dir }}/{{ i_log_user.name }}"
+      state: directory
+      owner: "{{ i_log_user.name }}"
+      mode: "0700"
+    become: true
+    loop: "{{ users }}"
+    loop_control:
+      loop_var: i_log_user
+    when: i_log_user.name != 'root'
+
+  - name: Настраиваем tmpfiles.d для каталога логов
+    ansible.builtin.template:
+      src: log_part/hyprland.tmpfiles.j2
+      dest: /etc/tmpfiles.d/hyprland.conf
+      mode: "0644"
+    become: true
+
+  - name: Настраиваем logrotate для логов Hyprland
+    ansible.builtin.template:
+      src: log_part/hyprland.logrotate.j2
+      dest: /etc/logrotate.d/hyprland
+      mode: "0644"
+    become: true

@@ -1,0 +1,19 @@
+#!/bin/sh
+# фаза user автостарта hyprland: ждём StatusNotifierWatcher (хостит tray
+# waybar), иначе иконки трея теряются; тайм-аут ~20с — стартуем в любом случае
+# (файл рендерится ролью из hyprland.autostart.user)
+
+i=0
+until gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.NameHasOwner org.kde.StatusNotifierWatcher 2>/dev/null | grep -q '(true'; do
+  i=$((i + 1))
+  [ "$i" -ge 40 ] && break
+  sleep 0.5
+done
+
+{% for a in merged_vars.hyprland.autostart.user %}
+{% if a.guard is defined %}
+pgrep {{ a.guard }} >/dev/null 2>&1 || {{ a.cmd }} &
+{% else %}
+{{ a.cmd }} &
+{% endif %}
+{% endfor %}

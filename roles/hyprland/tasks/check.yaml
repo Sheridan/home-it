@@ -26,6 +26,36 @@
     changed_when: false
     check_mode: false
 
+  # Ключ монитора dunst проверяем до деплоя конфигов: неизвестный ключ
+  # иначе уронил бы template-задачу в середине user_part.
+  - name: "Проверяем ключ монитора dunst [{{ ansible_role_name }}]"
+    ansible.builtin.assert:
+      that:
+      - merged_vars[ansible_role_name].dunst.monitor in merged_vars.wayland.monitors
+      fail_msg: >-
+        {{ ansible_role_name }}.dunst.monitor = '{{ merged_vars[ansible_role_name].dunst.monitor }}' —
+        неизвестный ключ wayland.monitors (есть: {{ merged_vars.wayland.monitors.keys() | join(', ') }})
+      quiet: true
+    when: merged_vars[ansible_role_name].get('dunst', {}).get('monitor') is defined
+
+  # Id воркспейсов из правил окон/автостарта проверяем до деплоя: отсутствующий
+  # id иначе тихо терял бы привязку к монитору (воркспейс без workspace_rule).
+  - name: "Проверяем id воркспейсов [{{ ansible_role_name }}]"
+    ansible.builtin.assert:
+      that:
+      - unknown_workspaces | length == 0
+      fail_msg: >-
+        {{ ansible_role_name }}: id воркспейсов не найдены в
+        {{ ansible_role_name }}.workspaces ({{ merged_vars[ansible_role_name].workspaces }}):
+        {{ unknown_workspaces | join(', ') }}
+      quiet: true
+    vars:
+      known_workspaces: "{{ merged_vars[ansible_role_name].workspaces.values() | flatten }}"
+      unknown_workspaces: >-
+        {{ ([merged_vars[ansible_role_name].terminal_autostart.workspace]
+            + (merged_vars[ansible_role_name].app_workspaces.values() | list))
+           | difference(known_workspaces) }}
+
   - name: "Требования роли [{{ ansible_role_name }}] установлены"
     ansible.builtin.assert:
       that:

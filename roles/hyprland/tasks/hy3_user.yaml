@@ -68,5 +68,5 @@
     environment: *hy3_env
     when: not hy3_enabled
 
-  # Загрузка в живую сессию — штатным `hyprpm reload -n` из autostart.lua
-  # при следующем входе в Hyprland (роль сессию не трогает).
+  # Загрузка плагина — hl.plugin.load(so_path) в hyprland.lua при старте сессии
+  # (синхронно, до layout.hy3.lua); роль живую сессию не трогает.

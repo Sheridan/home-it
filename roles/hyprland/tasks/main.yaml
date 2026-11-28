@@ -8,6 +8,10 @@
   - name: Вычисляем позиции мониторов
     include_tasks: monitors_facts.yaml
 
+  - name: Настраиваем персистентный лог Hyprland
+    include_tasks: log_part.yaml
+    when: merged_vars.hyprland.logging.enabled | bool
+
   - name: Деплоим в юзера
     include_tasks: user_part.yaml
     loop: "{{ users }}"

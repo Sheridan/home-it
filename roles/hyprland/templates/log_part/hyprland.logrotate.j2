@@ -1,0 +1,11 @@
+# managed by ansible (role hyprland) — логи сессий Hyprland.
+# copytruncate: active-сессию пишет tail -F, ротация не должна рвать его fd.
+{{ merged_vars.hyprland.logging.dir }}/*/*.log {
+    daily
+    rotate {{ merged_vars.hyprland.logging.rotate }}
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+}

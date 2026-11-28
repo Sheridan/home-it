@@ -20,6 +20,35 @@
     include_tasks: hy3_user.yaml
     when: merged_vars.hyprland.hy3.enabled | bool
 
+  # hyprland.lua грузит плагин по hl.plugin.load(so_path) — путь обязан
+  # существовать до деплоя конфига. В --check hyprpm не собирает -> warning.
+  - name: "Проверяем собранный hy3.so [{{ i_user.name }}]"
+    ansible.builtin.stat:
+      path: "{{ merged_vars.hyprland.hy3.so_path }}"
+    become: true
+    become_user: "{{ i_user.name }}"
+    register: hy3_so_check
+    when: merged_vars.hyprland.hy3.enabled | bool
+
+  - name: "hy3.so собран [{{ i_user.name }}]"
+    ansible.builtin.assert:
+      that: hy3_so_check.stat.exists
+      fail_msg: >-
+        Не найден {{ merged_vars.hyprland.hy3.so_path }} — hyprpm не собрал плагин,
+        hl.plugin.load в hyprland.lua упадёт.
+      quiet: true
+    when:
+    - merged_vars.hyprland.hy3.enabled | bool
+    - not ansible_check_mode
+
+  - name: "hy3.so ещё не собран (в --check это нормально) [{{ i_user.name }}]"
+    ansible.builtin.debug:
+      msg: "hy3.so отсутствует — боевой прогон соберёт его hyprpm'ом до этой проверки"
+    when:
+    - merged_vars.hyprland.hy3.enabled | bool
+    - ansible_check_mode
+    - not (hy3_so_check.stat.exists | default(false))
+
   - name: "Копируем статичное дерево ~/.config/hypr [{{ i_user.name }}]"
     copy:
       src: home/hypr/
@@ -50,6 +79,9 @@
     - {src: _style.css.j2}
     - {src: scripts/wallpaper.sh.j2, mode: '0755'}
     - {src: scripts/wallpaper-change.sh.j2, mode: '0755'}
+    - {src: scripts/user-autostart.sh.j2, mode: '0755'}
+    - {src: scripts/system-autostart.sh.j2, mode: '0755'}
+    - {src: scripts/hyprland-autostart.sh.j2, mode: '0755'}
     - {src: waybar/main.json.j2}
     - {src: waybar/hyprland.workspaces.json.j2}
     - {src: waybar/clock.json.j2}

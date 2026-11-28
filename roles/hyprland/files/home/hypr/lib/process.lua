@@ -1,5 +1,6 @@
 function is_process_running(process_name)
-  local cmd = string.format("pgrep -x %q", process_name)
+  -- без -x: comm обрезается 15 символами, pgrep -x не матчит длинные имена
+  local cmd = string.format("pgrep %q", process_name)
   local handle = io.popen(cmd)
 
   if handle then

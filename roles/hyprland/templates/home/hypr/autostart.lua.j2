@@ -1,21 +1,10 @@
-require("lib/process")
-{% for a in merged_vars.hyprland.autostart.run %}
-{% if a.guard is defined %}
-
-if not is_process_running("{{ a.guard }}") then
-  hl.exec_cmd('{{ a.cmd }}')
-end
-{% else %}
-
-hl.exec_cmd("{{ a.cmd }}")
-{% endif %}
-{% endfor %}
-
 hl.on("hyprland.start", function()
-  hl.exec_cmd('gsettings set org.gnome.desktop.interface icon-theme "{{ desktop_theme.icons.name }}"')
-{% for a in merged_vars.hyprland.autostart.start %}
-  hl.exec_cmd("{{ a.cmd }}")
-{% endfor %}
+  -- три фазы автостарта — отдельные скрипты (role templates scripts/*-autostart.sh):
+  -- shell-процессы не зависят от перезагрузок конфига, команды внутри фонятся,
+  -- watchdog-гейт StatusNotifierWatcher в user-autostart.sh
+  hl.exec_cmd("$HOME/.config/hypr/scripts/system-autostart.sh")
+  hl.exec_cmd("$HOME/.config/hypr/scripts/hyprland-autostart.sh")
+  hl.exec_cmd("$HOME/.config/hypr/scripts/user-autostart.sh")
 end)
 
 hl.on("window.open", function(w)

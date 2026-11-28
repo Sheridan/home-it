@@ -40,8 +40,8 @@
       code: 9
       game: 12
     dunst:
-      # имя монитора из wayland.monitors -> index в dunst
-      monitor: center
+      # ключ монитора из wayland.monitors -> output dunst по имени
+      monitor: top
       shortcuts:
         close: ctrl+space
         close_all: ctrl+shift+space
@@ -50,6 +50,13 @@
       timeouts:
         low: 8
         normal: 16
+    # Персистентный лог сессий: инстанс-лог hyprland пишется в
+    # logging.dir/<user>/hyprland-<timestamp>.log (tail -F из autostart),
+    # ротация logrotate. enabled=false -> disable_logs=true, как раньше.
+    logging:
+      enabled: true
+      dir: /var/log/hyprland
+      rotate: 7
     binds:
       drag_threshold: 10
       allow_workspace_cycles: true
@@ -59,6 +66,9 @@
     hy3:
       enabled: true
       url: https://github.com/outfoxxed/hy3
+      # собранный hyprpm .so (Gentoo-кэш hyprpm) — грузится через hl.plugin.load
+      # в hyprland.lua; i_user подставляется при рендере в задачах user_part
+      so_path: /var/cache/hyprpm/{{ i_user.name }}/hy3/hy3.so
       # Тулчейн сборки плагинов (проверяется в check.yaml, пакеты ставит пользователь)
       required_binaries: [git, cmake, g++, pkg-config]
       tabs:
@@ -110,18 +120,31 @@
       hy3_tab_next: {keys: period, mods: [SUPER]}
     # Автозапуск: guard — имя процесса, запускать только если не запущен
     autostart:
-      run:
-      - {cmd: 'waybar -c $HOME/.config/hypr/waybar/main.json -s $HOME/.config/hypr/waybar/style/main.css', guard: waybar}
-      - {cmd: blueman-applet, guard: blueman-applet}
+      # фазы старта: hyprland.start палит scripts/{system,hyprland,user}-autostart.sh,
+      # рендерящиеся из этих списков (system: gsettings+демоны+пересылка лога;
+      # hyprland: delay через sleep; user: гейт StatusNotifierWatcher в waybar,
+      # см. design.md change fix-hyprland-session-start)
+      system:
       - {cmd: systemctl --user restart xdg-desktop-portal}
       - {cmd: systemctl --user restart xdg-desktop-portal-hyprland}
       - {cmd: openrazer-daemon --respawn}
-      - {cmd: polychromatic-tray-applet}
-      start:
-      - {cmd: hyprpm reload -n}
+      hyprland:
+      # delay ждёт раскладки мониторов: на старте композитора waybar падает
+      # при маппинге слоёв (гиперстабильный старт - только после 1-го кадра)
+      - {cmd: 'waybar -c $HOME/.config/hypr/waybar/main.json -s $HOME/.config/hypr/waybar/style/main.css', guard: waybar, delay: 3000, retry: 3}
       - {cmd: hyprshade on vibrance}
-      - {cmd: 'dunst -config $HOME/.config/hypr/dunst/main.conf'}
-      - {cmd: hyprpaper}
+      - {cmd: 'dunst -config $HOME/.config/hypr/dunst/main.conf', guard: dunst}
+      - {cmd: hyprpaper, guard: hyprpaper}
       - {cmd: '$HOME/.config/hypr/scripts/wallpaper.sh'}
-      - {cmd: telegram-desktop}
-      - {cmd: kitty}
+      user:
+      # guard'ы — короткие префиксы comm (имена >15 символов обрезаются);
+      # kitty помечается классом autostart для размещения на своём мониторе
+      - {cmd: blueman-applet, guard: blueman}
+      - {cmd: polychromatic-tray-applet, guard: polychromatic}
+      - {cmd: telegram-desktop, guard: telegram}
+      - {cmd: kitty --class autostart, guard: kitty}
+    # размещение терминала автостарта: воркспейс из hyprland.workspaces;
+    # монитор выводится из карты обратным поиском в windows-rules.lua,
+    # отдельной переменной не задаётся; другие kitty не трогаются
+    terminal_autostart:
+      workspace: 14

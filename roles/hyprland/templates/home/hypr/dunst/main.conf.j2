@@ -1,6 +1,7 @@
-{% set mi = (merged_vars.wayland.monitors.keys() | list).index(merged_vars.hyprland.dunst.monitor) + 1 %}
+{# выход по имени: порядок вывода мониторов не влияет на расположение оповещений #}
+{% set mout = merged_vars.wayland.monitors[merged_vars.hyprland.dunst.monitor].output %}
 [global]
-  monitor = {{ mi }}
+  monitor = {{ mout }}
   force_xinerama = false
   follow = none
   layer = overlay
