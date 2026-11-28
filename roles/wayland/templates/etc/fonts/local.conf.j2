@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<!-- Управляется Ansible (роль wayland). /etc/fonts/local.conf читается
+     libfontconfig после conf.d и пользовательских конфигов, поэтому этот
+     файл гарантирует серое сглаживание для всех пользователей, не трогая
+     симлинки conf.d, которыми управляет eselect fontconfig. -->
+<fontconfig>
+  <match target="font">
+    <edit name="antialias" mode="assign"><bool>true</bool></edit>
+    <edit name="rgba" mode="assign"><const>none</const></edit>
+    <edit name="lcdfilter" mode="assign"><const>lcdnone</const></edit>
+    <edit name="hinting" mode="assign"><bool>true</bool></edit>
+    <edit name="hintstyle" mode="assign"><const>hintslight</const></edit>
+  </match>
+</fontconfig>

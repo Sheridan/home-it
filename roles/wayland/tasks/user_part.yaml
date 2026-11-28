@@ -8,6 +8,7 @@
     become_user: "{{ i_user.name }}"
     loop:
     - .config/gtk-3.0
+    - .config/fontconfig
     - .config/xdg-desktop-portal
     - .config/qt6ct
 
@@ -22,6 +23,7 @@
     loop:
     - { src: gtk-3.0/settings.ini.j2, dest: .config/gtk-3.0/settings.ini }
     - { src: gtkrc-2.0.j2, dest: .gtkrc-2.0 }
+    - { src: fontconfig/fonts.conf.j2, dest: .config/fontconfig/fonts.conf }
     - { src: xdg-desktop-portal/portals.conf.j2, dest: .config/xdg-desktop-portal/portals.conf }
 
   - name: "Устанавливаем тему Qt (qt6ct) [{{ i_user.name }}]"

@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<!-- Управляется Ansible (роль wayland): см. openspec workstation/wayland,
+     требование «Управляемое сглаживание шрифтов (fontconfig)».
+     Не править вручную: прогон роли перезапишет файл.
+     Только политика растеризации; имена и размеры шрифтов задаёт тема
+     оформления (gtk-font-name и т.п.), не этот файл. -->
+<fontconfig>
+  <match target="font">
+    <edit name="antialias" mode="assign"><bool>true</bool></edit>
+    <!-- серое сглаживание: LCD-субпиксель некорректен под композитором,
+         на повёрнутых мониторах и виден цветным контуром на 4K -->
+    <edit name="rgba" mode="assign"><const>none</const></edit>
+    <edit name="lcdfilter" mode="assign"><const>lcdnone</const></edit>
+    <edit name="hinting" mode="assign"><bool>true</bool></edit>
+    <edit name="hintstyle" mode="assign"><const>hintslight</const></edit>
+    <!-- autohint и форсирование dpi намеренно не включаем: autohint
+         перебивает собственный хинтинг TrueType, dpi мешает масштабированию -->
+  </match>
+</fontconfig>

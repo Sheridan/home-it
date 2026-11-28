@@ -5,6 +5,22 @@
   - name: Загружаем тему оформления
     include_tasks: load_theme.yaml
 
+  - name: Создаём каталог /etc/fonts
+    ansible.builtin.file:
+      path: /etc/fonts
+      state: directory
+      owner: root
+      group: root
+      mode: '0755'
+
+  - name: Отключаем субпиксельный рендер системным переопределением fontconfig
+    ansible.builtin.template:
+      src: etc/fonts/local.conf.j2
+      dest: /etc/fonts/local.conf
+      owner: root
+      group: root
+      mode: '0644'
+
   - name: Деплоим в юзера
     include_tasks: user_part.yaml
     loop: "{{ users }}"
