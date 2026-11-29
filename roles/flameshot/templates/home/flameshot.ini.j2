@@ -20,7 +20,8 @@ showStartupLaunchMessage=true
 squareMagnifier=true
 startupLaunch=false
 uiColor={{ desktop_theme.colors.accent }}
-useGrimAdapter=true
+{# Ключ grim-адаптера удалён из flameshot v14+ (нативный wayland-скриншотинг);
+   наличие этого ключа в ini вызывает диалог «Resolve configuration errors» при запуске. #}
 
 [Shortcuts]
 {% for name, key in merged_vars.flameshot.shortcuts.items() %}
