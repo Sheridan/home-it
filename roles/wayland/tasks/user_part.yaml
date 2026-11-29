@@ -11,6 +11,8 @@
     - .config/fontconfig
     - .config/xdg-desktop-portal
     - .config/qt6ct
+    - .config/hypr
+    - .local/bin
 
   - name: "Устанавливаем тему GTK [{{ i_user.name }}]"
     template:
@@ -25,6 +27,17 @@
     - { src: gtkrc-2.0.j2, dest: .gtkrc-2.0 }
     - { src: fontconfig/fonts.conf.j2, dest: .config/fontconfig/fonts.conf }
     - { src: xdg-desktop-portal/portals.conf.j2, dest: .config/xdg-desktop-portal/portals.conf }
+    - { src: hypr/xdph.conf.j2, dest: .config/hypr/xdph.conf }
+
+  - name: "Деплоим автопикер шаринга XDPH [{{ i_user.name }}]"
+    template:
+      src: home/bin/xdg-portals-share-picker.j2
+      dest: "/home/{{ i_user.name }}/.local/bin/xdg-portals-share-picker"
+      # exec-бит обязателен: XDPH запускает custom_picker_binary напрямую (без шелла)
+      mode: '0755'
+      owner: "{{ i_user.name }}"
+    become: true
+    become_user: "{{ i_user.name }}"
 
   - name: "Устанавливаем тему Qt (qt6ct) [{{ i_user.name }}]"
     template:

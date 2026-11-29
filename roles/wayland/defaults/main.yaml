@@ -4,5 +4,10 @@
     required_paths:
     - /usr/libexec/xdg-desktop-portal
     - /usr/libexec/xdg-desktop-portal-hyprland
+    # Access-бэкенд обязателен: без него фронтенд порталов не экспортирует Screenshot
+    - /usr/share/xdg-desktop-portal/portals/gtk.portal
     portal:
       impl: hyprland
+      screencast:
+        # Монитор, всегда шаримый по умолчанию (пусто — первый в списке XDPH)
+        default_output: ""

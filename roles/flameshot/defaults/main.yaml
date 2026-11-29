@@ -5,9 +5,8 @@
     - flameshot
     # Каталог скриншотов относительно домашней директории
     screenshots_dir: Pictures/screenshots
-    # hyprland-правило для оверлея flameshot: бинд и координаты (в системе координат Hyprland)
+    # hyprland-модуль flameshot: бинд запуска
     bind: print
-    pin_move: [-1200, -1080]
     shortcuts:
       TYPE_ARROW: A
       TYPE_CIRCLE: C

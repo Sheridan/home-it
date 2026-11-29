@@ -2,3 +2,5 @@
 default={{ merged_vars.wayland.portal.impl }}
 org.freedesktop.impl.portal.ScreenCast={{ merged_vars.wayland.portal.impl }}
 org.freedesktop.impl.portal.Screenshot={{ merged_vars.wayland.portal.impl }}
+# Диалог разрешений для Screenshot/ScreenCast даёт gtk-портал (у XDPH диалогов нет)
+org.freedesktop.impl.portal.Access=gtk

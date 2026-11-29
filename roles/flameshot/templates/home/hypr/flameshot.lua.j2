@@ -4,19 +4,30 @@ if not is_process_running("flameshot") then
   hl.exec_cmd('flameshot')
 end
 
-hl.window_rule({
-  match = {
-    class = "flameshot",
-    -- title = "flameshot"  -- Убедись, что title совпадает, иначе закомментируй
-  },
-  float = true,
-  pin = true,
-  fullscreen_state = "0",  -- 0=none, 1=maximize, 2=fullscreen, 3=maximize+fullscreen
-  move = { {{ merged_vars.flameshot.pin_move | join(', ') }} },   -- координаты относительно монитора
-  -- monitor = "DP-1",    -- Альтернатива move: привязка к конкретному монитору
-})
+-- Print: захват активного монитора через портал и редактор на весь этот монитор
+-- (Upstream-гайд Hyprland: https://flameshot.org/docs/guide/wayland-help + UsageHyprlandSwayWlroots)
+hl.bind("{{ merged_vars.flameshot.bind }}", function()
+  local mon = hl.get_active_monitor()
+  local n = mon and mon.id or 0
+  hl.exec_cmd("flameshot screen --number " .. n .. " --edit")
+end)
 
--- ==========================================
--- Бинд клавиши Print Screen
--- ==========================================
-hl.bind("{{ merged_vars.flameshot.bind }}", hl.dsp.exec_cmd("flameshot gui"))
+-- Правила из upstream-гайда: окно редактора поверх всего, без рамок/размытия;
+-- запрещён только прежний перенос за край экрана (отрицательные координаты «парковки»)
+hl.window_rule({
+  match = { class = "flameshot" },
+  no_anim = true,
+  pin = true,
+  float = true,
+  decorate = false,
+  no_blur = true,
+  no_shadow = true,
+})
+hl.window_rule({
+  match = { class = "flameshot", title = "flameshot" },
+  move = { 0, 0 },
+})
+hl.window_rule({
+  match = { class = "flameshot", title = "flameshot-pin" },
+  move = { "cursor_x-(window_w*0.5)", "cursor_y-(window_h*0.5)" },
+})

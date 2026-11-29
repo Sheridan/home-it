@@ -1,0 +1,7 @@
+# Конфигурация xdg-desktop-portal-hyprland (роль wayland, не редактировать вручную).
+# Автопикер исключает диалог «Select what to share»: всегда шарится монитор
+# default_output, токен запоминает выбор; режим окна - файл ~/.config/hypr/share-picker-mode.
+screencopy {
+    allow_token_by_default = 1
+    custom_picker_binary = /home/{{ i_user.name }}/.local/bin/xdg-portals-share-picker
+}

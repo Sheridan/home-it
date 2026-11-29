@@ -2,6 +2,10 @@
   wayland:
     # Каталоги пользователя (относительно домашнего каталога)
     wallpapers_dir: wallpapers
+    portal:
+      screencast:
+        # Центральный 4K (LG HDR 4K) — монитор, всегда шаримый по умолчанию
+        default_output: DP-3
     monitors:
       left:
         desc: "Iiyama PL2395W (Левый)"
