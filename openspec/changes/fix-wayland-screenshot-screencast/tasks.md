@@ -22,6 +22,12 @@
 - [x] 4.3 Проверить шаринг: в браузере (Jitsi/Meet) запрос демонстрации экрана стартует без диалога «Select what to share» сразу с центрального 4K-монитора (`wayland.portal.screencast.default_output: DP-3` в `host_vars/spc/wayland.yaml`); записать маркер `window` и убедиться, что следующий запрос шарит сфокусированное окно без диалога
 - [x] 4.4 Идемпотентность: повторный `--check --diff --limit spc --tags wayland,flameshot` — changed=0, diff пуст; `python3 -m tests.test_secret_policy` зелёный
 
+## 5. Пикер: полный список источников (итерация 2 по фидбеку пользователя)
+
+- [x] 5.1 Переписать `home/bin/xdg-portals-share-picker.j2`: без маркера — запуск `hyprland-share-picker --allow-token`, перехват `[SELECTION]…` и форсирование флага `r`; маркеры `auto`/`window` — быстрые режимы; отмена пикера = exit 1 без `[XDPH_PICKER_ERROR]`; верификация: PATH-shim пикера без `r` -> скрипт печатает `[SELECTION]r/…`
+- [x] 5.2 Деплой `--limit spc --tags wayland`, перезапуск XDPH; живьём: запрос ScreenCast без токена поднимает окно пикера со всеми мониторами/окнами (grim-скриншот), отмена -> response!=0; с маркером `auto` — response=0 за <0.5 c без окна
+- [x] 5.3 Идемпотентность `--check --diff` changed=0; коммит
+
 ## Workflow follow-up
 
 - Синхронизация дельт в основные спеки и архивация change (`openspec-sync-specs`, затем `openspec-archive-change`) — после подтверждённой верификации.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Автопикер источника шаринга для xdg-desktop-portal-hyprland.
+"""Пикер источника шаринга для xdg-desktop-portal-hyprland (обёртка).
 
 Подключается в ~/.config/hypr/xdph.conf как screencopy:custom_picker_binary.
 Протокол (XDPH v1.5.0): XDPH передает в окружении списки источников,
@@ -7,9 +7,13 @@
 флаг "r" - выдать клиенту restore-токен (запомнить выбор).
 
 Режимы:
-- по умолчанию: всегда шарить монитор default_output (пусто - первый в списке);
-- window: если ~/.config/hypr/share-picker-mode содержит "window" (one-shot,
-  файл удаляется), шарить сфокусированное в Hyprland окно.
+- по умолчанию: запуск нативного hyprland-share-picker (полный список окон и
+  мониторов), его ответ пробрасывается с ПРИНУДИТЕЛЬНЫМ флагом "r" - токен
+  запоминается всегда, повторные запросы того же источника XDPH не спрашивает;
+- маркер ~/.config/hypr/share-picker-mode (one-shot, файл удаляется):
+  "auto"   - сразу монитор default_output (пусто - первый в списке XDPH);
+  "window" - сразу сфокусированное в Hyprland окно (откат на монитор, если
+             окно не шарится: контракт "не абортить молча" важнее точности).
 """
 import json
 import os
@@ -17,6 +21,7 @@ import re
 import subprocess
 import sys
 
+SHARE_PICKER = "/usr/bin/hyprland-share-picker"
 MODE_FILE = os.path.expanduser("~/.config/hypr/share-picker-mode")
 DEFAULT_OUTPUT = "{{ merged_vars.wayland.portal.screencast.default_output }}"
 
@@ -36,8 +41,7 @@ def parse_outputs():
         if not m:
             break
         start = pos + m.end()
-        name = raw[start:start + int(m.group(1))]
-        names.append(name)
+        names.append(raw[start:start + int(m.group(1))])
         end = raw.find(";", start)
         pos = len(raw) if end == -1 else end + 1
     return names
@@ -58,21 +62,59 @@ def active_window_handle():
     return int(address, 16) & 0xFFFFFFFF
 
 
+def screen_line(outputs):
+    if DEFAULT_OUTPUT and DEFAULT_OUTPUT in outputs:
+        return "[SELECTION]r/screen:" + DEFAULT_OUTPUT
+    return "[SELECTION]r/screen:" + outputs[0]
+
+
+def force_r(line):
+    # "[SELECTION]<флаги>/<остальное>": добавить "r", если нативный пикер его не выдал
+    body = line[len("[SELECTION]"):]
+    flags, sep, rest = body.partition("/")
+    if not sep:
+        return None
+    if "r" not in flags:
+        flags = "r" + flags
+    return "[SELECTION]" + flags + "/" + rest
+
+
+def run_native_picker():
+    try:
+        proc = subprocess.run(
+            [SHARE_PICKER, "--allow-token"],
+            capture_output=True, text=True, timeout=120,
+        )
+    except Exception as e:
+        fail("cannot start share picker: " + str(e))
+    m = re.search(r"\[SELECTION\]\S+", proc.stdout)
+    if not m:
+        # пользователь закрыл пикер без выбора - штатная отмена, не ошибка
+        sys.exit(1)
+    line = force_r(m.group(0))
+    if line is None:
+        fail("malformed picker output: " + m.group(0))
+    print(line)
+
+
 def main():
     outputs = parse_outputs()
     if not outputs:
         fail("XDPH_OUTPUT_SHARING_LIST is empty or unparsable")
 
-    window_mode = False
+    mode = ""
     try:
         with open(MODE_FILE) as f:
-            window_mode = f.read().strip() == "window"
-        if window_mode:
-            os.remove(MODE_FILE)
+            mode = f.read().strip()
+        os.remove(MODE_FILE)
     except FileNotFoundError:
         pass
 
-    if window_mode:
+    if mode == "auto":
+        print(screen_line(outputs))
+        return
+
+    if mode == "window":
         try:
             handle = active_window_handle()
         except Exception as e:
@@ -81,14 +123,11 @@ def main():
         if handle is not None and handle in parse_windows():
             print("[SELECTION]r/window:" + str(handle))
             return
-        # несфокусируемое для шаринга окно (popup/overlay) - не аборт, а откат на монитор:
-        # контракт "никогда не спрашивать" важнее точности источника
         sys.stderr.write("[xdg-portals-share-picker] window not shareable, falling back to screen\n")
-
-    if DEFAULT_OUTPUT and DEFAULT_OUTPUT in outputs:
-        print("[SELECTION]r/screen:" + DEFAULT_OUTPUT)
+        print(screen_line(outputs))
         return
-    print("[SELECTION]r/screen:" + outputs[0])
+
+    run_native_picker()
 
 
 if __name__ == "__main__":
