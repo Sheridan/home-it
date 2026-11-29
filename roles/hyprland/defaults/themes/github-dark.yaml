@@ -38,8 +38,10 @@
     qt:
       style: Fusion
       icons: candy-icons
-      font_general: "Comfortaa,11,-1,5,400,0,0,0,0,0,0,0,0,0,1,Regular,0,0"
-      font_fixed: "Ubuntu Mono,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,Regular,0,0"
+      # Короткая строка QFont (семейство,размер,-1,5,вес,italic): Qt 6.9+ не разбирает
+      # legacy-хвост из имени стиля и дополнительных полей, шрифт становится невалидным.
+      font_general: "Comfortaa,11,-1,5,400,0"
+      font_fixed: "Ubuntu Mono,11,-1,5,400,0"
     icons:
       name: candy-icons
       path: /usr/share/icons/candy-icons/
