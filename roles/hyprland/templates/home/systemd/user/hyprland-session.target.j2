@@ -1,0 +1,7 @@
+{# managed by ansible (role hyprland) — цель юнитов приложений композитора;
+   стартует/перезапускается из scripts/system-autostart.sh после import-environment,
+   change fix-hyprland-autostart-race.
+   StopWhenUnneeded НЕ ставим: внешним target никто не требует, юнит самоликвидировался
+   бы до запуска members (job'ы отменялись, target inactive) #}
+[Unit]
+Description=Hyprland Session (managed by ansible)

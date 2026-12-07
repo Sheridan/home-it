@@ -1,18 +1,21 @@
 #!/bin/sh
 # фаза user автостарта hyprland: ждём StatusNotifierWatcher (хостит tray
-# waybar), иначе иконки трея теряются; тайм-аут ~20с — стартуем в любом случае
+# waybar-юнита), иначе иконки трея теряются; тайм-аут ~10с — стартуем в любом
+# случае (с супервизором systemd трей поднимется сам, дольше ждать нет смысла)
 # (файл рендерится ролью из hyprland.autostart.user)
 
 i=0
 until gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.NameHasOwner org.kde.StatusNotifierWatcher 2>/dev/null | grep -q '(true'; do
   i=$((i + 1))
-  [ "$i" -ge 40 ] && break
+  [ "$i" -ge 20 ] && break
   sleep 0.5
 done
 
 {% for a in merged_vars.hyprland.autostart.user %}
 {% if a.guard is defined %}
-pgrep {{ a.guard }} >/dev/null 2>&1 || {{ a.cmd }} &
+# guard-форма if/else: «pgrep || cmd &» привязывает & ко всему списку и делает
+# подоболочку постоянным родителем приложения (вечные «висящие» скрипты в ps)
+if pgrep {{ a.guard }} >/dev/null 2>&1; then :; else {{ a.cmd }} & fi
 {% else %}
 {{ a.cmd }} &
 {% endif %}

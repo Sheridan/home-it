@@ -12,6 +12,35 @@
     include_tasks: log_part.yaml
     when: merged_vars.hyprland.logging.enabled | bool
 
+  - name: Устанавливаем пакет плагина hy3
+    include_role:
+      name: portage
+      tasks_from: install_package
+    vars:
+      package: "{{ merged_vars.hyprland.hy3.package }}"
+    when: merged_vars.hyprland.hy3.enabled | bool
+    tags:
+    - packages
+
+  - name: "Проверяем файл плагина hy3"
+    ansible.builtin.stat:
+      path: "{{ merged_vars.hyprland.hy3.so_path }}"
+    register: hy3_so_check
+    when: merged_vars.hyprland.hy3.enabled | bool
+
+  - name: "hy3.so установлен"
+    ansible.builtin.assert:
+      that: hy3_so_check.stat.exists
+      fail_msg: >-
+        Не найден {{ merged_vars.hyprland.hy3.so_path }} — пакет
+        hyprland-plugin/hy3 не установлен или собран некорректно;
+        проверьте подключение hyproverlay и пересборку после апгрейда hyprland
+        (emerge -1 hyprland-plugin/hy3).
+      quiet: true
+    when:
+    - merged_vars.hyprland.hy3.enabled | bool
+    - not ansible_check_mode
+
   - name: Деплоим в юзера
     include_tasks: user_part.yaml
     loop: "{{ users }}"

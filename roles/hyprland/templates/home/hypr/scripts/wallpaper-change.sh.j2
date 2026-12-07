@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# смена обоев: случайный монитор + случайный файл.
+# hyprpaper >=0.8 говорит по hyprwire и понимает из hyprctl hyprpaper только
+# wallpaper/listactive — preload/unload из старого текстового IPC удалены
+# (новый wallpaper грузит путь сам, памятью рулит демон)
 
 wallpaper_storage="$HOME/{{ merged_vars.wayland.wallpapers_dir }}/"
 
@@ -11,20 +15,7 @@ function change_wallpaper()
 
   if [ -n "$monitor" ] && [ -n "$wallpaper" ] && [ -f "$wallpaper" ]
   then
-    hyprctl hyprpaper preload "$wallpaper" > /dev/null
-    sleep 0.3
-    hyprctl hyprpaper wallpaper "$monitor,$wallpaper,cover" #> /dev/null
-
-    local prev_wallpaper_f="/tmp/hyprland.${monitor}.wp"
-    if [ -f "$prev_wallpaper_f" ]
-    then
-      prev_wallpaper=$(cat "$prev_wallpaper_f")
-      if [ -n "$prev_wallpaper" ]
-      then
-        hyprctl hyprpaper unload "$current_wallpaper" > /dev/null
-      fi
-    fi
-    echo "$wallpaper" > $prev_wallpaper_f
+    hyprctl hyprpaper wallpaper "$monitor,$wallpaper,cover"
   fi
 }
 

@@ -1,20 +1,24 @@
 #!/bin/sh
-# фаза hyprland автостарта: приложения композитора; все команды в фоне
-# (waybar/dunst/hyprpaper не завершаются, скрипт должен дойти до конца)
+# фаза hyprland автостарта: разовые команды приложений композитора; все команды
+# в фоне (скрипт должен дойти до конца). Приложения-супервизоры (waybar/dunst/
+# hyprpaper) запускаются systemd user-юнитами, не отсюда
 # (файл рендерится ролью из hyprland.autostart.hyprland)
 
 {% for a in merged_vars.hyprland.autostart.hyprland %}
 {% if a.retry is defined %}
-# retry: на старте композитора приложения падают при гонке с последней
-# перекладкой мониторов (waybar умирает при маппинге слоя) — перезапускать
-# каждые 5с, пока процесс не переживёт проверку (требует guard), максимум N раз
+# retry: запасная ветка для команд, падающих при гонке с перекладкой мониторов, —
+# перезапускать каждые 5с, пока процесс не переживёт проверку (требует guard),
+# максимум N раз; в дефолтах не используется (супервизор — systemd)
 { {% if a.delay is defined %}sleep {{ a.delay // 1000 }}; {% endif %}n=0; while ! pgrep {{ a.guard }} >/dev/null 2>&1 && [ "$n" -lt {{ a.retry }} ]; do n=$((n + 1)); {{ a.cmd }} & sleep 5; done; } &
 {% elif a.delay is defined %}
 # delay: sleep в shell вместо hl.timer — перезагрузки конфига после Start
-# (FallbackStateKeeper/смены outputs) убивают lua-таймеры, shell не зависит
-{ sleep {{ a.delay // 1000 }}; {% if a.guard is defined %}pgrep {{ a.guard }} >/dev/null 2>&1 || {% endif %}{{ a.cmd }}; } &
+# (FallbackStateKeeper/смены outputs) убивают lua-таймеры, shell не зависит;
+# exec в конце — иначе подоболочка остаётся навечно родителем запущенного приложения
+{ sleep {{ a.delay // 1000 }}; {% if a.guard is defined %}if pgrep {{ a.guard }} >/dev/null 2>&1; then :; else exec {% endif %}{{ a.cmd }}{% if a.guard is defined %}; fi{% endif %} } &
 {% elif a.guard is defined %}
-pgrep {{ a.guard }} >/dev/null 2>&1 || {{ a.cmd }} &
+# guard-форма if/else: «pgrep || cmd &» привязывает & ко всему списку и делает
+# подоболочку постоянным родителем приложения (вечные «висящие» скрипты в ps)
+if pgrep {{ a.guard }} >/dev/null 2>&1; then :; else {{ a.cmd }} & fi
 {% else %}
 {{ a.cmd }} &
 {% endif %}

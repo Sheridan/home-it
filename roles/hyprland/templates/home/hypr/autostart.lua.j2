@@ -1,7 +1,8 @@
 hl.on("hyprland.start", function()
   -- три фазы автостарта — отдельные скрипты (role templates scripts/*-autostart.sh):
   -- shell-процессы не зависят от перезагрузок конфига, команды внутри фонятся,
-  -- watchdog-гейт StatusNotifierWatcher в user-autostart.sh
+  -- гейт StatusNotifierWatcher ≤10с в user-autostart.sh; waybar/dunst/hyprpaper —
+  -- systemd user-юниты (restart hyprland-session.target в system-autostart.sh)
   hl.exec_cmd("$HOME/.config/hypr/scripts/system-autostart.sh")
   hl.exec_cmd("$HOME/.config/hypr/scripts/hyprland-autostart.sh")
   hl.exec_cmd("$HOME/.config/hypr/scripts/user-autostart.sh")

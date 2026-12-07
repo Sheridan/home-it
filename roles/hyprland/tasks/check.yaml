@@ -1,18 +1,10 @@
 ---
   # Единый для всех wayland-ролей read-only чеклист требований
-  # (ключ merged_vars совпадает с именем роли). Пакеты устанавливает пользователь.
-  # Дополнительный чеклист по условным фичам роли (у других wayland-ролей переменной
-  # нет -> пустой список). Сейчас: тулчейн сборки hyprpm-плагинов, когда hy3 включён.
-  - name: "Формируем дополнительный список бинарников [{{ ansible_role_name }}]"
-    ansible.builtin.set_fact:
-      required_binaries_extra: >-
-        {{ merged_vars[ansible_role_name].get('hy3', {}).get('required_binaries', [])
-           if merged_vars[ansible_role_name].get('hy3', {}).get('enabled', false) | bool
-           else [] }}
-
+  # (ключ merged_vars совпадает с именем роли). Пакеты устанавливает пользователь;
+  # исключение — плагиновый пакет hy3, его ставит роль (tasks/main.yaml).
   - name: "Проверяем требуемые бинарники [{{ ansible_role_name }}]"
     ansible.builtin.shell: command -v {{ item }}
-    loop: "{{ merged_vars[ansible_role_name].required_binaries | default([]) + required_binaries_extra | default([]) }}"
+    loop: "{{ merged_vars[ansible_role_name].required_binaries | default([]) }}"
     register: required_binaries_check
     failed_when: false
     changed_when: false

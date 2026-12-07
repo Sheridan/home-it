@@ -18,6 +18,9 @@
     - playerctl
     - hyprpicker
     - jq
+    # clipboard-sync (см. systemd_units ниже): наблюдатели и зеркала слияния буферов
+    - wl-copy
+    - wl-paste
     required_paths:
     - /usr/share/wayland-sessions/hyprland-uwsm.desktop
     # Тема: файл <theme>.yaml в theme_dir, см. roles/hyprland/defaults/themes/
@@ -60,17 +63,17 @@
     binds:
       drag_threshold: 10
       allow_workspace_cycles: true
-    # hy3 (i3-like layout, вкладки/группы): установка per-user через hyprpm,
-    # конфиг — templates/home/hypr/layout.hy3.lua.j2. Теги hy3 должны
-    # соответствовать версии hyprland (hyprpm подбирает тег hl<version> сам).
+    # hy3 (i3-like layout, вкладки/группы): системный пакет hyprland-plugin/hy3
+    # из hyproverlay — hyprpm-eclass при сборке в portage подбирает коммит hy3
+    # под установленную версию hyprland. Конфиг — templates/home/hypr/layout.hy3.lua.j2.
+    # ВНИМАНИЕ: эбилд не зависит от hyprland, поэтому после world-апгрейда с
+    # hyprland пакет нужно пересобрать: emerge -1 hyprland-plugin/hy3
     hy3:
       enabled: true
-      url: https://github.com/outfoxxed/hy3
-      # собранный hyprpm .so (Gentoo-кэш hyprpm) — грузится через hl.plugin.load
-      # в hyprland.lua; i_user подставляется при рендере в задачах user_part
-      so_path: /var/cache/hyprpm/{{ i_user.name }}/hy3/hy3.so
-      # Тулчейн сборки плагинов (проверяется в check.yaml, пакеты ставит пользователь)
-      required_binaries: [git, cmake, g++, pkg-config]
+      package: {name: hyprland-plugin/hy3, unstable: true}
+      # путь пакета hyprpm-eclass (сохраняет имя libhy3.so) — грузится через
+      # hl.plugin.load в hyprland.lua
+      so_path: /usr/lib/hyprland-plugins/libhy3.so
       tabs:
         height: 18
         padding: 2
@@ -91,9 +94,9 @@
       toggle_fullscreen: {keys: f, mods: [SUPER]}
       reload_config: {keys: R, mods: [SUPER, CTRL]}
       exit_hyprland: {keys: BackSpace, mods: [ALT, CTRL]}
-      move_window: {keys: 'mouse:272', mods: [SUPER], opts: {mouse: true, drag: true}}
-      float_window: {keys: 'mouse:272', mods: [SUPER], opts: {mouse: true, click: true}}
-      resize_window: {keys: 'mouse:273', mods: [SUPER], opts: {mouse: true, drag: true}}
+      move_window: {keys: 'mouse:272', mods: [SUPER], opts: {mouse: true}}
+      float_window: {keys: 'mouse:272', mods: [SUPER], opts: {click: true}}
+      resize_window: {keys: 'mouse:273', mods: [SUPER], opts: {mouse: true}}
       window_cycle: {keys: Tab, mods: [ALT]}
       window_cycle_top: {keys: Tab, mods: [ALT]}
       volume_up: {keys: XF86AudioRaiseVolume, opts: {repeating: true}}
@@ -121,20 +124,18 @@
     # Автозапуск: guard — имя процесса, запускать только если не запущен
     autostart:
       # фазы старта: hyprland.start палит scripts/{system,hyprland,user}-autostart.sh,
-      # рендерящиеся из этих списков (system: gsettings+демоны+пересылка лога;
-      # hyprland: delay через sleep; user: гейт StatusNotifierWatcher в waybar,
-      # см. design.md change fix-hyprland-session-start)
+      # рендерящиеся из этих списков (system: gsettings+демоны+пересылка лога+
+      # restart hyprland-session.target; hyprland: delay через sleep; user: гейт
+      # StatusNotifierWatcher ≤10с); приложения-супервизоры — systemd_units ниже,
+      # см. design.md change fix-hyprland-session-start и fix-hyprland-autostart-race)
       system:
       - {cmd: systemctl --user restart xdg-desktop-portal}
       - {cmd: systemctl --user restart xdg-desktop-portal-hyprland}
       - {cmd: openrazer-daemon --respawn}
       hyprland:
-      # delay ждёт раскладки мониторов: на старте композитора waybar падает
-      # при маппинге слоёв (гиперстабильный старт - только после 1-го кадра)
-      - {cmd: 'waybar -c $HOME/.config/hypr/waybar/main.json -s $HOME/.config/hypr/waybar/style/main.css', guard: waybar, delay: 3000, retry: 3}
+      # waybar/dunst/hyprpaper запускаются systemd user-юнитами (systemd_units
+      # ниже) — shell-ретраи не переживали шторм перекладки мониторов на старте
       - {cmd: hyprshade on vibrance}
-      - {cmd: 'dunst -config $HOME/.config/hypr/dunst/main.conf', guard: dunst}
-      - {cmd: hyprpaper, guard: hyprpaper}
       - {cmd: '$HOME/.config/hypr/scripts/wallpaper.sh'}
       user:
       # guard'ы — короткие префиксы comm (имена >15 символов обрезаются);
@@ -143,6 +144,27 @@
       - {cmd: polychromatic-tray-applet, guard: polychromatic}
       - {cmd: telegram-desktop, guard: telegram}
       - {cmd: kitty --class autostart, guard: kitty}
+    # systemd user-юниты приложений композитора (супервизор вместо shell-ретраев,
+    # шаблоны templates/home/systemd/user/, см. design.md fix-hyprland-autostart-race):
+    # Restart=always с backoff переживает падения при маппинге слоёв на старте,
+    #%h — home пользователя; бинарники включены в required_binaries
+    systemd_units:
+      waybar:
+        description: Waybar status bar
+        exec: /usr/bin/waybar -c %h/.config/hypr/waybar/main.json -s %h/.config/hypr/waybar/style/main.css
+      dunst:
+        description: Dunst notification daemon
+        exec: /usr/bin/dunst -config %h/.config/hypr/dunst/main.conf
+      hyprpaper:
+        description: Hyprpaper wallpaper daemon
+        exec: /usr/bin/hyprpaper
+      # Слияние буферов PRIMARY<->CLIPBOARD (только текст): наблюдатели
+      # wl-paste --watch через ext-data-control — единственный канал, который
+      # Hyprland оповещает независимо от фокуса; анти-цикл — сравнение с
+      # целевым буфером перед записью (change fix-kitty-paste-clipboard-sync)
+      clipboard-sync:
+        description: Clipboard PRIMARY/CLIPBOARD text sync
+        exec: "%h/.config/hypr/scripts/clipboard-sync.sh"
     # размещение терминала автостарта: воркспейс из hyprland.workspaces;
     # монитор выводится из карты обратным поиском в windows-rules.lua,
     # отдельной переменной не задаётся; другие kitty не трогаются

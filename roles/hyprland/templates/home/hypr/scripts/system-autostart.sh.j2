@@ -1,7 +1,27 @@
 #!/bin/sh
-# фаза system автостарта hyprland: пересылка инстанс-лога в персистентный
-# каталог, настройки gtk-тем и демоны без GUI-зависимостей
+# фаза system автостарта hyprland: systemd user-юниты приложений композитора,
+# пересылка инстанс-лога в персистентный каталог, настройки gtk-тем и демоны
+# без GUI-зависимостей
 # (файл рендерится ролью из hyprland.autostart.system)
+
+# юниты waybar/dunst/hyprpaper (hyprland-session.target) должны видеть текущий
+# инстанс композитора: import-environment + restart именно target — при следующем
+# логине он может оставаться active с юнитами на мёртвом сокете прошлой сессии,
+# а start в этом случае был бы no-op со старым HYPRLAND_INSTANCE_SIGNATURE
+if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+  systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP 2>/dev/null
+  systemctl --user restart hyprland-session.target 2>/dev/null
+fi
+
+# watchdog hyprland оставляет после неудачных попыток старта мёртвые каталоги
+# инстансов — тулзы, определяющие инстанс по первому каталогу, берут мёртвый сокет;
+# при пустом HIS ничего не удаляем
+if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+  for hypr_dir in "$XDG_RUNTIME_DIR"/hypr/*/; do
+    [ -d "$hypr_dir" ] || continue
+    [ "${hypr_dir%/}" != "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE" ] && rm -rf "$hypr_dir"
+  done 2>/dev/null
+fi
 
 {% if merged_vars.hyprland.logging.enabled | bool %}
 tail -n +1 -F "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.log" \

@@ -8,6 +8,8 @@
     become_user: "{{ i_user.name }}"
     loop:
     - .config/hypr
+    - .config/systemd/user
+    - .local/state/hypr
     - .config/hypr/waybar
     - .config/hypr/waybar/style
     - .config/hypr/dunst
@@ -16,44 +18,21 @@
     - .config/hypr/lib
     - "{{ merged_vars.wayland.wallpapers_dir }}"
 
-  - name: "Ставим hy3 через hyprpm [{{ i_user.name }}]"
-    include_tasks: hy3_user.yaml
-    when: merged_vars.hyprland.hy3.enabled | bool
-
-  # hyprland.lua грузит плагин по hl.plugin.load(so_path) — путь обязан
-  # существовать до деплоя конфига. В --check hyprpm не собирает -> warning.
-  - name: "Проверяем собранный hy3.so [{{ i_user.name }}]"
-    ansible.builtin.stat:
-      path: "{{ merged_vars.hyprland.hy3.so_path }}"
-    become: true
-    become_user: "{{ i_user.name }}"
-    register: hy3_so_check
-    when: merged_vars.hyprland.hy3.enabled | bool
-
-  - name: "hy3.so собран [{{ i_user.name }}]"
-    ansible.builtin.assert:
-      that: hy3_so_check.stat.exists
-      fail_msg: >-
-        Не найден {{ merged_vars.hyprland.hy3.so_path }} — hyprpm не собрал плагин,
-        hl.plugin.load в hyprland.lua упадёт.
-      quiet: true
-    when:
-    - merged_vars.hyprland.hy3.enabled | bool
-    - not ansible_check_mode
-
-  - name: "hy3.so ещё не собран (в --check это нормально) [{{ i_user.name }}]"
-    ansible.builtin.debug:
-      msg: "hy3.so отсутствует — боевой прогон соберёт его hyprpm'ом до этой проверки"
-    when:
-    - merged_vars.hyprland.hy3.enabled | bool
-    - ansible_check_mode
-    - not (hy3_so_check.stat.exists | default(false))
-
   - name: "Копируем статичное дерево ~/.config/hypr [{{ i_user.name }}]"
     copy:
       src: home/hypr/
       dest: "/home/{{ i_user.name }}/.config/hypr/"
       owner: "{{ i_user.name }}"
+    become: true
+    become_user: "{{ i_user.name }}"
+
+  # copy не сохраняет exec-бит источника (deploy -> 0644); юнит clipboard-sync
+  # запускает скрипт напрямую через ExecStart — нужен явный mode (change
+  # fix-kitty-paste-clipboard-sync)
+  - name: "Выставляем exec-бит скриптам ~/.config/hypr/scripts [{{ i_user.name }}]"
+    file:
+      dest: "/home/{{ i_user.name }}/.config/hypr/scripts/clipboard-sync.sh"
+      mode: '0755'
     become: true
     become_user: "{{ i_user.name }}"
 
@@ -106,3 +85,55 @@
     become: true
     become_user: "{{ i_user.name }}"
     when: not merged_vars.hyprland.hy3.enabled | bool
+
+  # systemd user-юниты супервизора приложений композитора (waybar/dunst/hyprpaper):
+  # шторм перекладки мониторов на старте убивал shell-ретраи, Restart=always с
+  # backoff переживает его; логи — в journalctl (change fix-hyprland-autostart-race)
+  - name: "Деплоим hyprland-session.target [{{ i_user.name }}]"
+    template:
+      src: home/systemd/user/hyprland-session.target.j2
+      dest: "/home/{{ i_user.name }}/.config/systemd/user/hyprland-session.target"
+      owner: "{{ i_user.name }}"
+    become: true
+    become_user: "{{ i_user.name }}"
+    register: hyprland_session_target
+
+  - name: "Генерируем user-юниты супервизора [{{ i_user.name }}]"
+    template:
+      src: home/systemd/user/unit.service.j2
+      dest: "/home/{{ i_user.name }}/.config/systemd/user/{{ unit.key }}.service"
+      owner: "{{ i_user.name }}"
+    become: true
+    become_user: "{{ i_user.name }}"
+    loop: "{{ merged_vars.hyprland.systemd_units | dict2items }}"
+    loop_control:
+      loop_var: unit
+      label: "{{ unit.key }}"
+    register: hyprland_units
+
+  - name: "Включаем user-юниты супервизора [{{ i_user.name }}]"
+    shell: |
+      uid=$(id -u)
+      export XDG_RUNTIME_DIR="/run/user/$uid"
+      if [ ! -S "$XDG_RUNTIME_DIR/bus" ]; then
+        echo "user manager не запущен — включение применится на первой сессии"
+        exit 0
+      fi
+      export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+      systemctl --user daemon-reload
+      systemctl --user enable {{ merged_vars.hyprland.systemd_units.keys() | map('regex_replace', '$', '.service') | join(' ') }}
+    become: true
+    become_user: "{{ i_user.name }}"
+    changed_when: false
+
+  - name: "Перезапускаем hyprland-session.target [{{ i_user.name }}]"
+    shell: |
+      uid=$(id -u)
+      export XDG_RUNTIME_DIR="/run/user/$uid"
+      export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+      [ -S "$XDG_RUNTIME_DIR/bus" ] || exit 0
+      systemctl --user restart hyprland-session.target
+    become: true
+    become_user: "{{ i_user.name }}"
+    when: hyprland_session_target is changed or hyprland_units is changed
+

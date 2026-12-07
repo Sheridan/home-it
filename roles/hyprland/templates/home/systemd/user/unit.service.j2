@@ -1,0 +1,24 @@
+{# managed by ansible (role hyprland) — супервизор приложения композитора:
+   шторм перекладки мониторов на старте (FallbackStateKeeper) роняет слой-клиентов,
+   systemd перезапускает без лимита попыток с backoff RestartSec..RestartMaxDelaySec;
+   окружение (HYPRLAND_INSTANCE_SIGNATURE/WAYLAND_DISPLAY) — из import-environment
+   сессии, change fix-hyprland-autostart-race #}
+[Unit]
+Description={{ unit.value.description }} (managed by ansible)
+PartOf=hyprland-session.target
+After=hyprland-session.target
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart={{ unit.value.exec }}
+Restart=always
+RestartSec=2
+RestartSteps=5
+RestartMaxDelaySec=30
+# user-journald на хостах роли отсутствует (systemd собран без него, пакеты роль
+# не ставит) — вывод в файл состояния, краши и попытки перезапуска видны там
+StandardOutput=append:%h/.local/state/hypr/{{ unit.key }}.log
+StandardError=inherit
+
+[Install]
+WantedBy=hyprland-session.target
