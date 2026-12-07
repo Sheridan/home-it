@@ -32,6 +32,13 @@ mirror_to_primary() {
     src=$(mktemp) || exit 1
     cat > "$src"
     if [ -s "$src" ]; then
+        # фиксируем наблюдение: CLIP сейчас содержит $src. State-файлы = «что лежит
+        # в буфере». Без этой записи обратное зеркало (P→C) не знает, что CLIP уже
+        # актуален, и при быстрых сменах (выделение в XWayland-VSCode) гоняет буферы
+        # в пинг-понг: каждый лишний обратный шаг перезаписывает буфер и ломает
+        # чтение (плюс сброс primary у XWayland — Risks), контент не сходится и
+        # state-guard не срабатывает (raz приходит разный обрывок) → шторм wl-copy.
+        cp -f "$src" "$CLIPBOARD_STATE.tmp" 2>/dev/null && mv -f "$CLIPBOARD_STATE.tmp" "$CLIPBOARD_STATE"
         # эхо собственного зеркала: это содержимое уже записано в primary
         if ! cmp -s "$src" "$PRIMARY_STATE" 2>/dev/null; then
             # прижившиеся wl-copy -p: Hyprland 0.57.2 не рассылает old-владельцу
@@ -57,6 +64,9 @@ mirror_to_clipboard() {
     src=$(mktemp) || exit 1
     cat > "$src"
     if [ -s "$src" ]; then
+        # фиксируем наблюдение: PRIMARY сейчас содержит $src (симметрично
+        # mirror_to_primary — защита от пинг-понга при быстрых сменах)
+        cp -f "$src" "$PRIMARY_STATE.tmp" 2>/dev/null && mv -f "$PRIMARY_STATE.tmp" "$PRIMARY_STATE"
         # эхо собственного зеркала: это содержимое уже записано в clipboard
         if ! cmp -s "$src" "$CLIPBOARD_STATE" 2>/dev/null; then
             if wl-copy < "$src"; then
