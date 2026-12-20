@@ -9,7 +9,10 @@
 # логине он может оставаться active с юнитами на мёртвом сокете прошлой сессии,
 # а start в этом случае был бы no-op со старым HYPRLAND_INSTANCE_SIGNATURE
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
-  systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP 2>/dev/null
+  # XDG_SESSION_TYPE и ELECTRON_OZONE_PLATFORM_HINT обязательны для ozone-детекта
+  # wayland приложениями, запущенными из systemd user-сервисов (waybar -> jgmenu
+  # и portal-запуски): без них hint=auto/Electron падают в XWayland
+  systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP XDG_SESSION_TYPE ELECTRON_OZONE_PLATFORM_HINT 2>/dev/null
   systemctl --user restart hyprland-session.target 2>/dev/null
 fi
 
