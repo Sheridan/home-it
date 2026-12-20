@@ -53,7 +53,7 @@ OpenSpec change'ом; шаги связаны зависимостями (см. 
 
 ## Шаги (будущие change'ы)
 
-- [ ] **1. `portage_state` — check-модуль**
+- [x] **1. `portage_state` — check-модуль**
   - Переработать `library/portage_package.py` (установка) → `portage_state` (read-only проверка):
     installed? (vartree.match); USE собран = требуемый? (aux_get `USE` из vdb против manifest
     `use.enabled/disabled`); версия/keyword та? (aux_get `KEYWORDS` + ожидаемый keyword).
@@ -78,7 +78,7 @@ OpenSpec change'ом; шаги связаны зависимостями (см. 
   - Установка/починка пакетов — через mcp-gentoo (LLM), не Ansible.
   - *Зависит от:* 1. *Открывает:* 3, 4 (portage-часть).
 
-- [ ] **3. `system/portage` — переписать spec**
+- [x] **3. `system/portage` — переписать spec**
   - Снять требования установки пакетов и рендера make.conf (9 требований текущего spec) →
     «portage-конфиг ведёт MCP; repo = манифест; Ansible = проверка установленности».
   - Оставить/адаптировать: проверка USE/keyword (модуль из шага 1).
