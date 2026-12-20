@@ -25,4 +25,3 @@
   - { role: observer, tags: observer }
   - { role: htop, tags: htop }
   - { role: portage, tags: portage }
-  - { role: packages, tags: packages }

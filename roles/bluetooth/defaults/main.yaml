@@ -1,0 +1,7 @@
+---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: net-wireless/bluez, use: { enabled: [alsa, obex, readline, systemd, udev, test-programs], disabled: [mesh] } }
+  - { name: net-wireless/bluez-hcidump }
+  - { name: net-wireless/bluez-tools, unstable: yes }
+  - { name: sys-firmware/bluez-firmware }

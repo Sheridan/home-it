@@ -1,3 +1,6 @@
+packages:
+- { name: net-dns/bind, use: { enabled: [dlz, geoip, json, xml] } }
+
 bind:
   logging:
     categoryes:

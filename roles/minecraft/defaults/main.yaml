@@ -1,4 +1,9 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  # - { name: dev-java/oracle-jre-bin, use: { disabled: [fontconfig, nsplugin, alsa, javafx], enabled: [headless-awt] } }
+  - { name: dev-java/openjdk-bin, use: { disabled: [cups, alsa, examples, source], enabled: [headless-awt] } }
+
   minecraft_java_max_memory: "{{ ((2 | pow(23)) + (2 | pow(21))) * (2 | pow(10)) }}"
   minecraft:
     active: yes

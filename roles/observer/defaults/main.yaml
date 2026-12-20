@@ -1,4 +1,11 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: dev-python/requests }
+  - { name: dev-python/python-systemd }
+  - { name: dev-python/pyyaml }
+  - { name: dev-python/bottle }
+
   observer_install_path: /opt/observer
   observer_config_path: /etc/observer
   observer_templates_path: /etc/observer/templates

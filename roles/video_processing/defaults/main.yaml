@@ -1,0 +1,5 @@
+---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: media-video/ffmpeg, unstable: no, use: { enabled: [X], disabled: [test] } }
+  - { name: x11-misc/xdotool }

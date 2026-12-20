@@ -1,4 +1,8 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: app-metrics/node_exporter, x86_as_amd64: yes }
+
   node_exporter:
     textfile_dir: /var/lib/node_exporter/textfile_collector
     listen:

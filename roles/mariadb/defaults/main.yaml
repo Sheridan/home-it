@@ -1,0 +1,4 @@
+---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: dev-db/mariadb, use: { enabled: [pam, systemd, server], disabled: [backup, debug] } }

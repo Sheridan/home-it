@@ -1,0 +1,6 @@
+---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: app-shells/zsh }
+  - { name: app-shells/zsh-completions }
+  - { name: app-shells/gentoo-zsh-completions }

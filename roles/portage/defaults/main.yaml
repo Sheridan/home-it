@@ -1,4 +1,17 @@
 ---
+  # Манифест пакетов инструмента portage (голый top-level ключ — role-local
+  # зависимости роли; проверяется через check_packages, see openspec change
+  # package-manifest). Previously nested under portage.packages.
+  packages:
+  - { name: app-portage/cpuid2cpuflags }
+  - { name: app-portage/genlop }
+  - { name: app-portage/portage-utils }
+  - { name: app-portage/smart-live-rebuild }
+  - { name: app-portage/gentoolkit }
+  - { name: app-portage/euses }
+  - { name: app-portage/layman, state: absent }
+  - { name: net-misc/aria2, use: { enabled: [xmlrpc, metalink, bittorrent, libxml2, metalink] } }
+  # - { name: app-portage/fetchcommandwrapper, unstable: yes }
   portage:
     directoryes:
     hardware:
@@ -107,16 +120,6 @@
     linguas:
     - ru
     - en
-    packages:
-    - { name: app-portage/cpuid2cpuflags }
-    - { name: app-portage/genlop }
-    - { name: app-portage/portage-utils }
-    - { name: app-portage/smart-live-rebuild }
-    - { name: app-portage/gentoolkit }
-    - { name: app-portage/euses }
-    - { name: app-portage/layman, state: absent }
-    - { name: net-misc/aria2, use: { enabled: [xmlrpc, metalink, bittorrent, libxml2, metalink] } }
-    # - { name: app-portage/fetchcommandwrapper, unstable: yes }
     use:
       enabled:
         main:

@@ -1,7 +1,12 @@
 ---
-  - name: Устанавливаем необходимые пакеты
+  # packages_to_check разрешаем через set_fact в контексте ЭТОЙ роли: vars на
+  # include_role вычисляются лениво в контексте portage-роли (see D4,
+  # roles/portage/tasks/check_packages.yaml).
+  - name: Готовим манифест пакетов к проверке
+    set_fact:
+      packages_to_check: "{{ packages }}"
+
+  - name: Проверяем необходимые пакеты
     include_role:
       name: portage
-      tasks_from: install_package
-    vars:
-      package: { name: net-analyzer/telegraf, unstable: yes, x86_as_amd64: yes }
+      tasks_from: check_packages

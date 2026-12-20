@@ -1,4 +1,8 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: hyprland-plugin/hy3, unstable: true }
+
   hyprland:
     # Роли не устанавливают пакеты — проверяем наличие (kitty/flameshot проверяют свои роли)
     required_binaries:
@@ -70,7 +74,6 @@
     # hyprland пакет нужно пересобрать: emerge -1 hyprland-plugin/hy3
     hy3:
       enabled: true
-      package: {name: hyprland-plugin/hy3, unstable: true}
       # путь пакета hyprpm-eclass (сохраняет имя libhy3.so) — грузится через
       # hl.plugin.load в hyprland.lua
       so_path: /usr/lib/hyprland-plugins/libhy3.so

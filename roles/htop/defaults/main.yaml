@@ -1,0 +1,4 @@
+---
+  # Манифест пакетов роли (role-local зависимости; проверка через check_packages)
+  packages:
+  - { name: sys-process/htop }

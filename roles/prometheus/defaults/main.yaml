@@ -1,4 +1,8 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: app-metrics/prometheus }
+
   prometheus:
     data_retention: "{{60 * 24 * 16}}h"
     listen:

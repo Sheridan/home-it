@@ -1,4 +1,8 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: www-servers/nginx }
+
   nginx:
     pid_file: /run/nginx/nginx.pid
 

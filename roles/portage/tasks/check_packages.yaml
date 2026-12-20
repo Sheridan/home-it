@@ -1,0 +1,46 @@
+---
+  # Общая check-задача манифеста пакетов (openspec change package-manifest, D4).
+  #
+  # Как вызывать из ДРУГОЙ роли: сначала разрешить список set_fact'ом в
+  # контексте вызывающей роли, затем include без vars:
+  #
+  #   - set_fact:
+  #       packages_to_check: "{{ packages }}"
+  #     tags: [packages]
+  #   - include_role:
+  #       name: portage
+  #       tasks_from: check_packages
+  #     tags: [packages]
+  #
+  # Почему нельзя передавать список прямо `vars: {packages_to_check:
+  # "{{ packages }}"}` на include_role: vars на include_role вычисляются
+  # ЛЕНИВО в контексте включённых задач — там `packages` разрешилось бы в
+  # defaults самой portage-роли (затенение), и манифест вызывающей роли
+  # молча не проверялся бы (вскрыто пилотом на bind, see design D4).
+  #
+  # Внутри самой роли portage (self-check) допустим прямой vars на include —
+  # там `packages` разрешилось бы корректно (это её собственный список).
+  #
+  # Пустой список → 0 итераций → pass. Имена задач статичны: при include_role
+  # tasks_from имена рендерятся на этапе include, до появления item
+  # (детализация — в loop_control.label).
+  - name: "Проверка состояния пакета по манифесту"
+    portage_state:
+      name: "{{ item.name }}"
+      state: "{{ item.state | default('present') }}"
+      unstable: "{{ item.unstable | default(False) }}"
+      use_enabled: "{{ item.use.enabled | default([]) if item.use is defined and item.use.enabled is defined else [] }}"
+      use_disabled: "{{ item.use.disabled | default([]) if item.use is defined and item.use.disabled is defined else [] }}"
+      x86_as_amd64: "{{ item.x86_as_amd64 | default(False) }}"
+    loop: "{{ packages_to_check }}"
+    loop_control:
+      label: "{{ item.name }}"
+    register: packages_state
+
+  - name: "Проверка манифеста пакетов : роняем прогон при drift"
+    assert:
+      that: item.matches
+      fail_msg: "{{ item.msg }}"
+    loop: "{{ packages_state.results }}"
+    loop_control:
+      label: "{{ item.item.name }}"

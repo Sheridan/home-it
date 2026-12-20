@@ -29,7 +29,6 @@
   - { role: video, tags: video }
   - { role: smartctl_exporter, tags: smartctl_exporter }
   - { role: observer, tags: observer }
-  - { role: packages, tags: packages }
   - { role: nsswitch, tags: nsswitch }
   - { role: pulseaudio, tags: pulseaudio, when: "inventory_hostname not in groups['workstations_wayland']" }
   - { role: htop, tags: htop }

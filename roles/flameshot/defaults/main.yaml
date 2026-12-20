@@ -1,4 +1,8 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: media-gfx/flameshot, unstable: true, use: { enabled: [imgur] } }
+
   flameshot:
     # Пакет ставится задачей установки (Gentoo/packages.yaml); здесь — проверка после установки
     required_binaries:

@@ -1,4 +1,8 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: app-metrics/bind_exporter, unstable: yes }
+
   bind_exporter:
     listen:
       addr: ::1

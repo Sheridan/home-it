@@ -12,12 +12,19 @@
     include_tasks: log_part.yaml
     when: merged_vars.hyprland.logging.enabled | bool
 
-  - name: Устанавливаем пакет плагина hy3
+  # packages_to_check разрешается через set_fact в контексте ЭТОЙ роли (see D4).
+  # Проверка только при включённом hy3 — `when` сохранён с задачи установки.
+  - name: Готовим манифест пакетов к проверке
+    set_fact:
+      packages_to_check: "{{ packages }}"
+    when: merged_vars.hyprland.hy3.enabled | bool
+    tags:
+    - packages
+
+  - name: Проверяем пакет плагина hy3
     include_role:
       name: portage
-      tasks_from: install_package
-    vars:
-      package: "{{ merged_vars.hyprland.hy3.package }}"
+      tasks_from: check_packages
     when: merged_vars.hyprland.hy3.enabled | bool
     tags:
     - packages

@@ -1,4 +1,10 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: net-firewall/iptables, state: absent }
+  - { name: net-firewall/nftables }
+  - { name: sys-apps/iproute2 }
+
   icmp_packets_per_second_drop_rate: 1024
   input_packets_per_second_drop_rate: 64
   config:

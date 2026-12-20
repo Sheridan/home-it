@@ -1,0 +1,26 @@
+---
+# Универсальный плейбук проверки манифеста пакетов (openspec change package-manifest).
+# Стартовый шаг проверяет объединение group_packages + host_packages модуём
+# portage_state (read-only): drift роняет прогон, пустые списки — pass (0 итераций),
+# не-gentoo хосты шаг пропускают. Установка/починка пакетов — вне Ansible (mcp-gentoo).
+#
+# Область прогона задаётся --limit и --tags, например:
+#   ansible-playbook play.yaml --check --limit spc
+#   ansible-playbook play.yaml --check --limit gate --tags packages
+#
+# ВНИМАНИЕ: hosts: all — без --limit прогон сходит фактами на все хосты inventory.
+# Жёсткое правило периода переделки (AGENTS.md): любые прогоны на хосты только
+# --check/--check --diff; мутации состояния хостов запрещены.
+#
+# vault-переменные не требуются: vars_files отсутствует намеренно (D6).
+- hosts: all
+  tasks:
+  - name: "Проверка пакетов хоста и группы"
+    include_role:
+      name: portage
+      tasks_from: check_packages
+    vars:
+      packages_to_check: "{{ (group_packages | default([])) + (host_packages | default([])) }}"
+    when: ansible_os_family == 'Gentoo'
+    tags:
+    - packages

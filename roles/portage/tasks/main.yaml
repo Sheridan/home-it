@@ -31,13 +31,14 @@
       name: portage
       tasks_from: make_ansible_repository
 
-  - name: Устанавливаем внеролевые пакеты
+  # Self-check: внутри роли portage прямой vars на include корректен —
+  # `packages` здесь разрешилось бы в defaults этой же роли (see check_packages.yaml).
+  - name: Проверяем пакеты манифеста
     include_role:
       name: portage
-      tasks_from: install_package
+      tasks_from: check_packages
     vars:
-      package: "{{ item }}"
-    loop: "{{ merged_vars.portage.packages }}"
+      packages_to_check: "{{ packages }}"
     tags:
     - packages
 

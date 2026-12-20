@@ -1,4 +1,22 @@
 ---
+  # Манифест пакетов группы (tools общего назначения; проверка — стартовым
+  # шагом play.yaml через portage_state, see openspec change package-manifest).
+  # migrated из portage.packages роли packages (см. design D9).
+  group_packages:
+  - { name: sys-apps/systemd, use: { enabled: [ policykit, resolvconf, cryptsetup ], disabled: [ apparmor, audit ] } }
+  - { name: app-misc/jq, unstable: yes }
+  - { name: app-admin/pydf }
+  - { name: net-dns/bind-tools }
+  - { name: net-analyzer/nmap }
+  - { name: net-misc/whois }
+  - { name: net-analyzer/tcpdump }
+  - { name: net-misc/netkit-telnetd, state: absent }
+  - { name: net-misc/telnet-bsd }
+  - { name: sys-apps/pciutils, use: { enabled: [ dns ] } }
+  - { name: sys-apps/usbutils }
+  - { name: sys-apps/i2c-tools }
+  - { name: www-plugins/google-talkplugin, state: absent }
+
   observer:
     entryes:
       logfile:

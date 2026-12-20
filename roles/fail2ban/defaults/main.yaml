@@ -1,1 +1,4 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: net-analyzer/fail2ban }

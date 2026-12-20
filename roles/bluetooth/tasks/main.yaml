@@ -1,19 +1,18 @@
 ---
-  - name: Устанавливаем необходимые пакеты
-    include_role:
-      name: portage
-      tasks_from: install_package
-    vars:
-      package: "{{ item }}"
-    loop:
-    - { name: net-wireless/bluez, use: { enabled: [alsa, obex, readline, systemd, udev, test-programs], disabled: [mesh] } }
-    - { name: net-wireless/bluez-hcidump }
-    - { name: net-wireless/bluez-tools, unstable: yes }
-    - { name: sys-firmware/bluez-firmware }
+  # packages_to_check разрешается через set_fact в контексте ЭТОЙ роли:
+  # vars на include_role вычисляются лениво в контексте portage-роли (see D4).
+  - name: Готовим манифест пакетов к проверке
+    set_fact:
+      packages_to_check: "{{ packages }}"
     tags:
     - packages
-    # notify:
-    # - restart bluetooth
+
+  - name: Проверяем необходимые пакеты
+    include_role:
+      name: portage
+      tasks_from: check_packages
+    tags:
+    - packages
 
   - name: Enabling services
     systemd:

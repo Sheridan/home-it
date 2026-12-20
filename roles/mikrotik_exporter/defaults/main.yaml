@@ -1,4 +1,8 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: app-metrics/mikrotik_exporter, unstable: yes }
+
   mikrotik_exporter:
     listen:
       port: 9436

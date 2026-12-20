@@ -1,4 +1,7 @@
 ---
+  # Манифест пакетов роли (role-local зависимости; проверка через check_packages)
+  packages:
+  - { name: net-analyzer/telegraf, unstable: yes, x86_as_amd64: yes }
   video_nvidia_smi_location: /opt/bin/nvidia-smi
   telegraf:
     listen:

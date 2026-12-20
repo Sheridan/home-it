@@ -1,17 +1,18 @@
 ---
   # rx: \(\?P<(.+?)>.+?\)
   # rp: ${$1}
-  - name: Устанавливаем необходимые пакеты
+  # packages_to_check разрешается через set_fact в контексте ЭТОЙ роли:
+  # vars на include_role вычисляются лениво в контексте portage-роли (see D4).
+  - name: Готовим манифест пакетов к проверке
+    set_fact:
+      packages_to_check: "{{ packages }}"
+    tags:
+    - packages
+
+  - name: Проверяем необходимые пакеты
     include_role:
       name: portage
-      tasks_from: install_package
-    vars:
-      package: "{{ item }}"
-    loop:
-    - { name: dev-python/requests }
-    - { name: dev-python/python-systemd }
-    - { name: dev-python/pyyaml }
-    - { name: dev-python/bottle }
+      tasks_from: check_packages
     tags:
     - packages
 

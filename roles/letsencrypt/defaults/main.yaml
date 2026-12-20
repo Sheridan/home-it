@@ -1,0 +1,5 @@
+---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: app-crypt/certbot }
+  - { name: app-crypt/certbot-nginx }

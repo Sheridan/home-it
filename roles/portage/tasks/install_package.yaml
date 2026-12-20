@@ -1,9 +1,0 @@
----
-  - name: "{{ package.name }} : Установка пакета"
-    portage_package:
-      name: "{{ package.name }}"
-      state: "{{ package.state | default('present') }}"
-      unstable: "{{ package.unstable | default(False) }}"
-      use_enabled: "{{ package.use.enabled | default([]) if package.use is defined and package.use.enabled is defined else [] }}"
-      use_disabled: "{{ package.use.disabled | default([]) if package.use is defined and package.use.disabled is defined else [] }}"
-      x86_as_amd64: "{{ package.x86_as_amd64 | default(False) }}"

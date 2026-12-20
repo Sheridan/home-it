@@ -1,13 +1,18 @@
 ---
-  - name: Устанавливаем необходимые пакеты
+  # Пакеты видеокарты аппаратно-зависимы: список живёт здесь, а не в defaults
+  # роли — единственный голый `packages` не выражает условие hardware.video.
+  - name: Готовим манифест пакетов к проверке
+    set_fact:
+      packages_to_check:
+      - { name: x11-drivers/nvidia-drivers }
+      # - { name: media-video/nvidia-settings }
+    tags:
+    - packages
+
+  - name: Проверяем необходимые пакеты
     include_role:
       name: portage
-      tasks_from: install_package
-    vars:
-      package: "{{ item }}"
-    loop:
-    - { name: x11-drivers/nvidia-drivers }
-    # - { name: media-video/nvidia-settings }
+      tasks_from: check_packages
     tags:
     - packages
 

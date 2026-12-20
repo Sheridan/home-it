@@ -1,4 +1,9 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: net-vpn/tor, use: { enabled: [lzma, man, seccomp, systemd, zstd] } }
+  - { name: net-proxy/obfs4proxy }
+
   tor:
     user: tor
     ports:

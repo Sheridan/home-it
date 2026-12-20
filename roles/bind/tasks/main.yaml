@@ -1,14 +1,20 @@
 ---
-  - name: Устанавливаем необходимые пакеты
-    include_role:
-      name: portage
-      tasks_from: install_package
-    vars:
-      package: { name: net-dns/bind, use: { enabled: [dlz, geoip, json, xml] } }
+  # ВАЖНО: set_fact, а не vars на include_role — значения vars на include_role
+  # вычисляются ЛЕНИВО в контексте включённых задач, где `packages` — это
+  # defaults самой portage-роли (затенение). set_fact разрешает `packages`
+  # здесь, в контексте вызывающей роли, и кладёт готовый список в факт.
+  - name: Готовим манифест пакетов к проверке
+    set_fact:
+      packages_to_check: "{{ packages }}"
     tags:
     - packages
-    # notify:
-    # - restart named
+
+  - name: Проверяем необходимые пакеты
+    include_role:
+      name: portage
+      tasks_from: check_packages
+    tags:
+    - packages
 
   - name: Create log directory
     file:

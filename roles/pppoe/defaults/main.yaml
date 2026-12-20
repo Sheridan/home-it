@@ -1,4 +1,8 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: net-dialup/rp-pppoe }
+
   pppoe:
     providers:
       - rt

@@ -1,0 +1,4 @@
+---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: sci-geosciences/gpsd }

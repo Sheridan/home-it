@@ -1,3 +1,7 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: app-admin/logrotate, use: { disabled: [cron] } }
+
   logrotate:
     start_at: "*-*-* 6:00:00"

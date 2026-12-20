@@ -1,4 +1,8 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: app-metrics/nftables_exporter, unstable: yes }
+
   nftables_exporter:
     listen:
       port: 9105

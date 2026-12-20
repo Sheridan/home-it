@@ -1,4 +1,12 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: x11-wm/awesome, unstable: yes, use: { enabled: [dbus], disabled: [gnome, test, luajit] } }
+  - { name: sci-calculators/speedcrunch }
+  - { name: app-admin/keepassxc, use: { enabled: [autotype, browser, network, yubikey], disabled: [debug, test] } }
+  - { name: media-gfx/flameshot, unstable: yes }
+  - { name: x11-terms/kitty, unstable: yes, use: { enabled: [imagemagick], disabled: [debug, doc] } }
+
   awesomewm:
     notify:
       icon_size: 32

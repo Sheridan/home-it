@@ -1,4 +1,9 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: net-misc/dhcp, use: { enabled: [server], disabled: [client] } }
+  - { name: net-misc/radvd }
+
   dhcp:
     lease_time: "{{ 60 * 60 * 4 }}"
 

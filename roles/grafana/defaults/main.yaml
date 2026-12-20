@@ -1,4 +1,8 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: www-apps/grafana-bin, unstable: yes }
+
   grafana:
     login: "{{ grafana_secrets.login }}"
     password: "{{ grafana_secrets.password }}"

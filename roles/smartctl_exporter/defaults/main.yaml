@@ -1,4 +1,9 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: sys-apps/smartmontools, use: { enabled: [update_drivedb], disabled: [daemon] } }
+  - { name: app-metrics/smartctl_exporter, unstable: yes }
+
   hardware:
     storage:
     - device: /dev/sda

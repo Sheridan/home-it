@@ -1,4 +1,9 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: net-misc/openntpd, state: absent }
+  - { name: net-misc/ntp, state: present }
+
   ntpd:
     servers:
     - 0.ru.pool.ntp.org

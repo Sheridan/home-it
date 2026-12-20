@@ -1,0 +1,4 @@
+---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: app-antivirus/clamav, use: { enabled: [clamdtop, bzip2, iconv, ipv6, xml], disabled: [metadata-analysis-api, milter, test, clamsubmit, libclamav-only] } }
