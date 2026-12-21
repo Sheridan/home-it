@@ -84,7 +84,9 @@ OpenSpec change'ом; шаги связаны зависимостями (см. 
   - Оставить/адаптировать: проверка USE/keyword (модуль из шага 1).
   - *Зависит от:* 2.
 
-- [ ] **4. `merged-vars-removal` — инкрементальный снос merged_vars**
+- [x] **4. `merged-vars-removal` — инкрементальный снос merged_vars** (выполнен:
+      openspec change `merged-vars-removal` — плагин, тесты плагина и дамп-плейбук удалены;
+      консёрны мигрированы по фазам (a)–(d) + финал)
   - Декомпозиция (120 файлов, 588 вхождений, ~37 консёрнов):
     - (a) механическая: однослойные/role-local → `merged_vars.X` → `X` (minecraft, factorio, telegraf,
       monitoring…);
@@ -131,9 +133,6 @@ OpenSpec change'ом; шаги связаны зависимостями (см. 
 - Формат записи манифеста: ввести явное поле `keyword` вместо пары `unstable`/`x86_as_amd64`?
 - Аддитивность `group_packages` между несколькими группами хоста: без merged_vars победит одна группа
   по приоритету Ansible (не слияние). Нужно ли сложение?
-- `tor`-тип кросс-ролевых: повышение в group_vars/all или явная передача?
-- List-merge консёрны (network/firewall/router_paths/hard_disks): воспроизводить сопоставление по
-  name/mac/ifname вручную или вынести в отдельное решение?
 - Bootstrap нового Gentoo-хоста (`gentoo-install.yaml`): сначала `emerge app-admin/mcp-gentoo` через
   ssh/ansible, затем передача управления MCP.
 

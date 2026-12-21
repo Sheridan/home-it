@@ -1,6 +1,6 @@
 ---
-  # vars-плагин merged_vars читает только defaults/main.yaml, подкаталоги defaults не
-  # подхватывает — файл темы (<theme>.yaml) загружается явно (см. design.md D10).
+  # Ansible не подхватывает автоматически подкаталоги defaults (только
+  # defaults/main.yaml) — файл темы (<theme>.yaml) загружается явным include_vars.
   - name: "Проверяем наличие файла темы [{{ hyprland.theme }}]"
     ansible.builtin.stat:
       path: "{{ hyprland.theme_dir }}/{{ hyprland.theme }}.yaml"

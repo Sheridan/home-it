@@ -18,7 +18,7 @@
       maximum_size: "{{ mem_one_percent * windows_tune.pagefile.maximum }}"
       override: yes
       state: present
-    loop: "{{ merged_vars.hard_disks }}"
+    loop: "{{ hard_disks }}"
 
   - name: Тюним разное в реестре
     win_regedit:

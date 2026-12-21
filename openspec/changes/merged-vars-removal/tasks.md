@@ -175,23 +175,23 @@
 
 ## 6. Финал: удаление плагина
 
-- [ ] 6.1 Финальное golden-сравнение (последнее с плагином): прогон дампа, отчёт
+- [x] 6.1 Финальное golden-сравнение (последнее с плагином): прогон дампа, отчёт
   «нативные переменные == before-дерево» по ВСЕМ консёрнам матрицы D8 для всех 10 хостов.
   Verify: отчёт без расхождений (нулевой diff по значениям).
-- [ ] 6.2 Ноль потребителей: `grep -rn "merged_vars" roles/ *.yaml tests/ vars/
+- [x] 6.2 Ноль потребителей: `grep -rn "merged_vars" roles/ *.yaml tests/ vars/
   vars_plugins/ dump-merged-vars.yaml` — единственные оставшиеся упоминания: тесты
   плагина и сам плагин (удаляются в 6.3). Verify: вывод grep содержит только
   `vars_plugins/merged_vars.py`, `tests/test_merged_vars.py`, `dump-merged-vars.yaml`.
-- [ ] 6.3 Удалить: `vars_plugins/merged_vars.py` (+`__pycache__`), `tests/test_merged_vars.py`,
+- [x] 6.3 Удалить: `vars_plugins/merged_vars.py` (+`__pycache__`), `tests/test_merged_vars.py`,
   `plugins/vars/` (`.pyc`-артефакты 2020 + `__pycache__`), `dump-merged-vars.yaml`.
   Verify: путей не существует; `python3 -m unittest discover -s tests -v` зелёный
   (остались test_package_manifest, test_portage_state, test_secret_policy,
   test_vars_layout); `ansible-playbook play.yaml --syntax-check` и `--check --limit gate`
   проходят без vars-плагина.
-- [ ] 6.4 Проверка секретов: `python3 -m tests.test_secret_policy` зелёный; новых открытых секретов
+- [x] 6.4 Проверка секретов: `python3 -m tests.test_secret_policy` зелёный; новых открытых секретов
   в повышенных/flattened-файлах нет (ленивые vault-ссылки — ссылки). Verify: тест зелёный;
   `grep -rn "_secrets\." group_vars/all/ | grep -v "{{"` пуст (только jinja-ссылки).
-- [ ] 6.5 TODO.md: отметить шаг #4 `merged-vars-removal` выполненным; в «Открытые вопросы»
+- [x] 6.5 TODO.md: отметить шаг #4 `merged-vars-removal` выполненным; в «Открытые вопросы»
   оставить только живые (bootstrap gentoo-хоста, list-merge-наследие закрыто этой фазой).
   Verify: diff TODO.md соответствует.
 
