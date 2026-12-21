@@ -3,5 +3,7 @@ lookup_plugins/*pyc
 vars_plugins/__pycache__
 vars_plugins/*pyc
 .vault-password
+# конфиг opencode проекта — MCP bearer-токены (секреты), не коммитить
+opencode.json
 plugins
 __pycache__/
