@@ -1,6 +1,8 @@
 ---
-  - name: Проверяем требования роли
-    include_tasks: check.yaml
+  - name: Проверяем необходимые пакеты
+    include_tasks: "{{ ansible_distribution }}/packages.yaml"
+    tags:
+    - packages
 
   - name: Устанавливаем конфиг ALSA для Xonar DGX
     template:

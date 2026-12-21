@@ -1,6 +1,7 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: x11-terms/kitty, unstable: true }
+
   kitty:
-    # Роли не устанавливают пакеты — проверяем наличие
-    required_binaries:
-    - kitty
     themes_repo: "git@github.com:dexpota/kitty-themes.git"

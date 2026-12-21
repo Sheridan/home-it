@@ -5,29 +5,6 @@
   # theme_dir содержит {{ playbook_dir }} — резолвится лениво в любом слое (проверено
   # рендер-пробой load_theme на spc). Host-оверрайды — полные деревья (P3): spc.
   hyprland:
-    # Роли не устанавливают пакеты — проверяем наличие (kitty/flameshot проверяют свои роли)
-    required_binaries:
-    - hyprland
-    - uwsm
-    - hyprctl
-    - hyprpaper
-    - hyprshade
-    - waybar
-    - dunst
-    - jgmenu
-    - blueman-applet
-    - telegram-desktop
-    - openrazer-daemon
-    - polychromatic-tray-applet
-    - wpctl
-    - playerctl
-    - hyprpicker
-    - jq
-    # clipboard-sync (см. systemd_units ниже): наблюдатели и зеркала слияния буферов
-    - wl-copy
-    - wl-paste
-    required_paths:
-    - /usr/share/wayland-sessions/hyprland-uwsm.desktop
     # Тема: файл <theme>.yaml в theme_dir, см. roles/hyprland/defaults/themes/
     theme: github-dark
     theme_dir: "{{ playbook_dir }}/roles/hyprland/defaults/themes"
@@ -151,7 +128,8 @@
     # systemd user-юниты приложений композитора (супервизор вместо shell-ретраев,
     # шаблоны templates/home/systemd/user/, см. design.md fix-hyprland-autostart-race):
     # Restart=always с backoff переживает падения при маппинге слоёв на старте,
-    #%h — home пользователя; бинарники включены в required_binaries
+    #%h — home пользователя; бинарники юнитов покрыты пакетным манифестом роли
+    # (packages в defaults)
     systemd_units:
       waybar:
         description: Waybar status bar

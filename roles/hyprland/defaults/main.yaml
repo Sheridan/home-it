@@ -1,6 +1,23 @@
 ---
   # Манифест пакетов роли — проверка через check_packages (see package-manifest)
   packages:
+  - { name: gui-wm/hyprland, unstable: true }
+  - { name: gui-apps/uwsm, unstable: true }
+  - { name: gui-apps/hyprpaper, unstable: true }
+  - { name: gui-apps/hyprshade, unstable: true }
+  - { name: gui-apps/hyprpicker, unstable: true }
+  - { name: gui-apps/waybar, unstable: true }
+  - { name: gui-apps/wl-clipboard }
+  - { name: x11-misc/dunst }
+  - { name: x11-misc/jgmenu }
+  - { name: net-wireless/blueman }
+  - { name: net-im/telegram-desktop-bin, unstable: true }
+  - { name: sys-apps/openrazer }
+  - { name: sys-apps/polychromatic, unstable: true }
+  - { name: media-sound/playerctl }
+  - { name: media-video/wireplumber }
+  - { name: app-misc/jq, unstable: true }
+  # hy3 проверяется условно (hyprland.hy3.enabled) — фильтр в tasks/Gentoo/packages.yaml
   - { name: hyprland-plugin/hy3, unstable: true }
   # Дерево консёрна hyprland повышено в group_vars/all/hyprland.yaml
   # (merged-vars-removal, D7/P2): его читают flameshot/kitty/wayland (load_theme.yaml).

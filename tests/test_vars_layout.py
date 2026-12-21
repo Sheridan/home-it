@@ -17,8 +17,11 @@ merged-vars-removal, fix-dist-difference-shadowing).
 - расплющенные host-деревья (P3, design D7): ly/wayland/pipewire/grub2/
   node_exporter/hardware — словари, содержащие все top-level ключи defaults
   роли-владельца (hardware — fallback-дефолты smartctl_exporter) и ключи,
-  необходимые потребителям (required_binaries/required_paths, textfile_dir,
-  storage).
+  необходимые потребителям (textfile_dir, storage). Старый чек-лист
+  бинарников/путей (self-check ключи required_*) у ly/wayland/pipewire
+  удалён — проверка пакетов через манифест `packages` (change
+  workstation-packages-manifest), обязательных ключей-потребителей у этих
+  консёрнов нет.
 
 Часть 3 (задача 5.4, фаза (d)):
 - firewall (D3): имена <group>_to_internet уникальны среди всех group_vars
@@ -166,16 +169,19 @@ class TestFlattenedHostTrees(unittest.TestCase):
     hardware): если у хоста есть host-объявление консёрна, оно ЯВЛЯЕТСЯ СЛОВАРЁМ
     и содержит все top-level ключи эталонных defaults (роль-владелец; для
     hardware — fallback-дефолты роли smartctl_exporter), плюс ключи, которые
-    читают потребители (self-check роли: required_binaries/required_paths;
-    node_exporter: textfile_dir; hardware: storage). Нативное замещение слоями
-    не должно терять ни одного ключа эталона.
+    читают потребители (node_exporter: textfile_dir; hardware: storage).
+    У ly/wayland/pipewire обязательных ключей-потребителей нет: старый
+    чек-лист бинарников/путей (self-check ключи required_*) удалён
+    (change workstation-packages-manifest, проверка пакетов — через
+    манифест `packages` роли). Нативное замещение слоями не должно терять
+    ни одного ключа эталона.
     """
 
     # консёрн -> (роль-владелец defaults для сверки, обязательные ключи потребителям)
     CONCERNS = {
-        'ly': ('ly', ('required_binaries', 'required_paths')),
-        'wayland': ('wayland', ('required_paths',)),
-        'pipewire': ('pipewire', ('required_binaries', 'required_paths')),
+        'ly': ('ly', ()),
+        'wayland': ('wayland', ()),
+        'pipewire': ('pipewire', ()),
         'grub2': ('grub2', ()),
         'node_exporter': ('node_exporter', ('textfile_dir',)),
         'hardware': ('smartctl_exporter', ('storage',)),

@@ -1,0 +1,16 @@
+---
+  # packages_to_check разрешается через set_fact в контексте ЭТОЙ роли:
+  # vars на include_role вычисляются лениво в контексте portage-роли (see D4).
+  # Фильтр hy3: при hyprland.hy3.enabled=false пакет hyprland-plugin/hy3
+  # исключается из проверки (семантика условия инлайнового блока main.yaml,
+  # design D3); stat-контроль hy3.so_path остаётся в main.yaml.
+  - name: Готовим манифест пакетов к проверке
+    set_fact:
+      packages_to_check: >-
+        {{ packages if hyprland.hy3.enabled | bool
+           else packages | rejectattr('name', 'equalto', 'hyprland-plugin/hy3') | list }}
+
+  - name: Проверяем необходимые пакеты
+    include_role:
+      name: portage
+      tasks_from: check_packages

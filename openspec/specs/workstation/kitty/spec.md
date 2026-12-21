@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Определяет конфигурацию терминала kitty на Wayland-workstation ролью `kitty`, выделенной из роли `wayland`: деплой `~/.config/kitty` с цветами/шрифтом из темы оформления и тему kitty-themes из git, с проверкой наличия бинарника.
+Определяет конфигурацию терминала kitty на Wayland-workstation ролью `kitty`, выделенной из роли `wayland`: деплой `~/.config/kitty` с цветами/шрифтом из темы оформления и тему kitty-themes из git, с read-only проверкой пакета из пакетного манифеста роли.
 
 ## Requirements
 

@@ -1,14 +1,12 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: media-video/pipewire }
+  - { name: media-video/wireplumber }
+  - { name: media-sound/alsa-utils }
+  - { name: media-sound/easyeffects }
+
   pipewire:
-    # pulseaudio исключён намеренно (стек полностью на pipewire)
-    required_binaries:
-    - pipewire
-    - wireplumber
-    - wpctl
-    - easyeffects
-    - alsactl
-    - amixer
-    required_paths: []
     # раздельные устройства ALSA для Xonar DGX
     dgx:
       path: "hw:2"

@@ -3,12 +3,6 @@
   # roles/wayland/defaults/main.yaml + effective-оверрайд spc (wallpapers_dir,
   # monitors, portal.screencast.default_output).
   wayland:
-    # Роли не устанавливают пакеты — проверяем наличие (установка на ответственности пользователя)
-    required_paths:
-    - /usr/libexec/xdg-desktop-portal
-    - /usr/libexec/xdg-desktop-portal-hyprland
-    # Access-бэкенд обязателен: без него фронтенд порталов не экспортирует Screenshot
-    - /usr/share/xdg-desktop-portal/portals/gtk.portal
     # Каталоги пользователя (относительно домашнего каталога)
     wallpapers_dir: wallpapers
     portal:

@@ -1,11 +1,12 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: sys-apps/xdg-desktop-portal }
+  # Access-бэкенд обязателен: без него фронтенд порталов не экспортирует Screenshot
+  - { name: sys-apps/xdg-desktop-portal-gtk }
+  - { name: gui-libs/xdg-desktop-portal-hyprland, unstable: true }
+
   wayland:
-    # Роли не устанавливают пакеты — проверяем наличие (установка на ответственности пользователя)
-    required_paths:
-    - /usr/libexec/xdg-desktop-portal
-    - /usr/libexec/xdg-desktop-portal-hyprland
-    # Access-бэкенд обязателен: без него фронтенд порталов не экспортирует Screenshot
-    - /usr/share/xdg-desktop-portal/portals/gtk.portal
     portal:
       impl: hyprland
       screencast:

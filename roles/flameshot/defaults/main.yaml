@@ -4,9 +4,7 @@
   - { name: media-gfx/flameshot, unstable: true, use: { enabled: [imgur] } }
 
   flameshot:
-    # Пакет ставится задачей установки (Gentoo/packages.yaml); здесь — проверка после установки
-    required_binaries:
-    - flameshot
+    # Пакет ставится вне роли (mcp-gentoo) — манифест `packages` выше его только проверяет
     # Каталог скриншотов относительно домашней директории
     screenshots_dir: Pictures/screenshots
     # hyprland-модуль flameshot: бинд запуска

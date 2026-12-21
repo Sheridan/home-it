@@ -1,4 +1,9 @@
 ---
+  - name: Проверяем необходимые пакеты
+    include_tasks: "{{ ansible_distribution }}/packages.yaml"
+    tags:
+    - packages
+
   - name: Проверяем требования роли
     include_tasks: check.yaml
 
@@ -11,23 +16,6 @@
   - name: Настраиваем персистентный лог Hyprland
     include_tasks: log_part.yaml
     when: hyprland.logging.enabled | bool
-
-  # packages_to_check разрешается через set_fact в контексте ЭТОЙ роли (see D4).
-  # Проверка только при включённом hy3 — `when` сохранён с задачи установки.
-  - name: Готовим манифест пакетов к проверке
-    set_fact:
-      packages_to_check: "{{ packages }}"
-    when: hyprland.hy3.enabled | bool
-    tags:
-    - packages
-
-  - name: Проверяем пакет плагина hy3
-    include_role:
-      name: portage
-      tasks_from: check_packages
-    when: hyprland.hy3.enabled | bool
-    tags:
-    - packages
 
   - name: "Проверяем файл плагина hy3"
     ansible.builtin.stat:

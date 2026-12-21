@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Определяет звуковой стек Wayland-workstation ролью `pipewire`: проверку установленных пользователем пакетов PipeWire/Wireplumber и утилит, системную конфигурацию ALSA-нод и политики маршрутизации Wireplumber, описанные в переменных хоста.
+Определяет звуковой стек Wayland-workstation ролью `pipewire`: read-only проверку аудиостока (PipeWire/Wireplumber и утилиты) по пакетному манифесту роли, системную конфигурацию ALSA-нод и политики маршрутизации Wireplumber, описанные в переменных хоста.
 
 ## Requirements
 

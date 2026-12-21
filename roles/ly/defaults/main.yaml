@@ -1,9 +1,9 @@
 ---
+  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  packages:
+  - { name: x11-misc/ly, unstable: true }
+
   ly:
-    required_binaries:
-    - ly
-    required_paths:
-    - /usr/lib/systemd/system/ly@.service
     # фактический TTY systemd-юнита ly@<tty> (в config.ini параметр tty в systemd-режиме не используется)
     tty: tty11
     config:

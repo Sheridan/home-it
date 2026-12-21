@@ -1,23 +1,7 @@
 ---
-  # Единый для всех wayland-ролей read-only чеклист требований
-  # Пакеты устанавливает пользователь;
-  # исключение — плагиновый пакет hy3, его ставит роль (tasks/main.yaml).
-  - name: "Проверяем требуемые бинарники [{{ ansible_role_name }}]"
-    ansible.builtin.shell: command -v {{ item }}
-    loop: "{{ hyprland.required_binaries | default([]) }}"
-    register: required_binaries_check
-    failed_when: false
-    changed_when: false
-    check_mode: false
-
-  - name: "Проверяем требуемые пути [{{ ansible_role_name }}]"
-    ansible.builtin.stat:
-      path: "{{ item }}"
-    loop: "{{ hyprland.required_paths | default([]) }}"
-    register: required_paths_check
-    changed_when: false
-    check_mode: false
-
+  # Остаточные проверки конфигурации роли до деплоя. Манифест пакетов —
+  # tasks/Gentoo/packages.yaml (подключён первой задачей main.yaml);
+  # контроль hy3.so — stat-задача main.yaml.
   # Ключ монитора dunst проверяем до деплоя конфигов: неизвестный ключ
   # иначе уронил бы template-задачу в середине user_part.
   # Guard через get/default: пока host_vars/spc/hyprland.yaml — partial (фаза (a)),
@@ -52,18 +36,3 @@
             + (hyprland.app_workspaces.values() | list))
            | difference(known_workspaces) }}
     when: hyprland.workspaces is defined
-
-  - name: "Требования роли [{{ ansible_role_name }}] установлены"
-    ansible.builtin.assert:
-      that:
-      - missing_requirements | length == 0
-      fail_msg: "Не установлено (пакеты ставит пользователь): {{ missing_requirements | join(', ') }}"
-      quiet: true
-    vars:
-      missing_requirements: >-
-        {{ (required_binaries_check.results | default([])
-            | rejectattr('rc', 'equalto', 0)
-            | map(attribute='item') | list)
-           + (required_paths_check.results | default([])
-            | rejectattr('stat.exists')
-            | map(attribute='item') | list) }}

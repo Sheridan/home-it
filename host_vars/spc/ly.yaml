@@ -3,10 +3,6 @@
   # roles/ly/defaults/main.yaml + effective-оверрайд spc (box_title).
   # Нативное замещение слоями — правки generic-значений для этого хоста делать здесь же.
   ly:
-    required_binaries:
-    - ly
-    required_paths:
-    - /usr/lib/systemd/system/ly@.service
     # фактический TTY systemd-юнита ly@<tty> (в config.ini параметр tty в systemd-режиме не используется)
     tty: tty11
     config:

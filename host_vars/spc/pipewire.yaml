@@ -3,15 +3,6 @@
   # roles/pipewire/defaults/main.yaml + effective-оверрайд spc (default_nodes,
   # disabled_devices, priority_devices).
   pipewire:
-    # pulseaudio исключён намеренно (стек полностью на pipewire)
-    required_binaries:
-    - pipewire
-    - wireplumber
-    - wpctl
-    - easyeffects
-    - alsactl
-    - amixer
-    required_paths: []
     # раздельные устройства ALSA для Xonar DGX
     dgx:
       path: "hw:2"
