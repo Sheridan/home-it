@@ -15,20 +15,20 @@
 {% macro _group_refs(group_hostnames, ip_version) -%}
   {%- set ns = namespace(refs=[]) -%}
   {%- for h in group_hostnames -%}
-    {%- if _addrs_of(hostvars[h], ip_version)|from_yaml|length -%}
+    {%- if _addrs_of(hostvars[h], ip_version)|length -%}
       {%- set _ = ns.refs.append('$host__' ~ (h|replace('-','_')) ~ '__' ~ ip_version) -%}
     {%- endif -%}
   {%- endfor -%}
   {{ ns.refs }}
 {%- endmacro -%}
 {% macro has_host_addrs(hostvar, ip_version) -%}
-  {{- 1 if _addrs_of(hostvar, ip_version)|from_yaml|length else 0 -}}
+  {{- 1 if _addrs_of(hostvar, ip_version)|length else 0 -}}
 {%- endmacro -%}
 {% macro has_group_addrs(group_hostnames, ip_version) -%}
-  {{- 1 if _group_refs(group_hostnames, ip_version)|from_yaml|length else 0 -}}
+  {{- 1 if _group_refs(group_hostnames, ip_version)|length else 0 -}}
 {%- endmacro -%}
 {% macro render_host_define(base_name, hostvar, ip_version) -%}
-  {%- set addrs = _addrs_of(hostvar, ip_version)|from_yaml|sort|list -%}
+  {%- set addrs = _addrs_of(hostvar, ip_version)|sort|list -%}
   {%- if addrs %}
 define {{ base_name }}__{{ ip_version }} = {
 {% for a in addrs %}  {{ a }}{% if not loop.last %},{% endif %}
@@ -36,7 +36,7 @@ define {{ base_name }}__{{ ip_version }} = {
 {% endif -%}
 {%- endmacro -%}
 {% macro render_host_set(base_name, hostvar, ip_version) -%}
-  {%- if _addrs_of(hostvar, ip_version)|from_yaml|length %}
+  {%- if _addrs_of(hostvar, ip_version)|length %}
 set {{ base_name }}__{{ ip_version }} {
   type {{ ip_version }}_addr
   flags constant
@@ -45,7 +45,7 @@ set {{ base_name }}__{{ ip_version }} {
 {% endif -%}
 {%- endmacro -%}
 {% macro render_group_define(base_name, group_hostnames, ip_version) -%}
-  {%- set refs = _group_refs(group_hostnames, ip_version)|from_yaml|sort|list -%}
+  {%- set refs = _group_refs(group_hostnames, ip_version)|sort|list -%}
   {%- if refs %}
 define {{ base_name }}__{{ ip_version }} = {
 {% for r in refs %}  {{ r }}{% if not loop.last %},{% endif %}
@@ -53,7 +53,7 @@ define {{ base_name }}__{{ ip_version }} = {
 {% endif -%}
 {%- endmacro -%}
 {% macro render_group_set(base_name, group_hostnames, ip_version) -%}
-  {%- if _group_refs(group_hostnames, ip_version)|from_yaml|length %}
+  {%- if _group_refs(group_hostnames, ip_version)|length %}
 set {{ base_name }}__{{ ip_version }} {
   type {{ ip_version }}_addr
   flags constant
