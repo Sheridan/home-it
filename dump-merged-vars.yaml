@@ -68,6 +68,29 @@
     - wmi_exporter
     - xorg
     - zsh
+    # Фаза (d): firewall-группы (D3) и observer-фрагменты (D4) — top-level ключи
+    - all_to_internet
+    - android_to_internet
+    - cameras_jovison_to_internet
+    - cameras_to_internet
+    - chromecasts_to_internet
+    - devices_to_internet
+    - devops_to_internet
+    - dvr_to_internet
+    - ebooks_to_internet
+    - gentoo_to_internet
+    - ios_to_internet
+    - iot_to_internet
+    - mikrotik_to_internet
+    - mobiles_to_internet
+    - probes_to_internet
+    - trusted_to_internet
+    - workstations_linux_to_internet
+    - yandex_to_internet
+    - observer_journald
+    - observer_logfile
+    - observer_journald_extra
+    - observer_grafana
   tasks:
   - name: Dump merged_vars to json
     copy:

@@ -1,10 +1,9 @@
 ---
-  firewall:
-    iot_to_internet:
-      services:
-      - ntp
-      - dns
-      - iot_ekf
-      - iot_magick_home
-      - iot_requests
-      - iot_roborock
+  iot_to_internet:
+    services:
+    - ntp
+    - dns
+    - iot_ekf
+    - iot_magick_home
+    - iot_requests
+    - iot_roborock

@@ -4,7 +4,6 @@
   ansible_user: "{{ mikrotik_secrets.superuser.login }}"
   ansible_password: "{{ mikrotik_secrets.superuser.password }}"
 
-  firewall:
-    mikrotik_to_internet:
-      services:
-      - ddns
+  mikrotik_to_internet:
+    services:
+    - ddns

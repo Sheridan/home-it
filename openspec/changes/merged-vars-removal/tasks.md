@@ -147,31 +147,31 @@
 
 ## 5. Фаза (d): firewall (D3) + observer (D4)
 
-- [ ] 5.1 Firewall-группы: в 18 group-файлах `firewall: {<group>_to_internet: ...}` →
+- [x] 5.1 Firewall-группы: в 18 group-файлах `firewall: {<group>_to_internet: ...}` →
   top-level `<group>_to_internet: ...` (имена сохраняются; host-файлы `firewall:
   {host_to_internet|to_host}` НЕ трогать). Verify: `ansible-inventory --host <представитель
   каждой из 3 групп>` содержит новый top-level ключ; скрипт-сверка: для каждого хоста
   объединение `<group>_to_internet` его групп == before-дерево `firewall` minus
   host-ключи.
-- [ ] 5.2 nftables.rules.j2: group-секции читают `hostvars[group_hosts|first][group_varname]`
+- [x] 5.2 nftables.rules.j2: group-секции читают `hostvars[group_hosts|first][group_varname]`
   (вместо `.merged_vars.firewall[...]`), проверка `'firewall' in host` →
   `group_varname in host`; to_host-секция — `firewall.to_host` (нативно на gate/sdr).
   Verify: рендер-проба на gate = before-baseline с единственными отличиями: отсутствие
   мёртвого router_paths-комментария (не рендерится) — т.е. ОТРЕНДЕРЕННЫЙ вывод байт-в-байт
   равен before; `--check --limit gate --tags firewall`.
-- [ ] 5.3 Observer-фрагменты: `observer_journald` (11 записей) в `group_vars/all/all.yaml`,
+- [x] 5.3 Observer-фрагменты: `observer_journald` (11 записей) в `group_vars/all/all.yaml`,
   `observer_logfile` (5) в `group_vars/gentoo.yaml`, `observer_journald_extra` (4) +
   `observer_grafana` в `host_vars/gate/observer.yaml` (заменить `observer.entryes.*`);
   `config.yaml.j2`: journald-цикл = `observer_journald_extra | default([]) +
   observer_journald` (host-first), logfile = `observer_logfile | default([])`,
   grafana = `{% if observer_grafana is defined %}`. Verify: рендер-проба на gate =
   before-baseline (состав и порядок записей совпадают); `--check --limit gate --tags observer`.
-- [ ] 5.4 Тест структурных инвариантов (часть 3): имена `<group>_to_internet` уникальны
+- [x] 5.4 Тест структурных инвариантов (часть 3): имена `<group>_to_internet` уникальны
   среди всех group_vars (никаких коллизий top-level); observer-фрагменты не пересекаются
   с group/host-ключами других консёрнов; в group_vars больше нет top-level ключей
   `firewall`/`observer` (кроме host_vars — там single-source допустим). Verify:
   `python3 -m unittest tests.test_vars_layout -v` зелёный.
-- [ ] 5.5 Gate фазы (d): дамп-diff, unittest, коммит фазы.
+- [x] 5.5 Gate фазы (d): дамп-diff, unittest, коммит фазы.
 
 ## 6. Финал: удаление плагина
 

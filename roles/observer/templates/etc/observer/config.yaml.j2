@@ -27,7 +27,7 @@
           positive: 'kernel: .+? (?P<interface>({%- for interface in network -%}{{ interface.ifname }}{{ '|' if not loop.last else '' }}{%- endfor -%})): (?P<event>.*)'
         outputs:
         - Observers
-{% for entry in merged_vars.observer.entryes.journald %}
+{% for entry in (observer_journald_extra | default([])) + observer_journald %}
       - name: "{{ entry.name }}"
         outputs:
         - Observers
@@ -40,7 +40,7 @@
     logfile:
       positions_file: {{ observer_positions_file }}
       rules:
-{% for entry in merged_vars.observer.entryes.logfile %}
+{% for entry in observer_logfile | default([]) %}
       - name: "{{ entry.name }}"
         identifier: "{{ entry.identifier }}"
         path: "{{ entry.path }}"
@@ -52,11 +52,11 @@
 
 {% endfor %}
 
-{% if merged_vars.observer.entryes.grafana is defined %}
+{% if observer_grafana is defined %}
     grafana:
       listen:
-        interface: "{{ merged_vars.observer.entryes.grafana.listen.interface }}"
-        port: {{ merged_vars.observer.entryes.grafana.listen.port }}
+        interface: "{{ observer_grafana.listen.interface }}"
+        port: {{ observer_grafana.listen.port }}
       outputs:
         - Observers
 {% endif %}

@@ -1,6 +1,5 @@
 ---
-  firewall:
-    cameras_to_internet:
-      services:
-      - email
-      - ntp
+  cameras_to_internet:
+    services:
+    - email
+    - ntp

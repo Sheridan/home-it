@@ -1,12 +1,11 @@
 ---
-  firewall:
-    mobiles_to_internet:
-      services:
-      - iot_client
-      - iot_lg_tq
-      - minecraft_earth
-      - telegram
-      - vsk_strach
-      - whatsapp
-      - wifi_call
-      - high_ports
+  mobiles_to_internet:
+    services:
+    - iot_client
+    - iot_lg_tq
+    - minecraft_earth
+    - telegram
+    - vsk_strach
+    - whatsapp
+    - wifi_call
+    - high_ports

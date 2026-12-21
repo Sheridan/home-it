@@ -1,20 +1,23 @@
 ---
-  observer:
-    entryes:
-      grafana:
-        listen:
-          port: 3214
-          interface: '::1'
-      journald:
-      - name: dhcpd4_dhcpack_to
-        match:
-          positive: 'dhcpd.*: DHCPACK to (?P<address>.+?) \\((?P<mac>.+?)\\) via (?P<interface>.*)'
-      - name: dhcpd4_dhcpack_to_guest
-        match:
-          positive: 'dhcpd.*: DHCPACK on (?P<address>.+?) to (?P<mac>.+?) via (?P<interface>.*)'
-      - name: dhcpd6_na_to
-        match:
-          positive: 'dhcpd.*: Reply NA: address (?P<address>.+?) to client with duid (?P<duid>.+?) iaid = (?P<iaid>.+?) static'
-      - name: dhcpd6_na_to_guest
-        match:
-          positive: 'dhcpd.*: Reply NA: address (?P<address>.+?) to client with duid (?P<duid>.+?) iaid = (?P<iaid>.+?) valid for (?P<valid_period_seconds>.+?) seconds'
+  # Фрагменты observer (merged-vars-removal, design D4/P4): host-first дополнительные
+  # journald-правила + grafana-listener. Generic-фрагменты: group_vars/all/all.yaml
+  # (observer_journald, 11 записей), group_vars/gentoo.yaml (observer_logfile, 5).
+  # Шаблон config.yaml.j2 склеивает: (observer_journald_extra | default([])) + observer_journald.
+  observer_journald_extra:
+  - name: "dhcpd4_dhcpack_to"
+    match:
+      positive: 'dhcpd.*: DHCPACK to (?P<address>.+?) \\((?P<mac>.+?)\\) via (?P<interface>.*)'
+  - name: "dhcpd4_dhcpack_to_guest"
+    match:
+      positive: 'dhcpd.*: DHCPACK on (?P<address>.+?) to (?P<mac>.+?) via (?P<interface>.*)'
+  - name: "dhcpd6_na_to"
+    match:
+      positive: 'dhcpd.*: Reply NA: address (?P<address>.+?) to client with duid (?P<duid>.+?) iaid = (?P<iaid>.+?) static'
+  - name: "dhcpd6_na_to_guest"
+    match:
+      positive: 'dhcpd.*: Reply NA: address (?P<address>.+?) to client with duid (?P<duid>.+?) iaid = (?P<iaid>.+?) valid for (?P<valid_period_seconds>.+?) seconds'
+
+  observer_grafana:
+    listen:
+      port: 3214
+      interface: '::1'

@@ -19,6 +19,14 @@ r"""
   необходимые потребителям (required_binaries/required_paths, textfile_dir,
   storage).
 
+Часть 3 (задача 5.4, фаза (d)):
+- firewall (D3): имена <group>_to_internet уникальны среди всех group_vars
+  (коллизий top-level нет); top-level ключ firewall в group_vars отсутствует
+  (host-часть host_to_internet/to_host — только host_vars, single-source);
+- observer (D4): фрагменты observer_journald/observer_logfile/
+  observer_journald_extra/observer_grafana объявлены ровно по одному разу;
+  top-level ключ observer в group_vars отсутствует.
+
 Vault-файлы ($ANSIBLE_VAULT) и не-YAML пропускаются.
 
 Запуск:
@@ -242,6 +250,61 @@ class TestWindowsSplit(unittest.TestCase):
                              ('windows(group_vars)', declaring_group_vars('windows')),
                              ('windows(host_vars)', declaring_hosts('windows'))):
             self.assertEqual(sources, [], f'обёртка {key} ещё объявлена: {sources}')
+
+
+class TestFirewallSplit(unittest.TestCase):
+    """P4 (D3): firewall-группы — top-level <group>_to_internet, host-часть вложена."""
+
+    def test_to_internet_names_unique_across_group_vars(self):
+        seen = {}
+        for p in iter_files('group_vars'):
+            data = load_yaml(p)
+            if not isinstance(data, dict):
+                continue
+            for key in data:
+                if key.endswith('_to_internet'):
+                    seen.setdefault(key, []).append(os.path.relpath(p, REPO_ROOT))
+        self.assertTrue(seen, 'не нашлось ни одного <group>_to_internet')
+        for key, files in seen.items():
+            self.assertEqual(len(files), 1,
+                             f'{key}: коллизия top-level в group_vars: {files}')
+
+    def test_no_firewall_wrapper_in_group_vars(self):
+        for p in iter_files('group_vars'):
+            data = load_yaml(p)
+            if isinstance(data, dict):
+                self.assertNotIn('firewall', data,
+                                 f'{p}: top-level ключ firewall в group_vars (должен быть '
+                                 f'только в host_vars — single-source)')
+
+
+class TestObserverFragments(unittest.TestCase):
+    """P4 (D4): observer-фрагменты — независимые top-level переменные."""
+
+    FRAGMENTS = {
+        'observer_journald': 'group_vars/all/all.yaml',
+        'observer_logfile': 'group_vars/gentoo.yaml',
+        'observer_journald_extra': os.path.join('host_vars', 'gate', 'observer.yaml'),
+        'observer_grafana': os.path.join('host_vars', 'gate', 'observer.yaml'),
+    }
+
+    def test_fragments_declared_exactly_once(self):
+        for frag, expected_file in self.FRAGMENTS.items():
+            found = []
+            for p in list(iter_files('group_vars')) + list(iter_files('host_vars')):
+                data = load_yaml(p)
+                if isinstance(data, dict) and frag in data:
+                    found.append(os.path.relpath(p, REPO_ROOT))
+            self.assertEqual(found, [expected_file],
+                             f'{frag}: объявление не ровно в одном месте {expected_file}: {found}')
+
+    def test_no_observer_wrapper_in_group_vars(self):
+        for p in iter_files('group_vars'):
+            data = load_yaml(p)
+            if isinstance(data, dict):
+                self.assertNotIn('observer', data,
+                                 f'{p}: top-level ключ observer в group_vars '
+                                 f'(фрагменты D4 — observer_journald/observer_logfile)')
 
 
 if __name__ == '__main__':

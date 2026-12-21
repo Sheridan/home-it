@@ -114,11 +114,11 @@ table inet filter {
 {%    set group_hosts = query('inventory_hostnames', group_name)|difference(['gate'])|sort  %}
 {%    if group_hosts|length                                                                 %}
 {%      set group_varname = group_name + '_to_internet'                                     %}
-{%      set host = hostvars[group_hosts|first].merged_vars                                  %}
-{%      if 'firewall' in host and group_varname in host.firewall                            %}
+{%      set group_host = hostvars[group_hosts|first]                                        %}
+{%      if group_varname in group_host                                                      %}
 {%        set nft_group_name = group_name | replace('-','_')                                %}
   chain group_{{ nft_group_name }} {
-{%        for service_name in host.firewall[group_varname].services                         %}
+{%        for service_name in group_host[group_varname].services                            %}
 {%          for ip_version in ['ipv6', 'ipv4']                                              %}
 {%            if has_group_addrs(group_hosts|list, ip_version)                              %}
     {{ query('nft', 'as_iif', internal_interface) | first }} {{ query('nft', 'ip_or_ip6', ip_version) | first }} saddr @group__{{ nft_group_name }}__{{ ip_version }} meta l4proto {tcp, udp} th dport @service__{{ service_name }} counter goto to_provider_{{ ip_version }} comment "[{{ group_name }}->internet] {{ network_services[service_name].name }}"
@@ -135,8 +135,8 @@ table inet filter {
 {%    set group_hosts = query('inventory_hostnames', group_name)|difference(['gate'])|sort  %}
 {%    if group_hosts|length                                                                 %}
 {%      set group_varname = group_name + '_to_internet'                                     %}
-{%      set host = hostvars[group_hosts|first].merged_vars                                  %}
-{%      if 'firewall' in host and group_varname in host.firewall                            %}
+{%      set group_host = hostvars[group_hosts|first]                                        %}
+{%      if group_varname in group_host                                                      %}
 {%        set nft_group_name = group_name | replace('-','_')                                %}
     jump group_{{ nft_group_name }}
 {%      endif                                                                               %}
@@ -205,8 +205,8 @@ table inet filter {
 
   chain to_self {
     {# to_host -#}
-    {% for rule_name in merged_vars.firewall.to_host|list -%}
-    {%- set rule = merged_vars.firewall.to_host[rule_name] -%}
+    {% for rule_name in firewall.to_host|list -%}
+    {%- set rule = firewall.to_host[rule_name] -%}
       {%- for rule_interface_name_part in rule.interfaces -%}
         {%- for rule_interface in network|selectattr('ifname', 'match', '.*' + rule_interface_name_part + '.*')|list -%}
           {%- if 'max_rate' in rule -%}

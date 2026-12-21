@@ -1,7 +1,6 @@
 ---
-  firewall:
-    workstations_linux_to_internet:
-      services:
-      - web
-      - nntp
-      - telegram
+  workstations_linux_to_internet:
+    services:
+    - web
+    - nntp
+    - telegram

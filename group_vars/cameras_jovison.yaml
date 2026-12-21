@@ -1,5 +1,4 @@
 ---
-  firewall:
-    cameras_jovison_to_internet:
-      services:
-      - cameras_jovison
+  cameras_jovison_to_internet:
+    services:
+    - cameras_jovison

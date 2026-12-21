@@ -17,36 +17,33 @@
   - { name: sys-apps/i2c-tools }
   - { name: www-plugins/google-talkplugin, state: absent }
 
-  observer:
-    entryes:
-      logfile:
-      - name: emerge_download_start
-        path: /var/log/emerge-fetch.log
-        identifier: portage
-        match:
-          positive: ">>> Downloading '(?P<url>.+?)'"
-      - name: emerge_download_done
-        path: /var/log/emerge-fetch.log
-        identifier: portage
-        match:
-          positive: '.+? .+? \\((?P<avg_speed>.+?)\\) - ‘(?P<file_location>.+?)’ saved \\[(?P<file_size>.+?)/'
-      - name: emerge_rsync_start
-        path: /var/log/emerge.log
-        identifier: portage
-        match:
-          positive: ".+?: >>> Starting rsync with (?P<rsync_url>.*)"
-      - name: emerge_start
-        path: /var/log/emerge.log
-        identifier: portage
-        match:
-          positive: '.+?:  >>> emerge \\((?P<package_num>.+?) of (?P<queue_size>.+?)\\) (?P<package>.+?) to (?P<destination>.*)'
-      - name: emerge_done
-        path: /var/log/emerge.log
-        identifier: portage
-        match:
-          positive: '.+?:  ::: completed emerge \\((?P<package_num>.+?) of (?P<queue_size>.+?)\\) (?P<package>.+?) to (?P<destination>.*)'
+  observer_logfile:
+  - name: emerge_download_start
+    path: /var/log/emerge-fetch.log
+    identifier: portage
+    match:
+      positive: ">>> Downloading '(?P<url>.+?)'"
+  - name: emerge_download_done
+    path: /var/log/emerge-fetch.log
+    identifier: portage
+    match:
+      positive: '.+? .+? \\((?P<avg_speed>.+?)\\) - ‘(?P<file_location>.+?)’ saved \\[(?P<file_size>.+?)/'
+  - name: emerge_rsync_start
+    path: /var/log/emerge.log
+    identifier: portage
+    match:
+      positive: ".+?: >>> Starting rsync with (?P<rsync_url>.*)"
+  - name: emerge_start
+    path: /var/log/emerge.log
+    identifier: portage
+    match:
+      positive: '.+?:  >>> emerge \\((?P<package_num>.+?) of (?P<queue_size>.+?)\\) (?P<package>.+?) to (?P<destination>.*)'
+  - name: emerge_done
+    path: /var/log/emerge.log
+    identifier: portage
+    match:
+      positive: '.+?:  ::: completed emerge \\((?P<package_num>.+?) of (?P<queue_size>.+?)\\) (?P<package>.+?) to (?P<destination>.*)'
 
-  firewall:
-    gentoo_to_internet:
-      services:
-      - rsync
+  gentoo_to_internet:
+    services:
+    - rsync

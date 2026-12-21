@@ -1,21 +1,20 @@
 ---
-  firewall:
-    trusted_to_internet:
-      services:
-      - discord
-      - email
-      - fantasyradio
-      - ftp
-      - google
-      - high_ports
-      - homed
-      - irc
-      - rtsp_streams
-      - socks5
-      - steam
-      - telegram
-      - torrent
-      - tracepath
-      - ultima_online
-      - whatsapp
-      - vnc
+  trusted_to_internet:
+    services:
+    - discord
+    - email
+    - fantasyradio
+    - ftp
+    - google
+    - high_ports
+    - homed
+    - irc
+    - rtsp_streams
+    - socks5
+    - steam
+    - telegram
+    - torrent
+    - tracepath
+    - ultima_online
+    - whatsapp
+    - vnc

@@ -1,7 +1,6 @@
 ---
-  firewall:
-    probes_to_internet:
-      services:
-      - dns
-      - ntp
-      - probes_queryes
+  probes_to_internet:
+    services:
+    - dns
+    - ntp
+    - probes_queryes

@@ -1,6 +1,5 @@
 ---
-  firewall:
-    dvr_to_internet:
-      services:
-      - email
-      - ntp
+  dvr_to_internet:
+    services:
+    - email
+    - ntp

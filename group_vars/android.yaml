@@ -1,7 +1,6 @@
 ---
-  firewall:
-    android_to_internet:
-      services:
-      - android
-      - dns
-      - ntp
+  android_to_internet:
+    services:
+    - android
+    - dns
+    - ntp

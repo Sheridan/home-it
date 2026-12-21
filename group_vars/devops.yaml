@@ -1,9 +1,8 @@
 ---
-  firewall:
-    devops_to_internet:
-      services:
-      - ssh
-      - telnet
-      - dns
-      - snmp
-      - openvpn
+  devops_to_internet:
+    services:
+    - ssh
+    - telnet
+    - dns
+    - snmp
+    - openvpn

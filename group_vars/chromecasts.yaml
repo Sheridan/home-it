@@ -1,6 +1,5 @@
 ---
-  firewall:
-    chromecasts_to_internet:
-      services:
-      - dns
-      - ntp
+  chromecasts_to_internet:
+    services:
+    - dns
+    - ntp
