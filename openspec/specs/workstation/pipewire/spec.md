@@ -14,14 +14,14 @@
 - **THEN** все бинарники из списка найдены проверкой, пользовательские юниты `pipewire.socket`/`pipewire.service`/`wireplumber.service` включены (дистрибутивные пресеты, роль их не изменяет), сервисы работают в сессии
 
 ### Requirement: ALSA-конфигурация устройств из переменных
-Роль `pipewire` SHALL деплоить файлы `/etc/pipewire/alsa.conf.d/` из `merged_vars.pipewire.alsa_conf`: для spc — определение отдельных нод Xonar DGX (Line-In как Audio/Source, Analog Output как Audio/Sink) с фиксированными `node.name` и описаниями.
+Роль `pipewire` SHALL деплоить файлы `/etc/pipewire/alsa.conf.d/` из переменной `pipewire.dgx`: для spc — определение отдельных нод Xonar DGX (Line-In как Audio/Source, Analog Output как Audio/Sink) с фиксированными `node.name` и описаниями.
 
 #### Scenario: Ноды Xonar DGX
 - **WHEN** конфигурация деплоится на spc
 - **THEN** `/etc/pipewire/alsa.conf.d/99-xonar-dgx.conf` содержит ноды `alsa_input.pci-0000_07_04.0.linein-stereo` и `alsa_output.pci-0000_07_04.0.analog-stereo`
 
 ### Requirement: Политики Wireplumber из переменных
-Роль `pipewire` SHALL деплоить правила `/etc/wireplumber/main.lua.d/` из `merged_vars.pipewire.wireplumber`: устройства аудиосистемы по умолчанию (sink/source), приоритеты звуковых карт и отключение выбранных устройств (для spc — дефолты на Xonar DGX, приоритеты DGX=200/PCH=100, отключён HDMI GA104).
+Роль `pipewire` SHALL деплоить правила `/etc/wireplumber/main.lua.d/` из переменных `pipewire.default_nodes`, `pipewire.priority_devices` и `pipewire.disabled_devices`: устройства аудиосистемы по умолчанию (sink/source), приоритеты звуковых карт и отключение выбранных устройств (для spc — дефолты на Xonar DGX, приоритеты DGX=200/PCH=100, отключён HDMI GA104).
 
 #### Scenario: Дефолтное устройство и приоритеты
 - **WHEN** конфигурация деплоится на spc, после перезапуска сессии пользователь открывает микшер
