@@ -31,4 +31,5 @@ openspec changes `add-portage-state-module`, `package-manifest`, `rewrite-portag
 ## Будущие работы
 
 - Новый code review всей инфраструктуры → чистка deprecated и прочего по его итогам.
+  Реестр устаревших мест (источник записей для будущих change'ов) — `DEPRECATION.md` в корне repo.
   (Старый `CODE_REVIEW-2026-11-30.md` не используется.)
