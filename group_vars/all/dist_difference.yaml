@@ -1,0 +1,23 @@
+---
+  # Консолидировано из roles/nginx/defaults/main.yaml и
+  # roles/node_exporter/defaults/main.yaml (fix-dist-difference-shadowing,
+  # design D4/D5): ранее один top-level ключ dist_difference объявлялся в
+  # defaults обеих ролей — effective-значение для кросс-ролевых читателей
+  # зависело от порядка ролей и import_role. Значения
+  # переехали дословно; роли сохраняют только свои ролевые деревья и
+  # packages-манифесты.
+  dist_difference:
+    nginx:
+      user:
+        Ubuntu: www-data
+        Gentoo: nginx
+        Debian: www-data
+    node_exporter:
+      user:
+        Ubuntu: prometheus
+        Debian: prometheus
+        Gentoo: node_exporter
+      binary_path:
+        Ubuntu: /usr/bin/prometheus-node-exporter
+        Debian: /usr/bin/prometheus-node-exporter
+        Gentoo: /usr/sbin/node_exporter

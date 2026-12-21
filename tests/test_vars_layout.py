@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 r"""
-Страж структурных инвариантов раскладки переменных (openspec change merged-vars-removal).
+Страж структурных инвариантов раскладки переменных (openspec changes:
+merged-vars-removal, fix-dist-difference-shadowing).
 
 Часть 1 (задача 3.6, фаза (b)):
 - повышенные деревья (P2, design D7): консёрны tor/ntpd/xorg/hyprland объявлены в
@@ -26,6 +27,13 @@ r"""
 - observer (D4): фрагменты observer_journald/observer_logfile/
   observer_journald_extra/observer_grafana объявлены ровно по одному разу;
   top-level ключ observer в group_vars отсутствует.
+
+Часть 4 (change fix-dist-difference-shadowing, задача 3.1, design D7):
+- dist_difference: объявлен ровно в одном файле — group_vars/all/dist_difference.yaml;
+  отсутствует в defaults всех ролей (ранее дублировался в defaults nginx и
+  node_exporter — effective-значение для кросс-ролевых читателей зависело от
+  порядка ролей и import_role); под-ключи nginx.user и
+  node_exporter.{user,binary_path} присутствуют с map по дистрибутивам.
 
 Vault-файлы ($ANSIBLE_VAULT) и не-YAML пропускаются.
 
@@ -305,6 +313,57 @@ class TestObserverFragments(unittest.TestCase):
                 self.assertNotIn('observer', data,
                                  f'{p}: top-level ключ observer в group_vars '
                                  f'(фрагменты D4 — observer_journald/observer_logfile)')
+
+
+class TestDistDifferenceSingleSource(unittest.TestCase):
+    """fix-dist-difference-shadowing (design D7): единый источник dist_difference.
+
+    Top-level ключ dist_difference ранее объявлялся в defaults двух ролей
+    (nginx, node_exporter) с разными под-ключами — effective-значение для
+    кросс-ролевых читателей зависело от порядка ролей и
+    import_role (design D1–D3). Теперь ключ объявлен ровно один раз —
+    group_vars/all/dist_difference.yaml; роли его не дублируют.
+    """
+
+    EXPECTED_FILE = os.path.join('group_vars', 'all', 'dist_difference.yaml')
+    DISTROS = ('Ubuntu', 'Debian', 'Gentoo')
+
+    def test_dist_difference_declared_only_in_group_vars_all(self):
+        found = (declaring_group_vars('dist_difference')
+                 + declaring_hosts('dist_difference'))
+        self.assertEqual(found, [self.EXPECTED_FILE],
+                         f'dist_difference: ожидается ровно одно объявление в '
+                         f'{self.EXPECTED_FILE}, найдено: {found}')
+
+    def test_dist_difference_absent_from_role_defaults(self):
+        # дубль в defaults любой роли возвращает зависимость резолвинга
+        # от порядка ролей и import_role — см. design D1–D3
+        roles = declaring_roles('dist_difference')
+        self.assertEqual(roles, [],
+                         f'dist_difference: найден в defaults ролей (второй источник): '
+                         f'{roles}')
+
+    def assert_distro_map(self, mapping, what):
+        self.assertIsInstance(mapping, dict, f'{what}: не словарь')
+        missing = [d for d in self.DISTROS if d not in mapping]
+        self.assertFalse(missing, f'{what}: нет map по дистрибутивам, отсутствуют {missing}')
+
+    def test_subtrees_present_with_distro_maps(self):
+        data = load_yaml(os.path.join(REPO_ROOT, self.EXPECTED_FILE))
+        self.assertIsInstance(data, dict, f'{self.EXPECTED_FILE}: не dict')
+        tree = data.get('dist_difference')
+        self.assertIsInstance(tree, dict,
+                              f'{self.EXPECTED_FILE}: нет top-level ключа dist_difference')
+
+        nginx = tree.get('nginx')
+        self.assertIsInstance(nginx, dict, 'dist_difference.nginx: не словарь')
+        self.assert_distro_map(nginx.get('user'), 'dist_difference.nginx.user')
+
+        ne = tree.get('node_exporter')
+        self.assertIsInstance(ne, dict, 'dist_difference.node_exporter: не словарь')
+        self.assert_distro_map(ne.get('user'), 'dist_difference.node_exporter.user')
+        self.assert_distro_map(ne.get('binary_path'),
+                               'dist_difference.node_exporter.binary_path')
 
 
 if __name__ == '__main__':

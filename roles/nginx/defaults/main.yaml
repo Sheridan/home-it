@@ -6,13 +6,6 @@
   nginx:
     pid_file: /run/nginx/nginx.pid
 
-  dist_difference:
-    nginx:
-      user:
-        Ubuntu: www-data
-        Gentoo: nginx
-        Debian: www-data
-
   opencode_proxy:
     name: ai
     addr: "10.0.0.10"
