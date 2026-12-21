@@ -31,8 +31,6 @@
   # - { role: portage, tags: portage }
   # - { role: packages, tags: packages }
   - { role: nodered, tags: nodered }
-  - { role: zigbee2mqtt, tags: zigbee2mqtt }
-  - { role: yandex2mqtt, tags: yandex2mqtt }
   - { role: mosquitto, tags: mosquitto }
   - { role: homed, tags: homed }
   - { role: mqtt-exporter, tags: mqtt-exporter }

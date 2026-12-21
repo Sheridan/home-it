@@ -18,5 +18,21 @@ change'ами по записям реестра (по образцу `firewall-
 
 ## Записи
 
-(Секция пуста: известное устаревшее место `from_yaml` в роли firewall уже починено change'ом
+(Известное устаревшее место `from_yaml` в роли firewall уже починено change'ом
 `firewall-drop-from-yaml`.)
+
+1. **текст предупреждения:** `DEPRECATION WARNING: apt_key has been deprecated. Use deb822_repository instead. This feature will be removed from ansible-core version 2.25.`
+   **источник:** `roles/mosquitto/tasks/main.yaml:3:5` (задача «Добавляем ключ репозитория», play `pi-iot` в `deploy-iot.yaml`)
+   **дата обнаружения:** 2026-12-22 (прогон `ansible-playbook --syntax-check deploy-iot.yaml`)
+
+2. **текст предупреждения:** `DEPRECATION WARNING: apt_repository has been deprecated. Use deb822_repository instead. This feature will be removed from ansible-core version 2.25.`
+   **источник:** `roles/mosquitto/tasks/main.yaml:10:5` (задача «Добавляем репозиторий», play `pi-iot` в `deploy-iot.yaml`)
+   **дата обнаружения:** 2026-12-22 (прогон `ansible-playbook --syntax-check deploy-iot.yaml`)
+
+3. **текст предупреждения:** `DEPRECATION WARNING: apt_key has been deprecated. Use deb822_repository instead. This feature will be removed from ansible-core version 2.25.`
+   **источник:** `roles/homed/tasks/main.yaml:3:5` (задача «Добавляем ключ репозитория», play `pi-iot` в `deploy-iot.yaml`)
+   **дата обнаружения:** 2026-12-22 (прогон `ansible-playbook --syntax-check deploy-iot.yaml`)
+
+4. **текст предупреждения:** `DEPRECATION WARNING: apt_repository has been deprecated. Use deb822_repository instead. This feature will be removed from ansible-core version 2.25.`
+   **источник:** `roles/homed/tasks/main.yaml:10:5` (задача «Добавляем репозиторий», play `pi-iot` в `deploy-iot.yaml`)
+   **дата обнаружения:** 2026-12-22 (прогон `ansible-playbook --syntax-check deploy-iot.yaml`)
