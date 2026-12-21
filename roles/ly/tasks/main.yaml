@@ -8,12 +8,12 @@
       dest: /etc/ly/config.ini
       mode: 0644
 
-  - name: Включаем автологин-менеджер ly@{{ merged_vars.ly.tty }}
+  - name: Включаем автологин-менеджер ly@{{ ly.tty }}
     systemd:
-      name: "ly@{{ merged_vars.ly.tty }}"
+      name: "ly@{{ ly.tty }}"
       enabled: true
 
   - name: Отключаем getty на TTY ly
     systemd:
-      name: "getty@{{ merged_vars.ly.tty }}"
+      name: "getty@{{ ly.tty }}"
       enabled: false

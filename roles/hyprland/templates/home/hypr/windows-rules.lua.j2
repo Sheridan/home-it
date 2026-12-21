@@ -22,6 +22,6 @@ hl.window_rule({ match = {class = ".*(steam_app|minecraft|factorio).*" }, immedi
 {% set term_ws = hyprland.terminal_autostart.workspace %}
 {% set term_mname = hyprland.workspaces | dict2items
      | selectattr('value', 'contains', term_ws) | map(attribute='key') | first %}
-{% set term_monitor = merged_vars.wayland.monitors[term_mname].output %}
+{% set term_monitor = wayland.monitors[term_mname].output %}
 hl.workspace_rule({ workspace = "{{ term_ws }}", monitor = "{{ term_monitor }}" })
 hl.window_rule({ match = { class = "^autostart$" }, workspace = "{{ term_ws }}" })

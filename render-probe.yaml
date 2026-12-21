@@ -69,6 +69,13 @@
       dest: "/tmp/opencode/render-{{ probe_prefix }}-spc-xrandrapply.sh"
       mode: 0644
     delegate_to: localhost
+  # --- контекст ly на spc (задача 4.1: расплющивание + снос префикса) ---
+  - name: Рендер ly config.ini.j2 (spc)
+    template:
+      src: roles/ly/templates/etc/ly/config.ini.j2
+      dest: "/tmp/opencode/render-{{ probe_prefix }}-spc-ly-config.ini"
+      mode: 0644
+    delegate_to: localhost
   # --- контекст hyprland на spc (задачи 3.4/4.2: hyprland.lua, monitors.lua) ---
   # Путь к теме задан явно: файл темы не мигрирует между фазами, а merged_vars-путь
   # в include_vars на play-уровне не рендерится (сырое значение плагина).

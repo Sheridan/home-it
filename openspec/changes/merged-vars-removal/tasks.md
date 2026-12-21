@@ -103,30 +103,30 @@
 
 ## 4. Фаза (c): расплющивание (P3) + снос portage (D6)
 
-- [ ] 4.1 `ly`: `host_vars/spc/ly.yaml` → полное дерево (defaults роли + box_title).
+- [x] 4.1 `ly`: `host_vars/spc/ly.yaml` → полное дерево (defaults роли + box_title).
   Verify: дамп-diff spc: `ly` native == before-дерево; `--check --limit spc --tags ly`.
-- [ ] 4.2 `wayland`: `host_vars/spc/wayland.yaml` → полное дерево (defaults + monitors +
+- [x] 4.2 `wayland`: `host_vars/spc/wayland.yaml` → полное дерево (defaults + monitors +
   wallpapers_dir + portal); cross-role чтение `wayland.monitors` ролью hyprland
   (monitors.lua) нативно работает с host_vars. Verify: дамп-diff spc; рендер-проба
   `monitors.lua` = before.
-- [ ] 4.3 `pipewire`: `host_vars/spc/pipewire.yaml` → полное дерево (defaults dgx/
+- [x] 4.3 `pipewire`: `host_vars/spc/pipewire.yaml` → полное дерево (defaults dgx/
   required_* + default_nodes/disabled_devices/priority_devices). Verify: дамп-diff spc;
   рендер-пробы `99-xonar-dgx.conf`, `10-default-nodes.lua` = before.
-- [ ] 4.4 `grub2`: полные деревья в host_vars ai/eee-linux/gate/spc/wpc (defaults +
+- [x] 4.4 `grub2`: полные деревья в host_vars ai/eee-linux/gate/spc/wpc (defaults +
   хостовые оверрайды). Verify: дамп-diff 5 хостов: `grub2` native == before;
   рендер-проба `grub.j2` на gate = before.
-- [ ] 4.5 `node_exporter`: полные деревья в host_vars ai/eee-linux/gate/pi-camera-3dp/
+- [x] 4.5 `node_exporter`: полные деревья в host_vars ai/eee-linux/gate/pi-camera-3dp/
   spc/wpc; `textfile-script-runner.j2.sh` читает `node_exporter.textfile_dir` нативно.
   Verify: дамп-diff 6 хостов; рендер-проба скрипта = before.
-- [ ] 4.6 `hardware`: полные деревья в host_vars ×6 (sdr/eee-linux получают `storage`
+- [x] 4.6 `hardware`: полные деревья в host_vars ×6 (sdr/eee-linux получают `storage`
   из defaults роли smartctl_exporter — native-замещение не должно потерять фолбэк);
   в роли video — `hardware.video | default([])` в when-условиях.
   Verify: дамп-diff 6 хостов; `grep -n "hardware.video" roles/video/tasks/main.yaml`
   содержит default-фильтр; `--check` роли video на хосте без hardware не падает.
-- [ ] 4.7 `journald`: аудит объявлений (role defaults; вложенное `journald:` в
+- [x] 4.7 `journald`: аудит объявлений (role defaults; вложенное `journald:` в
   `group_vars/all/all.yaml` — не относится к консёрну, не трогать), снятие префикса у потребителя.
   Verify: grep `merged_vars.journald` пуст; дамп-diff gate.
-- [ ] 4.8 Снос portage (D6): удалить из роли portage tasks «флаги cpu», prepare_portage
+- [x] 4.8 Снос portage (D6): удалить из роли portage tasks «флаги cpu», prepare_portage
   (файл), make.conf template, package.license copy, include make_ansible_repository
   (файл) + templates repos.conf/repo_name; удалить `install_ebuild.yaml` и include'ы в
   mikrotik_exporter/smartctl_exporter/nftables_exporter; сохранить check_packages +
@@ -138,12 +138,12 @@
   задачи check_packages и НЕ содержит template-задач; `--syntax-check` всех deploy-
   плейбуков; дамп-diff: `portage` в before-дереве не имеет нативных потребителей
   (рендер удалён — значение никуда не мигрирует).
-- [ ] 4.9 Тест структурных инвариантов (часть 2): flattened-деревья хостов
+- [x] 4.9 Тест структурных инвариантов (часть 2): flattened-деревья хостов
   (ly/wayland/pipewire/grub2/node_exporter/hardware) являются СЛОВАРЯМИ и содержат
   ключи, необходимые потребителям (per-concern: required_binaries/required_paths для
   self-check-ролей; textfile_dir; storage для hardware). Verify:
   `python3 -m unittest tests.test_vars_layout -v` зелёный.
-- [ ] 4.10 Gate фазы (c): дамп-diff всех хостов, unittest, коммит фазы.
+- [x] 4.10 Gate фазы (c): дамп-diff всех хостов, unittest, коммит фазы.
 
 ## 5. Фаза (d): firewall (D3) + observer (D4)
 

@@ -1,20 +1,4 @@
 ---
-  - name: Устанавливаем необходимые ебилды
-    include_role:
-      name: portage
-      tasks_from: install_ebuild
-    vars:
-      ebuild:
-        name: smartctl_exporter
-        category: app-metrics
-        version: "9999"
-        url: "https://raw.githubusercontent.com/Sheridan/smartctl_exporter/master/gentoo/app-metrics/smartctl_exporter/smartctl_exporter-9999.ebuild"
-        files:
-        - url: "https://raw.githubusercontent.com/Sheridan/smartctl_exporter/master/gentoo/app-metrics/smartctl_exporter/files/smartctl_exporter.yaml"
-          name: smartctl_exporter.yaml
-    tags:
-    - packages
-
   # packages_to_check разрешается через set_fact в контексте ЭТОЙ роли:
   # vars на include_role вычисляются лениво в контексте portage-роли (see D4).
   - name: Готовим манифест пакетов к проверке

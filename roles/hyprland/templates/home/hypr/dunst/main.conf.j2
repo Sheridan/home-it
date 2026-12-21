@@ -1,5 +1,5 @@
 {# выход по имени: порядок вывода мониторов не влияет на расположение оповещений #}
-{% set mout = merged_vars.wayland.monitors[hyprland.dunst.monitor].output %}
+{% set mout = wayland.monitors[hyprland.dunst.monitor].output %}
 [global]
   monitor = {{ mout }}
   force_xinerama = false

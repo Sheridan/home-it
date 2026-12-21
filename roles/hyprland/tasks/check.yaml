@@ -25,10 +25,10 @@
   - name: "Проверяем ключ монитора dunst [{{ ansible_role_name }}]"
     ansible.builtin.assert:
       that:
-      - hyprland.dunst.monitor in merged_vars.wayland.monitors
+      - hyprland.dunst.monitor in wayland.monitors
       fail_msg: >-
         {{ ansible_role_name }}.dunst.monitor = '{{ hyprland.dunst.monitor }}' —
-        неизвестный ключ wayland.monitors (есть: {{ merged_vars.wayland.monitors.keys() | join(', ') }})
+        неизвестный ключ wayland.monitors (есть: {{ wayland.monitors.keys() | join(', ') }})
       quiet: true
     when: hyprland.get('dunst', {}).get('monitor') is not none
 

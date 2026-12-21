@@ -2,22 +2,22 @@
 # none   -> Nothing (default)
 # doom   -> PSX DOOM fire
 # matrix -> CMatrix
-animation = {{ merged_vars.ly.config.animation }}
+animation = {{ ly.config.animation }}
 
 # Format string for clock in top right corner (see strftime specification). Example: %c
-clock = {{ merged_vars.ly.config.clock }}
+clock = {{ ly.config.clock }}
 
 # Enable/disable big clock
-bigclock = {{ merged_vars.ly.config.bigclock | lower }}
+bigclock = {{ ly.config.bigclock | lower }}
 
 # The character used to mask the password
-asterisk = {{ merged_vars.ly.config.asterisk }}
+asterisk = {{ ly.config.asterisk }}
 
 # Erase password input on failure
-clear_password = {{ merged_vars.ly.config.clear_password | lower }}
+clear_password = {{ ly.config.clear_password | lower }}
 
 # Enable vi keybindings
-vi_mode = {{ merged_vars.ly.config.vi_mode | lower }}
+vi_mode = {{ ly.config.vi_mode | lower }}
 
 # The `fg` and `bg` color settings take a digit 0-8 corresponding to:
 #define TB_DEFAULT 0x00
@@ -39,33 +39,33 @@ vi_mode = {{ merged_vars.ly.config.vi_mode | lower }}
 # config) will be used by `ly` for `fg = 8`.
 
 # Background color id
-bg = {{ merged_vars.ly.config.bg }}
+bg = {{ ly.config.bg }}
 
 # Foreground color id
-fg = {{ merged_vars.ly.config.fg }}
+fg = {{ ly.config.fg }}
 
 # Border color
-border_fg = {{ merged_vars.ly.config.border_fg }}
+border_fg = {{ ly.config.border_fg }}
 
 # Title to show at the top of the main box
-box_title = {{ merged_vars.ly.box_title }}
+box_title = {{ ly.box_title }}
 
 # Initial text to show on the info line (Defaults to hostname)
-initial_info_text = {{ merged_vars.ly.config.initial_info_text }}
+initial_info_text = {{ ly.config.initial_info_text }}
 
 # Blank main box background
 # Setting to false will make it transparent
-blank_box = {{ merged_vars.ly.config.blank_box | lower }}
+blank_box = {{ ly.config.blank_box | lower }}
 
 # Remove main box borders
-hide_borders = {{ merged_vars.ly.config.hide_borders | lower }}
+hide_borders = {{ ly.config.hide_borders | lower }}
 
 # Main box margins
-margin_box_h = {{ merged_vars.ly.config.margin_box_h }}
-margin_box_v = {{ merged_vars.ly.config.margin_box_v }}
+margin_box_h = {{ ly.config.margin_box_h }}
+margin_box_v = {{ ly.config.margin_box_v }}
 
 # Input boxes length
-input_len = {{ merged_vars.ly.config.input_len }}
+input_len = {{ ly.config.input_len }}
 
 # Max input sizes
 max_desktop_len = 100
@@ -74,13 +74,13 @@ max_password_len = 255
 
 # Input box active by default on startup
 # Available inputs: session, login, password
-default_input = {{ merged_vars.ly.config.default_input }}
+default_input = {{ ly.config.default_input }}
 
 # Load the saved desktop and username
-load = {{ merged_vars.ly.config.load | lower }}
+load = {{ ly.config.load | lower }}
 
 # Save the current desktop and login as defaults
-save = {{ merged_vars.ly.config.save | lower }}
+save = {{ ly.config.save | lower }}
 
 # Deprecated - Will be removed in a future version
 # New save files are now loaded from the same directory as the config
@@ -89,29 +89,29 @@ save = {{ merged_vars.ly.config.save | lower }}
 # save_file = /etc/ly/save
 
 # Remove power management command hints
-hide_key_hints = {{ merged_vars.ly.config.hide_key_hints | lower }}
+hide_key_hints = {{ ly.config.hide_key_hints | lower }}
 
 # Specifies the key used for shutdown (F1-F12)
-shutdown_key = {{ merged_vars.ly.config.shutdown_key }}
+shutdown_key = {{ ly.config.shutdown_key }}
 
 # Specifies the key used for restart (F1-F12)
-restart_key = {{ merged_vars.ly.config.restart_key }}
+restart_key = {{ ly.config.restart_key }}
 
 # Specifies the key used for sleep (F1-F12)
-sleep_key = {{ merged_vars.ly.config.sleep_key }}
+sleep_key = {{ ly.config.sleep_key }}
 
 # Command executed when pressing shutdown_key
-shutdown_cmd = {{ merged_vars.ly.config.shutdown_cmd }}
+shutdown_cmd = {{ ly.config.shutdown_cmd }}
 
 # Command executed when pressing restart_key
-restart_cmd = {{ merged_vars.ly.config.restart_cmd }}
+restart_cmd = {{ ly.config.restart_cmd }}
 
 # Command executed when pressing sleep key (can be null)
-sleep_cmd = {{ merged_vars.ly.config.sleep_cmd if merged_vars.ly.config.sleep_cmd is not none else 'null' }}
+sleep_cmd = {{ ly.config.sleep_cmd if ly.config.sleep_cmd is not none else 'null' }}
 
 # Active language
 # Available languages are found in /etc/ly/lang/
-lang = {{ merged_vars.ly.config.lang }}
+lang = {{ ly.config.lang }}
 
 # TTY in use
 tty = 1
@@ -126,7 +126,7 @@ path = /sbin:/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
 min_refresh_delta = 5
 
 # Set numlock on/off at startup
-numlock = {{ merged_vars.ly.config.numlock | lower }}
+numlock = {{ ly.config.numlock | lower }}
 
 # Service name (set to ly to use the provided pam config file)
 service_name = ly

@@ -1,35 +1,10 @@
 ---
-  - name: Определяем флаги cpu
-    shell: "cpuid2cpuflags | sed -e 's/CPU_FLAGS_X86: //' -e 's#\\*[^ ]* *##g'"
-    register: cpu_flags_out
-    check_mode: no
-    changed_when: false
-
-  - name: Замоминаем флаги cpu
-    set_fact:
-      cpu_flags: "{{ cpu_flags_out.stdout }}"
-
-  - name: Подготавливаем portage
-    include_tasks: prepare_portage.yaml
-
-  - name: Генерируем make.conf
-    template:
-      src: templates/etc/portage/make.conf.j2
-      dest: /etc/portage/make.conf
-      owner: portage
-      group: root
-      mode: 0644
-
-  - name: Принимаем все лицензии
-    copy:
-      content: "*/* *\n"
-      dest: /etc/portage/package.license
-      owner: portage
-
-  - name: Устанавливаем свой репозиторий
-    include_role:
-      name: portage
-      tasks_from: make_ansible_repository
+  # Снос portage-рендера (merged-vars-removal, design D6; spec system/portage:
+  # portage-конфиг ведёт MCP (mcp-gentoo), repo = манифест, Ansible = read-only
+  # проверка): убраны рендер make.conf/repos.conf/package.license, prepare_portage
+  # (каталоги portage-дерева и package.*), «флаги cpu» (cpuid2cpuflags питал только
+  # make.conf) и установка overlay-пакетов из ebuild-исходников роли — она переходит
+  # в зону MCP/bootstrap.
 
   # Self-check: внутри роли portage прямой vars на include корректен —
   # `packages` здесь разрешилось бы в defaults этой же роли (see check_packages.yaml).

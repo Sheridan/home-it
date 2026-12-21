@@ -4,7 +4,7 @@
       monitor_layout: >-
         {{ monitor_layout | combine({item.key: {
              'x': _x | int, 'y': _y | int, 'w': _lw | int, 'h': _lh | int}}) }}
-    loop: "{{ merged_vars.wayland.monitors | dict2items }}"
+    loop: "{{ wayland.monitors | dict2items }}"
     loop_control:
       loop_var: item
     vars:

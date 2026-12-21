@@ -1,5 +1,5 @@
 default_nodes = {
-{% for media_class, name in merged_vars.pipewire.default_nodes.items() %}
+{% for media_class, name in pipewire.default_nodes.items() %}
   ["{{ media_class }}"] = "{{ name }}",
 {% endfor %}
 }

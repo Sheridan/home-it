@@ -1,7 +1,7 @@
-{% for name, m in merged_vars.wayland.monitors.items() %}
+{% for name, m in wayland.monitors.items() %}
 monitor_{{ name }} = "{{ m.output }}"
 {% endfor %}
-{% for name, m in merged_vars.wayland.monitors.items() %}
+{% for name, m in wayland.monitors.items() %}
 {% set l = monitor_layout[name] %}
 
 -- {{ m.desc }}

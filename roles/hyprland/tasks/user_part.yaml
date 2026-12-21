@@ -16,7 +16,7 @@
     - .config/hypr/jgmenu
     - .config/hypr/scripts
     - .config/hypr/lib
-    - "{{ merged_vars.wayland.wallpapers_dir }}"
+    - "{{ wayland.wallpapers_dir }}"
 
   - name: "Копируем статичное дерево ~/.config/hypr [{{ i_user.name }}]"
     copy:

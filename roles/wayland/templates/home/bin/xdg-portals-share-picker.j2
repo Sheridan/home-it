@@ -23,7 +23,7 @@ import sys
 
 SHARE_PICKER = "/usr/bin/hyprland-share-picker"
 MODE_FILE = os.path.expanduser("~/.config/hypr/share-picker-mode")
-DEFAULT_OUTPUT = "{{ merged_vars.wayland.portal.screencast.default_output }}"
+DEFAULT_OUTPUT = "{{ wayland.portal.screencast.default_output }}"
 
 
 def fail(reason):

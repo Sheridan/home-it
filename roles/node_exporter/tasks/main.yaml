@@ -22,7 +22,7 @@
       enabled_collectors: "--collector.{{ prepared_enabled_collectors | sort | unique | join(' --collector.')}}"
       disabled_collectors: "--no-collector.{{ node_exporter_all_collectors|difference(prepared_enabled_collectors) | sort | unique | join(' --no-collector.') }}"
     vars:
-      prepared_enabled_collectors: "{{ merged_vars.node_exporter.collectors.enabled | sort | unique }}"
+      prepared_enabled_collectors: "{{ node_exporter.collectors.enabled | sort | unique }}"
 
   - name: Install node_exporter service
     import_role:
@@ -38,13 +38,13 @@
           {{ dist_difference.node_exporter.binary_path[ansible_distribution] }}
           {{ enabled_collectors }}
           {{ disabled_collectors }}
-          --web.listen-address=[::]:{{ merged_vars.node_exporter.listen.port }}
+          --web.listen-address=[::]:{{ node_exporter.listen.port }}
           --collector.diskstats.ignored-devices='(ram|loop|fd)\d+'
           --collector.filesystem.ignored-mount-points='/(sys|proc|dev|run)($|/)'
           --collector.systemd.enable-start-time-metrics
           --collector.systemd.enable-restarts-metrics
           --collector.systemd.enable-task-metrics
-          --collector.textfile.directory='{{ merged_vars.node_exporter.textfile_dir }}/'
+          --collector.textfile.directory='{{ node_exporter.textfile_dir }}/'
         after:
         - network-online.target
         wanted_by:
@@ -63,5 +63,5 @@
       target:
         name: "{{ inventory_hostname }}_node_exporter"
         addr: "{{ '[::1]' if inventory_hostname == 'gate' else inventory_hostname }}"
-        port: "{{ merged_vars.node_exporter.listen.port }}"
+        port: "{{ node_exporter.listen.port }}"
         job: node_exporter

@@ -32,7 +32,7 @@
     "persistent-workspaces":
     {
 {% for name, ids in hyprland.workspaces.items() %}
-      "{{ merged_vars.wayland.monitors[name].output }}": [{{ ids | join(', ') }}]{{ ',' if not loop.last }}
+      "{{ wayland.monitors[name].output }}": [{{ ids | join(', ') }}]{{ ',' if not loop.last }}
 {% endfor %}
     }
   }

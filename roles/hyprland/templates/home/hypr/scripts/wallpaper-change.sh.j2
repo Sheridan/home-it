@@ -4,7 +4,7 @@
 # wallpaper/listactive — preload/unload из старого текстового IPC удалены
 # (новый wallpaper грузит путь сам, памятью рулит демон)
 
-wallpaper_storage="$HOME/{{ merged_vars.wayland.wallpapers_dir }}/"
+wallpaper_storage="$HOME/{{ wayland.wallpapers_dir }}/"
 
 function change_wallpaper()
 {

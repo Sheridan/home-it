@@ -1,20 +1,4 @@
 ---
-  - name: Устанавливаем необходимые ебилды
-    include_role:
-      name: portage
-      tasks_from: install_ebuild
-    vars:
-      ebuild:
-        name: nftables_exporter
-        category: app-metrics
-        version: "9999"
-        url: "https://raw.githubusercontent.com/Sheridan/nftables_exporter/master/gentoo/app-metrics/nftables_exporter/nftables_exporter-9999.ebuild"
-        files:
-        - url: "https://raw.githubusercontent.com/Sheridan/nftables_exporter/master/gentoo/app-metrics/nftables_exporter/files/nftables_exporter.yaml"
-          name: nftables_exporter.yaml
-    tags:
-    - packages
-
   # packages_to_check разрешается через set_fact в контексте ЭТОЙ роли:
   # vars на include_role вычисляются лениво в контексте portage-роли (see D4).
   - name: Готовим манифест пакетов к проверке

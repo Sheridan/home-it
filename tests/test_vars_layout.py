@@ -12,6 +12,13 @@ r"""
   (windows_oem — полное дерево P3, windows_users); обёртка `windows` больше нигде не
   существует (роль defaults / group_vars / host_vars).
 
+Часть 2 (задача 4.9, фаза (c)):
+- расплющенные host-деревья (P3, design D7): ly/wayland/pipewire/grub2/
+  node_exporter/hardware — словари, содержащие все top-level ключи defaults
+  роли-владельца (hardware — fallback-дефолты smartctl_exporter) и ключи,
+  необходимые потребителям (required_binaries/required_paths, textfile_dir,
+  storage).
+
 Vault-файлы ($ANSIBLE_VAULT) и не-YAML пропускаются.
 
 Запуск:
@@ -134,6 +141,79 @@ class TestPromotedTrees(unittest.TestCase):
             self.assertNotIn(concern, data,
                              f'{role}/defaults/main.yaml: дерево {concern} не повышено '
                              f'(осталось в defaults)')
+
+
+class TestFlattenedHostTrees(unittest.TestCase):
+    """P3 (D7): расплющенные host-деревья — полные effective-структуры.
+
+    Для каждого консёрна фазы (c) (ly/wayland/pipewire/grub2/node_exporter/
+    hardware): если у хоста есть host-объявление консёрна, оно ЯВЛЯЕТСЯ СЛОВАРЁМ
+    и содержит все top-level ключи эталонных defaults (роль-владелец; для
+    hardware — fallback-дефолты роли smartctl_exporter), плюс ключи, которые
+    читают потребители (self-check роли: required_binaries/required_paths;
+    node_exporter: textfile_dir; hardware: storage). Нативное замещение слоями
+    не должно терять ни одного ключа эталона.
+    """
+
+    # консёрн -> (роль-владелец defaults для сверки, обязательные ключи потребителям)
+    CONCERNS = {
+        'ly': ('ly', ('required_binaries', 'required_paths')),
+        'wayland': ('wayland', ('required_paths',)),
+        'pipewire': ('pipewire', ('required_binaries', 'required_paths')),
+        'grub2': ('grub2', ()),
+        'node_exporter': ('node_exporter', ('textfile_dir',)),
+        'hardware': ('smartctl_exporter', ('storage',)),
+    }
+
+    def reference_tree(self, role):
+        p = os.path.join(REPO_ROOT, 'roles', role, 'defaults', 'main.yaml')
+        data = load_yaml(p)
+        self.assertIsInstance(data, dict, f'{role}/defaults: не dict')
+        return data
+
+    def host_concern_files(self, concern):
+        """Файлы host_vars (файл консёрна или main.yaml и т.п.), где объявлен ключ."""
+        found = {}
+        host_dir = os.path.join(REPO_ROOT, 'host_vars')
+        for entry in sorted(os.listdir(host_dir)):
+            p = os.path.join(host_dir, entry)
+            if os.path.isdir(p):
+                candidates = [os.path.join(p, f'{concern}.yaml')]
+                candidates += [os.path.join(p, f) for f in sorted(os.listdir(p))
+                               if f.endswith(VAR_FILE_EXT)]
+            elif entry.endswith(VAR_FILE_EXT):
+                candidates = [p]
+            else:
+                continue
+            for cand in candidates:
+                if not os.path.isfile(cand):
+                    continue
+                data = load_yaml(cand)
+                if isinstance(data, dict) and concern in data:
+                    found.setdefault(entry, cand)
+        return found
+
+    def test_flattened_trees_are_dicts_with_required_keys(self):
+        for concern, (role, required_keys) in self.CONCERNS.items():
+            defaults = self.reference_tree(role)
+            ref = defaults.get(concern)
+            if not isinstance(ref, dict):
+                continue  # у роли-владельца нет дерева консёрна — сверять не с чем
+            ref_keys = set(ref)
+            hosts = self.host_concern_files(concern)
+            self.assertTrue(hosts, f'{concern}: ни один host_vars не объявлен?!')
+            for host, path in hosts.items():
+                data = load_yaml(path)
+                tree = data[concern]
+                self.assertIsInstance(tree, dict,
+                                      f'{host}/{os.path.basename(path)}: {concern} не словарь')
+                missing = ref_keys - set(tree)
+                self.assertFalse(missing,
+                                 f'{host}: расплющенное {concern} потеряло ключи defaults {role}: '
+                                 f'{sorted(missing)}')
+                for key in required_keys:
+                    self.assertIn(key, tree,
+                                  f'{host}: в {concern} нет ключа {key} (нужен потребителям)')
 
 
 class TestWindowsSplit(unittest.TestCase):

@@ -1,3 +1,41 @@
 ---
+  # Полное дерево (merged-vars-removal, D7/P3): generic-значения из
+  # roles/ly/defaults/main.yaml + effective-оверрайд spc (box_title).
+  # Нативное замещение слоями — правки generic-значений для этого хоста делать здесь же.
   ly:
+    required_binaries:
+    - ly
+    required_paths:
+    - /usr/lib/systemd/system/ly@.service
+    # фактический TTY systemd-юнита ly@<tty> (в config.ini параметр tty в systemd-режиме не используется)
+    tty: tty11
+    config:
+      animation: matrix
+      clock: "%H:%M"
+      bigclock: true
+      asterisk: "~"
+      clear_password: true
+      vi_mode: false
+      bg: 0
+      fg: 3
+      border_fg: 3
+      initial_info_text: Welcome
+      blank_box: true
+      hide_borders: false
+      margin_box_h: 2
+      margin_box_v: 1
+      input_len: 34
+      default_input: password
+      load: true
+      save: true
+      hide_key_hints: true
+      shutdown_key: F1
+      restart_key: F2
+      sleep_key: F3
+      shutdown_cmd: /sbin/shutdown -a now
+      restart_cmd: /sbin/shutdown -r now
+      sleep_cmd: null
+      lang: ru
+      numlock: true
+    # Оверрайд spc (заголовок окна config.ini)
     box_title: spc.sheridan-home.ru

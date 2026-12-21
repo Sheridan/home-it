@@ -1,8 +1,21 @@
 ---
+  # Полное дерево (merged-vars-removal, D7/P3): generic-значения из
+  # roles/grub2/defaults/main.yaml + host-оверрайд gate.
   grub2:
+    distributor: "Sheridan Gentoo"
+    menu:
+      timeout: 4
+      default: 0
     boot:
       device: "LABEL=root"
       fs: "btrfs"
     video:
+      uefi: no
       vga: '0x037e'
-      
+      resolution: 'auto'
+      colorbits: 'auto'
+      mtrr: '2'
+    theme: '/boot/grub/themes/starfield/theme.txt'
+    sound: '60 800 1'
+    kernel:
+      options: []

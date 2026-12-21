@@ -8,7 +8,7 @@ terminal = "{{ hyprland.terminal }}"
 font = "{{ desktop_theme.fonts.ui }}"
 
 -- Мониторы (объявлены глобально, чтобы workspaces.lua мог их использовать)
-{% for name, m in merged_vars.wayland.monitors.items() %}
+{% for name, m in wayland.monitors.items() %}
 monitor_{{ name }} = "{{ m.output }}"
 {% endfor %}
 

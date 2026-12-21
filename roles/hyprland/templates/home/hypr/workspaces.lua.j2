@@ -2,7 +2,7 @@
 {% for mname, ids in hyprland.workspaces.items() %}
 
 -- ==========================================
--- Монитор {{ mname }} ({{ merged_vars.wayland.monitors[mname].output }})
+-- Монитор {{ mname }} ({{ wayland.monitors[mname].output }})
 -- ==========================================
 {% for ws in ids %}
 hl.workspace_rule({ workspace = "{{ ws }}", monitor = monitor_{{ mname }}, default = true, persistent = true })

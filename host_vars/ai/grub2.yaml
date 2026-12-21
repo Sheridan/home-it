@@ -1,14 +1,23 @@
 ---
+  # Полное дерево (merged-vars-removal, D7/P3): generic-значения из
+  # roles/grub2/defaults/main.yaml + host-оверрайд ai.
   grub2:
-    video:
-      vga: '0x31a'
-      resolution: '1280x1024'
-      colorbits: '16'
-      uefi: yes
-    kernel:
-      options:
-      - 'mitigations=off'
+    distributor: "Sheridan Gentoo"
+    menu:
+      timeout: 4
+      default: 0
     boot:
       #device: "/dev/sda1"
       device: "LABEL=efi-boot"
       fs: "btrfs"
+    video:
+      uefi: yes
+      vga: '0x31a'
+      resolution: '1280x1024'
+      colorbits: '16'
+      mtrr: '2'
+    theme: '/boot/grub/themes/starfield/theme.txt'
+    sound: '60 800 1'
+    kernel:
+      options:
+      - 'mitigations=off'

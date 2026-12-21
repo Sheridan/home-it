@@ -1,17 +1,4 @@
 ---
-  - name: Устанавливаем необходимые ебилды
-    include_role:
-      name: portage
-      tasks_from: install_ebuild
-    vars:
-      ebuild:
-        name: mikrotik_exporter
-        category: app-metrics
-        version: "9999"
-        src: "roles/mikrotik_exporter/files/app-metrics/mikrotik_exporter.ebuild"
-    tags:
-    - packages
-
   # packages_to_check разрешается через set_fact в контексте ЭТОЙ роли:
   # vars на include_role вычисляются лениво в контексте portage-роли (see D4).
   - name: Готовим манифест пакетов к проверке

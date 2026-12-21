@@ -6,6 +6,37 @@
     - ssh-agent
 
   node_exporter:
+    textfile_dir: /var/lib/node_exporter/textfile_collector
+    listen:
+      port: 9100
     collectors:
       enabled:
       - wifi
+      - arp
+      - buddyinfo
+      - conntrack
+      - cpu
+      - cpufreq
+      - diskstats
+      - entropy
+      - filefd
+      - filesystem
+      - hwmon
+      - loadavg
+      - logind
+      - meminfo
+      - meminfo_numa
+      - mountstats
+      - netclass
+      - netdev
+      - netstat
+      - powersupplyclass
+      - sockstat
+      - stat
+      - systemd
+      - tcpstat
+      - textfile
+      - thermal_zone
+      - time
+      - uname
+      - vmstat
