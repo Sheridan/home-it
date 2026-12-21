@@ -106,3 +106,9 @@
         - 5201
         interfaces:
         - "internal"
+      mcp_gentoo:
+        name: "MCP gentoo"
+        ports:
+        - 1337
+        interfaces:
+        - "internal"
