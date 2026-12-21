@@ -9,10 +9,12 @@
 #   ansible-playbook play.yaml --check --limit gate --tags packages
 #
 # ВНИМАНИЕ: hosts: all — без --limit прогон сходит фактами на все хосты inventory.
-# Жёсткое правило периода переделки (AGENTS.md): любые прогоны на хосты только
-# --check/--check --diff; мутации состояния хостов запрещены.
+# Workflow (AGENTS.md, правила 2–3): check-first (--check --diff), apply — только
+# с явного разрешения оператора; точечный прогон: --limit + --tags.
 #
 # vault-переменные не требуются: vars_files отсутствует намеренно (D6).
+# Vault для роли mcp-gentoo загружается ВНУТРИ роли (include_vars) —
+# плейбук-уровень от vault не зависит.
 - hosts: all
   tasks:
   - name: "Проверка пакетов хоста и группы"
@@ -24,3 +26,13 @@
     when: ansible_os_family == 'Gentoo'
     tags:
     - packages
+
+  # mcp-gentoo: деплой конфига и сервиса MCP-сервера (spec system/mcp-gentoo).
+  # Guard — inventory-группа mcp_gentoo (spc, ai); хосты вне группы задачи
+  # роли пропускают. Vault загружается внутри роли (D3) — play.yaml без vault.
+  - name: "Деплой mcp-gentoo: конфиг и сервис"
+    include_role:
+      name: mcp-gentoo
+    when: "inventory_hostname in groups['mcp_gentoo']"
+    tags:
+    - mcp_gentoo

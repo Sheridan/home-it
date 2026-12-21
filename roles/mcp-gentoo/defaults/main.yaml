@@ -1,0 +1,32 @@
+---
+  # Адрес бинда сервера mcp-gentoo ([server].host конфига): имя LAN-интерфейса —
+  # сервер биндится всем его bindable-адресам (link-local пропускаются).
+  # Interface/wildcard-бин работает БЕЗ Host/Origin-фильтра — bearer-токен
+  # единственные ворота (ADR 0037/0038). Для хостов без internal_0 переопределяется
+  # в host_vars.
+  mcp_gentoo_server_host: internal_0
+
+  # Атом пакета для имени задачи проверки (запись манифеста — с пином версии,
+  # see packages ниже).
+  mcp_gentoo_package: app-admin/mcp-gentoo
+
+  # Зависимость роли (конвенция трёхслойного манифеста, spec
+  # system/package-manifest): голый `packages` в defaults роли — проверяется
+  # внутри роли; стартовый шаг play.yaml проверяет union host_packages +
+  # group_packages и ролевые зависимости в него не входят.
+  #
+  # app-admin/mcp-gentoo — live-ebuild из оверлея babylon_5 (KEYWORDS="") —
+  # keyword-сверка отключена (check_keyword: false); версия запинена
+  # (=app-admin/mcp-gentoo-9999) — vartree.match принимает пин (проверено
+  # read-only на spc, задача 2.1 change'а).
+  # USE — требование оператора: usb+smartctl всем хостам, btrfs — где есть
+  # btrfs (root-fs обоих хостов — btrfs). Установка/пересборка — через MCP,
+  # не Ansible (spec: Ansible — детектор drift'а, не установщик).
+  packages:
+  - name: "=app-admin/mcp-gentoo-9999"
+    check_keyword: false
+    use:
+      enabled:
+      - usb
+      - smartctl
+      - btrfs

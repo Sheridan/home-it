@@ -1,0 +1,98 @@
+---
+  # Роль mcp-gentoo — деплой конфига и systemd-сервиса MCP-сервера
+  # gentoo-пакетных операций (spec system/mcp-gentoo, openspec change
+  # mcp-gentoo-role). Область прогона: play.yaml --limit spc,ai --tags
+  # mcp_gentoo (guard — inventory-группа mcp_gentoo в play.yaml).
+  #
+  # Пакет роль НЕ устанавливает (spec system/package-manifest): состояние
+  # пакета проверяется portage_state по записи `packages` defaults этой роли;
+  # drift роняет прогон с отчётом — установка/пересборка через MCP с
+  # разрешения оператора (design D1).
+  #
+  # Vault загружается внутри роли (include_vars, первая задача) — play.yaml
+  # на уровне плейбука vault-переменных не требует (D3/D6).
+  #
+  # Все задачи с тегом mcp_gentoo — самостоятельность прогона под этим тегом
+  # (D5); handler restart также под тегом (handler'ы фильтруются тегами).
+
+  # (a) vault + assert токена. Defense in depth (D3): хост в группе, но без
+  # токена в vault — внятное падение, а не рендер конфига с пустым токеном.
+  - name: "Загружаем vault (токены mcp_gentoo)"
+    include_vars:
+      file: "{{ playbook_dir }}/vars/vault.yaml"
+    tags:
+    - mcp_gentoo
+
+  - name: "Проверяем наличие токена mcp_gentoo хоста {{ inventory_hostname }} в vault"
+    assert:
+      that:
+      - (mcp_gentoo | default({})).get(inventory_hostname, '') | length > 0
+      fail_msg: >-
+        Нет токена хоста {{ inventory_hostname }} в vars/vault.yaml (ключ
+        mcp_gentoo). Хост в группе mcp_gentoo — добавьте токен в vault:
+        ansible-vault edit vars/vault.yaml (запись mcp_gentoo.{{ inventory_hostname }}).
+      quiet: true
+    tags:
+    - mcp_gentoo
+
+  # (b) Проверка пакета — зависимость роли из собственного `packages` defaults
+  # (конвенция трёхслойного манифеста, spec system/package-manifest: зависимость
+  # роли — голый packages в defaults, проверяется внутри роли; стартовый шаг
+  # play.yaml проверяет union host_packages + group_packages, ролевые
+  # зависимости в него не входят).
+  #
+  # Паттерн D4 (package-manifest): сначала set_fact — `packages` разрешается
+  # ЗДЕСЬ, в контексте ЭТОЙ роли (defaults portage-роли его не затеняют;
+  # vars: на include вычислялись бы лениво в контексте включённых задач),
+  # затем include БЕЗ vars:.
+  #
+  # МЕХАНИКА: include_tasks + apply вместо include_role (обнаружено при
+  # верификации 5.2, ansible-core 2.21): теги на задаче include_role НЕ
+  # наследуются включёнными задачами («not automatically inherited ...
+  # see apply»), и под `--tags mcp_gentoo` check-задачи молча
+  # отфильтровывались бы. apply: tags прокидывает mcp_gentoo во все задачи
+  # файла (сливается с их собственными — у check_packages.yaml теги
+  # [packages]). Drift → assert в check_packages роняет прогон с читаемым
+  # отчётом (msg модуля).
+  - name: "Готовим манифест пакетов к проверке"
+    set_fact:
+      packages_to_check: "{{ packages }}"
+    tags:
+    - mcp_gentoo
+
+  - name: "Проверяем состояние пакета {{ mcp_gentoo_package }}"
+    ansible.builtin.include_tasks:
+      file: "{{ role_path }}/../portage/tasks/check_packages.yaml"
+      apply:
+        tags:
+        - mcp_gentoo
+    tags:
+    - mcp_gentoo
+
+  # (c) Конфиг из repo-шаблона (единственный источник правды, spec):
+  # [server].host — переменная роли, [server].token — vault. Режим 0600
+  # (токен — секрет, как fperms ebuild'а). no_log: в diff/вывод модуля не
+  # попадает значение токена (прецедент: roles/nginx htpasswd). Изменение
+  # конфига нотифицирует handler restart.
+  - name: "Деплоим /etc/portage/mcp-gentoo.toml"
+    template:
+      src: etc/portage/mcp-gentoo.toml.j2
+      dest: /etc/portage/mcp-gentoo.toml
+      owner: root
+      group: root
+      mode: "0600"
+    notify: restart mcp-gentoo
+    become: yes
+    no_log: true
+    tags:
+    - mcp_gentoo
+
+  # (d) Сервис: enabled+started (D6; unit ставит пакет). Check-mode-safe.
+  - name: "Убеждаемся, что сервис mcp-gentoo включён и запущен"
+    systemd:
+      name: mcp-gentoo
+      enabled: yes
+      state: started
+    become: yes
+    tags:
+    - mcp_gentoo

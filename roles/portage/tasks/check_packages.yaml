@@ -24,6 +24,11 @@
   # Пустой список → 0 итераций → pass. Имена задач статичны: при include_role
   # tasks_from имена рендерятся на этапе include, до появления item
   # (детализация — в loop_control.label).
+  # Теги задач: [packages] — прогон под `--tags packages` (стартовый шаг
+  # play.yaml, include-задачи ролей деплоя). Теги на include-задаче НЕ
+  # наследуются включёнными задачами (ansible-core 2.21), поэтому тег
+  # живёт здесь; вызывающая сторона может добавить свой тег через
+  # include_tasks + apply (see roles/mcp-gentoo/tasks/main.yaml).
   - name: "Проверка состояния пакета по манифесту"
     portage_state:
       name: "{{ item.name }}"
@@ -32,10 +37,13 @@
       use_enabled: "{{ item.use.enabled | default([]) if item.use is defined and item.use.enabled is defined else [] }}"
       use_disabled: "{{ item.use.disabled | default([]) if item.use is defined and item.use.disabled is defined else [] }}"
       x86_as_amd64: "{{ item.x86_as_amd64 | default(False) }}"
+      check_keyword: "{{ item.check_keyword | default(True) }}"
     loop: "{{ packages_to_check }}"
     loop_control:
       label: "{{ item.name }}"
     register: packages_state
+    tags:
+    - packages
 
   - name: "Проверка манифеста пакетов : роняем прогон при drift"
     assert:
@@ -44,3 +52,5 @@
     loop: "{{ packages_state.results }}"
     loop_control:
       label: "{{ item.item.name }}"
+    tags:
+    - packages

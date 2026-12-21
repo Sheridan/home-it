@@ -328,6 +328,7 @@ def base_params(**overrides):
         'use_disabled': [],
         'unstable': False,
         'x86_as_amd64': False,
+        'check_keyword': True,
     }
     params.update(overrides)
     return params
@@ -468,6 +469,37 @@ class TestModuleFlow(unittest.TestCase):
         self.assertTrue(module.supports_check_mode)
         self.assertFalse(report_check['matches'])
         self.assertEqual(report_check, report_apply)
+
+    def test_check_keyword_false_skips_keyword_check(self):
+        # live-ebuild (KEYWORDS=""): check_keyword=False — сверка keyword
+        # не выполняется, keyword_expected=null, drift по keyword не формируется
+        vdb = FakeVardb(
+            {'=app-admin/mcp-gentoo-9999': 'app-admin/mcp-gentoo-9999'},
+            {'app-admin/mcp-gentoo-9999': ('usb smartctl btrfs', '')},
+        )
+        report, fail, _ = run_flow(
+            base_params(name='=app-admin/mcp-gentoo-9999',
+                        check_keyword=False,
+                        use_enabled=['usb', 'smartctl', 'btrfs']), vdb)
+        self.assertIsNone(fail)
+        self.assertTrue(report['matches'])
+        self.assertIsNone(report['keyword_expected'])
+        self.assertEqual(report['installed_keywords'], [])
+        self.assertEqual(report['drift'], [])
+
+    def test_check_keyword_default_checks_keyword(self):
+        # default (check_keyword=True): поведение как раньше — keyword
+        # сверяется; тот же live-ebuild с пустыми keywords даёт drift
+        vdb = FakeVardb(
+            {'=app-admin/mcp-gentoo-9999': 'app-admin/mcp-gentoo-9999'},
+            {'app-admin/mcp-gentoo-9999': ('usb smartctl btrfs', '')},
+        )
+        report, _, _ = run_flow(
+            base_params(name='=app-admin/mcp-gentoo-9999',
+                        use_enabled=['usb', 'smartctl', 'btrfs']), vdb)
+        self.assertFalse(report['matches'])
+        self.assertEqual(report['keyword_expected'], 'amd64')
+        self.assertTrue(any('keyword' in d for d in report['drift']))
 
     def test_invalid_name_fails(self):
         report, fail, _ = run_flow(base_params(name='aria2'), FakeVardb({}, {}))

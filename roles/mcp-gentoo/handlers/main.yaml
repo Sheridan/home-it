@@ -1,0 +1,11 @@
+---
+  # Перезапуск сервиса при изменении конфига (notify из template-задачи
+  # tasks/main.yaml). Тег mcp_gentoo — чтобы handler выполнялся под
+  # `--tags mcp_gentoo` (handler'ы фильтруются тегами как задачи).
+  - name: restart mcp-gentoo
+    systemd:
+      name: mcp-gentoo
+      state: restarted
+    become: yes
+    tags:
+    - mcp_gentoo

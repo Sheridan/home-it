@@ -18,6 +18,8 @@ description:
   определяется как drift.
 - Ожидаемый keyword вычисляется из C(unstable)/C(x86_as_amd64) и архитектуры
   хоста, затем сравнивается с C(KEYWORDS) установленного пакета.
+- Keyword-сверка отключается C(check_keyword=false) — для live-ebuild'ов с
+  C(KEYWORDS=""), у которых keyword-семантика неприменима.
 - Модуль read-only — ничего не устанавливает и не изменяет; объявляет
   C(supports_check_mode) и даёт одинаковый вердикт в C(--check) и в apply.
 - Возвращает структурированный drift-отчёт (C(matches), C(drift[]) и др.);
@@ -52,6 +54,14 @@ options:
     description: На x86-хосте ожидать keyword C(amd64) (или C(~amd64) вместе с C(unstable)).
     type: bool
     default: false
+  check_keyword:
+    description: Выполнять ли keyword-сверку (ожидаемый keyword из C(unstable)/
+      C(x86_as_amd64) и архитектуры хоста против C(KEYWORDS) установленного
+      пакета). Для live-ebuild'ов с C(KEYWORDS="") ставится C(false) —
+      keyword-семантика неприменима, сверка дала бы ложный drift. При C(false)
+      C(keyword_expected) остаётся C(null), drift по keyword не формируется.
+    type: bool
+    default: true
 author:
 - Sheridan (home-it)
 '''
@@ -77,6 +87,12 @@ EXAMPLES = r'''
   portage_state:
     name: app-portage/layman
     state: absent
+
+- name: Проверить live-ebuild без keyword-сверки (KEYWORDS="")
+  portage_state:
+    name: "=app-admin/mcp-gentoo-9999"
+    check_keyword: false
+    use_enabled: [usb, smartctl, btrfs]
 '''
 
 RETURN = r'''
@@ -112,7 +128,8 @@ use_drift:
       elements: str
 keyword_expected:
   description: Ожидаемый keyword (unstable/x86_as_amd64 + архитектура хоста);
-    null если проверка keyword не выполнялась (state=absent или пакет не установлен).
+    null если проверка keyword не выполнялась (state=absent, пакет не установлен
+    или check_keyword=false).
   type: str
   returned: success
 installed_keywords:
@@ -329,6 +346,7 @@ def run_module():
             use_disabled=dict(type='list', elements='str', default=[]),
             unstable=dict(type='bool', default=False),
             x86_as_amd64=dict(type='bool', default=False),
+            check_keyword=dict(type='bool', default=True),
         ),
         supports_check_mode=True,
     )
@@ -346,9 +364,10 @@ def run_module():
     if installed and state == 'present':
         use_drift_result = use_drift(built_use, module.params['use_enabled'],
                                      module.params['use_disabled'])
-        keyword_expected = expected_keyword(module.params['unstable'],
-                                            module.params['x86_as_amd64'],
-                                            host_arch())
+        if module.params['check_keyword']:
+            keyword_expected = expected_keyword(module.params['unstable'],
+                                                module.params['x86_as_amd64'],
+                                                host_arch())
 
     report = build_report(name, state, installed, version=version,
                           built_use=built_use, use_drift_result=use_drift_result,

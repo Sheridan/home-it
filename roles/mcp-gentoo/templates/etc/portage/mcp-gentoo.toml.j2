@@ -1,0 +1,341 @@
+# mcp-gentoo.toml — конфиг MCP-сервера gentoo-пакетных операций.
+#
+# РЕНДЕРИТСЯ ИЗ REPO (роль mcp-gentoo): источник правды конфигурации — этот
+# шаблон; на хосте файл вручную не править (следующий прогон роли нормализует).
+#
+# Источник тела: deployment/config.example.toml из пакета mcp-gentoo
+# (github.com/Sheridan/mcp-gentoo), commit 2116efe на момент создания шаблона;
+# набор ключей сверен с прод-конфигами spc/ai. Тело — посекционная копия
+# example: строгая валидация (ADR 0033) требует все 13 секций / 52 ключа —
+# отсутствующий или лишний ключ роняет старт сервиса.
+#
+# Шаблонизируются только два значения:
+#   [server].host  — переменная роли mcp_gentoo_server_host (default
+#                    internal_0 — имя LAN-интерфейса; для хостов без
+#                    internal_0 переопределяется в host_vars);
+#   [server].token — mcp_gentoo[inventory_hostname] из vars/vault.yaml
+#                    (bearer-секрет; файл рендерится под режимом 0600).
+#
+# СИНХРОНИЗАЦИЯ С ВЕРСИЕЙ ПАКЕТА: при обновлении mcp-gentoo, меняющем
+# требуемый набор ключей конфига, этот шаблон должен быть обновлён в той же
+# операции (пакет ставит LLM через MCP — одна операция, два места правки:
+# пакет + шаблон), до перезапуска сервиса; иначе строгая валидация не даст
+# сервису стартовать.
+#
+# CONFIG_PROTECT: файл пакетный (ставится ebuild'ом); Ansible-рендер =
+# «admin-modified» → при upgrade'ах emerge сохранит этот файл и может
+# создать .cfg-#### (шум терпим; следующий прогон роли нормализует).
+#
+# НАПОМИНАНИЕ: opencode.json на control-machine хранит те же bearer-токены —
+# при ротации токена в vault вручную синхронизировать подключения mcp-gentoo.
+# mcp-gentoo configuration — development example.
+#
+# Production reads /etc/portage/mcp-gentoo.toml, a file the administrator
+# creates outside the repository (the ebuild installs this file as it); the
+# service fails to start when it is absent. Development reads this file
+# as-is: the server binds to loopback on a developer machine, so the
+# placeholder credential below is deliberately not a secret. Replace it
+# before any deployment beyond loopback — the placeholder must never reach
+# production.
+#
+# The configuration file is the single source of the server's settings
+# (ADR 0033): every section and key is required — a missing or unsupported
+# section or key fails startup naming it, and no code default is ever
+# substituted for an absent setting. Every key the server understands
+# appears below, uncommented and valued, with a comment stating what it
+# controls, its unit, and its accepted range.
+#
+# Value notation:
+#
+# - Byte-count values accept a plain integer (bytes) or a string carrying
+#   the case-sensitive suffix k, M, G, or T — 1024-based, so "8M" is
+#   8388608 bytes.
+# - Time values accept a plain integer (seconds) or a string carrying the
+#   suffix s, m, h, d, w, or y (w = 7 days, y = 365 days).
+# - Counters accept plain integers only.
+# - A plain integer is always the key's canonical unit. A wrong-family,
+#   unknown, or wrongly-cased suffix fails startup naming the key.
+#
+# The MCP_GENTOO_* environment seams (the data-directory override, the
+# repository base, the two PID files, the Portage config root) keep their
+# code-side overrides and fallbacks — the documented exceptions (ADR 0033).
+
+[server]
+# Bind address. The service listens on what this value names; the default
+# and the shipped value are loopback. Accepted vocabulary: "localhost"; a
+# specific IP address (IPv4 or IPv6, loopback or a non-loopback interface
+# address); "all" (every address of the machine, IPv4 and IPv6);
+# "0.0.0.0" (every IPv4 address); "::" (every IPv6 address); or the name
+# of a network interface of this machine (all of its bindable addresses —
+# link-local ones are skipped). IPv6 scope ids, hostnames that name no
+# interface, and other values are refused. A non-loopback value exposes
+# the API to the network — the server carries no TLS, so protecting the
+# address:port combination (firewall, VPN, TLS proxy) is the
+# administrator's job. Wildcard and interface binds run WITHOUT the
+# Host/Origin filter — for them the bearer token is the only gate
+# (ADR 0037, ADR 0038, docs/access.md).
+host = "{{ mcp_gentoo_server_host }}"
+
+# Listen port. Unit: TCP port. Accepted range: 1-65535.
+port = 1337
+
+# Bearer credential. Obviously-non-secret development placeholder: not a real
+# token, safe to commit, and it protects nothing on loopback. Unit: none —
+# presented verbatim as the HTTP bearer token. Accepted: any non-empty string
+# without leading or trailing whitespace. Replace it (mcp-gentoo-keygen does)
+# before any deployment beyond loopback; it must never reach production.
+token = "{{ mcp_gentoo[inventory_hostname] }}"
+
+[repositories]
+# The base directory a newly added repository is placed under: a repository
+# added as "x" lands at <location>/x. Unit: an absolute path. Accepted: any
+# non-empty absolute path. The daemon bridges the value into the
+# MCP_GENTOO_REPOS_BASE environment variable at startup, so the repository
+# tools read it the way they read their other settings and child processes
+# inherit it.
+location = "/var/db/repos"
+
+[protected_paths]
+# Filesystem protection for the file tools: an array of anchored,
+# case-sensitive regular expressions. A pattern protects the paths it
+# fullmatches plus everything beneath them, and the mutation tools (create,
+# edit, delete, rename, copy destination, chown, chmod) refuse protected
+# paths with a `protected_path` status; reads, listing, and search stay open.
+# Entries are compiled at startup — an entry that cannot compile fails
+# startup naming the entry. Write patterns as TOML literal strings ('...') so
+# regex backslashes need no doubling; each entry is capped at 256 characters.
+#
+# The built-in minimum is always in effect and configuration cannot remove
+# it: /boot, /etc/passwd, /etc/shadow, /etc/group, /etc/gshadow. The
+# effective set is this minimum unioned with the entries below —
+# configuration adds protections, it never removes them.
+# Unit: none — a list of patterns. Accepted: an array of non-empty strings,
+# each within the 256-character cap and a valid regular expression.
+patterns = []
+
+# How many protected descendants a refusal names before the report truncates
+# (the scan stops at this many violations; the reason says more may exist).
+# Unit: count. Accepted range: 1 and up.
+descendant_report_limit = 20
+
+[read_limits]
+# The file tools' bounds. Byte counts accept the k/M/G/T suffix notation;
+# line counts are plain integers; a wrong type or an out-of-range value fails
+# startup naming the key.
+
+# The scan cap of `read_file`'s range mode: the forward scan that locates
+# `start_line` reads at most this many bytes, and a range start beyond it
+# refuses `file_too_large`. Unit: bytes (suffixes accepted). Accepted range:
+# 1 byte and up. Counting newlines is C-speed, so the shipped value is
+# generous and almost never worth changing.
+range_scan_max_bytes = "64M"
+
+# The size above which a full `read_file` refuses with `file_too_large` and
+# the file's size. Head, tail, and range modes stay available for larger
+# files — they read only what they return. Unit: bytes (suffixes accepted).
+# Accepted range: 1 byte and up.
+full_read_max_bytes = "8M"
+
+# The per-line cap: a returned line longer than this comes back truncated
+# with an explicit `line_truncated` flag. Unit: bytes (suffixes accepted).
+# Accepted range: 1 byte and up.
+line_max_bytes = 4096
+
+# The scan cap for the mount-table read behind `list_mounts`
+# (/proc/self/mountinfo). Unit: bytes (suffixes accepted). Accepted range:
+# 1 byte and up.
+mountinfo_max_bytes = "4M"
+
+# The line cap of the config-update diff. Unit: lines (plain integer).
+# Accepted range: 1 and up.
+diff_max_lines = 2000
+
+# The line count the head and tail read modes serve when the caller names
+# no `lines` — the server-configured default of the read-window tools
+# (`read_file`, `read_package_documentation`, `fetch_url`,
+# `get_session_comment`). Unit: lines (plain integer). Accepted range: 1
+# and up.
+head_tail_lines = 20
+
+# How long one wait for data may take before a read surfaces `read_timeout`
+# — a blocking pseudo-file such as /proc/kmsg never hangs the caller. Unit:
+# seconds (time suffixes accepted). Accepted range: 1 second and up.
+read_timeout_seconds = 5
+
+[query]
+# The default page size every paginating tool carries when the caller names
+# no `limit`: the response carries at most this many entries plus the total.
+# Unit: entries (plain integer). Accepted range: 1 and up; there is no hard
+# maximum — the response size stays the caller's choice. The shipped value
+# is a deliberate measured default (the archived tune-default-page-size
+# change lowered it from 512 on LLM-context measurements).
+default_limit = 64
+
+[search]
+# The background search caps (`search_files` / `search_status`). Byte-free
+# counters, all plain integers, all at least 1; a wrong type or an
+# out-of-range value fails startup naming the key.
+
+# The per-job match cap: a job that finds more stores this many and reports
+# truncation, not silence. Unit: matches (plain integer).
+max_stored_matches = 10000
+
+# The per-job error-record cap; the total is always reported. Unit: errors
+# (plain integer).
+max_stored_errors = 100
+
+# The per-file cap on recorded matching lines; `lines_total` tells the
+# truth about what the file carried. Unit: lines per file (plain integer).
+max_match_lines_per_file = 50
+
+# How many jobs the registry keeps; the oldest completed job is evicted
+# beyond it. Unit: jobs (plain integer).
+max_tracked_jobs = 256
+
+[fetch]
+# Bounds for the `fetch_url` tool. Byte counts accept the k/M/G/T suffix
+# notation, time values the s/m/h/d/w/y notation; every key is a positive
+# count and a wrong type or out-of-range value fails startup naming the key.
+# The defaults are conservative for LLM context size and are usually left
+# alone. The daemon makes outbound http/https/ftp requests from this host;
+# which targets are reachable is an administration concern — see
+# docs/deployment.md.
+
+# The transfer cap, counted on decoded bytes as they are read and before
+# any conversion: a response past it aborts with `too_large` rather than
+# growing memory or context. Unit: bytes (suffixes accepted).
+max_bytes = "4M"
+
+# The per-operation socket timeout (connect and each read wait). Unit:
+# seconds (time suffixes accepted).
+timeout_seconds = 15
+
+# The redirect hop cap; every hop re-checks the http/https/ftp scheme
+# allowlist. Unit: hops (plain integer).
+max_redirects = 10
+
+# The freshness bound of the in-memory cache of converted text: an older
+# entry is refetched, never served stale. Unit: seconds (time suffixes
+# accepted).
+cache_ttl_seconds = 300
+
+# The total-size bound of that cache; over it the least recently used
+# entries are evicted. The cache lives in process memory only — nothing is
+# written to disk. Unit: bytes (suffixes accepted).
+cache_max_bytes = "32M"
+
+[extraction]
+# Bounds for the `extract_package_source` tool — the tool that unpacks a
+# package's source archives under a scratch root so the code itself can be
+# read. A wrong type, an out-of-range value, or a non-absolute `root` fails
+# startup naming the key. Missing distfiles are downloaded by asking Portage
+# (`emerge --fetchonly`), which brings mirror selection and Manifest
+# verification with it. The tool never deletes anything itself: every
+# extraction reports a cleanup hint — ask the user, then
+# `delete_path(recursive=true)`.
+
+# The scratch root extractions land under:
+# `<root>/<category>-<package>-<version>/<archive>/`. The protection model
+# still applies: a protected root refuses the call with `protected_path`.
+# Unit: an absolute path. The shipped /tmp/mcp-gentoo is cleared on reboot,
+# so the cleanup obligation the tool reports needs no sweeper; on a tmpfs
+# host where extraction RAM matters, point it at disk.
+root = "/tmp/mcp-gentoo"
+
+# The per-call extracted-bytes cap, enforced member by member during
+# unpacking. Unit: bytes (suffixes accepted).
+max_total_bytes = "512M"
+
+# The per-call extracted-file-count cap. Unit: files (plain integer).
+max_files = 20000
+
+# The timeout of the `emerge --fetchonly` download for distfiles missing
+# from DISTDIR. Unit: seconds (time suffixes accepted).
+download_timeout_seconds = 300
+
+[logging]
+# The most verbose tier the service logs, one of five names (case-insensitive);
+# a wrong type or a name outside the five fails startup naming the key. Listed
+# from most to least verbose:
+#
+# - `debug` — everything: the pretty-printed JSON of every tool call and every
+#   response. NOT for production. The volume is unbounded — a single `read_file`
+#   can log megabytes — and the dump can contain the file contents and URLs the
+#   tools touch, i.e. secrets. Enable it only while actively debugging.
+# - `info` — the operational trace: one line per tool call and per inbound
+#   message. The production default.
+# - `warning` — the service stumbled and worked around it.
+# - `error` — a feature is broken but the service stays healthy.
+# - `fatal` — the service is dying; the last record before it exits.
+#
+# See docs/logging.md. Unit: none — one of the five names.
+level = "info"
+
+[paths]
+# The data directory the daemon keeps its persistent state under. Unit: an
+# absolute path — a relative one depends on the daemon's working directory;
+# a wrong type or a relative value fails startup naming the key. The daemon
+# creates the directory at startup. The session-history journal lives at
+# <data>/history: the durable audit trail of every host mutation — the calls
+# with their parameters and results, grouped into sessions, annotated with
+# the reasons for the changes (docs/session-history.md). The directory is
+# protected automatically: file-tool mutations under it refuse with
+# `protected_path`, reads stay open, and configuration cannot remove the
+# protection. `MCP_GENTOO_DATA_DIR` overrides the configured value — the
+# test-isolation seam, mirroring the sync PID file's override. Journal
+# records carry file content — an `edit_file` record carries the edit — so
+# the directory holds secrets-class data: keep it root-owned, like the
+# debug log it complements.
+data = "/var/lib/mcp-gentoo"
+
+[news]
+# The item language `read_news` serves when the caller names no `language`:
+# the server-configured default. Unit: none — a GLEP 42 language tag.
+# Accepted: a single path component (non-empty, no "/", not beginning with
+# "."); anything else fails startup naming the key. When an item does not
+# ship the requested language, the English file is served and the fallback
+# reported.
+language = "en"
+
+[sessions]
+# How long a session lives past the modification of its newest file: after
+# the window an unclosed session is lapsed, no session is active, and a
+# mutation refuses with `no_active_session` until `start_session` opens a
+# new one. Unit: seconds (time suffixes accepted; "1d" is one day).
+# Accepted range: 1 second and up.
+liveness_window_seconds = 86400
+
+[timeouts]
+# The cross-domain timeouts, in seconds (the section-level unit): plain
+# integers or time-suffixed strings, all positive; a wrong type or an
+# out-of-range value fails startup naming the key. Tune the whole family
+# here when the host is slow.
+
+# The external-command budget of the host-information probes (the ADR 0012
+# read-only query budget). Unit: seconds.
+host_info_command = 10
+
+# The budget of a toolchain activation run (`activate_toolchain`). Unit: seconds.
+toolchain_activation = 60
+
+# The budget of the profile switch (`eselect profile set`). Unit: seconds.
+profile_switch = 60
+
+# The budget of the read-only `systemctl` queries behind the package-file
+# tools (ADR 0012). Unit: seconds.
+systemctl = 10
+
+# The budget of the HTML-to-text conversion chain (`fetch_url`,
+# `read_package_documentation`). Unit: seconds.
+doc_convert = 30
+
+# The budget of the netlink socket queries in the host-information network
+# section. Unit: seconds.
+netlink = 5
+
+# The budget of the repository URI probe (`check_repository`). Unit: seconds.
+vcs_probe = 20
+
+# The budget of the Gentoo catalog fetch behind the repository tools.
+# Unit: seconds.
+catalog = 15

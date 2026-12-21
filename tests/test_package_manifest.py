@@ -7,8 +7,9 @@ r"""
 - host_vars/, group_vars/: `host_packages` / `group_packages` — списки валидных
   записей; слои group/host НЕ определяют голое `packages`;
 - запись манифеста: `name` вида category/package (regex ^[^/]+/[^/]+$),
-  допустимые ключи {name, state, use, unstable, x86_as_amd64},
-  `state` ∈ {present, absent}, `use.enabled`/`use.disabled` — списки строк.
+  допустимые ключи {name, state, use, unstable, x86_as_amd64, check_keyword},
+  `state` ∈ {present, absent}, `use.enabled`/`use.disabled` — списки строк,
+  `check_keyword` — bool (для live-ebuild'ов с KEYWORDS="" — false).
 
 Vault-файлы ($ANSIBLE_VAULT) и не-YAML пропускаются.
 
@@ -24,7 +25,8 @@ import yaml
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 NAME_RE = re.compile(r'^[^/]+/[^/]+$')
-ENTRY_KEYS = {'name', 'state', 'use', 'unstable', 'x86_as_amd64'}
+ENTRY_KEYS = {'name', 'state', 'use', 'unstable', 'x86_as_amd64',
+              'check_keyword'}
 USE_KEYS = {'enabled', 'disabled'}
 STATES = ('present', 'absent')
 VAR_FILE_EXT = ('.yaml', '.yml')
@@ -57,6 +59,10 @@ def check_record(entry, where, errors):
     if state not in STATES:
         errors.append('%s: state должен быть одним из %s, получено: %r'
                       % (where, list(STATES), state))
+    check_keyword = entry.get('check_keyword', True)
+    if not isinstance(check_keyword, bool):
+        errors.append('%s: check_keyword должен быть bool, получено: %r'
+                      % (where, check_keyword))
     use = entry.get('use')
     if use is not None:
         if not isinstance(use, dict):
