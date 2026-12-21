@@ -6,7 +6,7 @@ end
 
 -- Print: захват активного монитора через портал и редактор на весь этот монитор
 -- (Upstream-гайд Hyprland: https://flameshot.org/docs/guide/wayland-help + UsageHyprlandSwayWlroots)
-hl.bind("{{ merged_vars.flameshot.bind }}", function()
+hl.bind("{{ flameshot.bind }}", function()
   local mon = hl.get_active_monitor()
   local n = mon and mon.id or 0
   hl.exec_cmd("flameshot screen --number " .. n .. " --edit")

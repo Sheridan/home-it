@@ -10,14 +10,14 @@
 
   - name: Настраиваем персистентный лог Hyprland
     include_tasks: log_part.yaml
-    when: merged_vars.hyprland.logging.enabled | bool
+    when: hyprland.logging.enabled | bool
 
   # packages_to_check разрешается через set_fact в контексте ЭТОЙ роли (see D4).
   # Проверка только при включённом hy3 — `when` сохранён с задачи установки.
   - name: Готовим манифест пакетов к проверке
     set_fact:
       packages_to_check: "{{ packages }}"
-    when: merged_vars.hyprland.hy3.enabled | bool
+    when: hyprland.hy3.enabled | bool
     tags:
     - packages
 
@@ -25,27 +25,27 @@
     include_role:
       name: portage
       tasks_from: check_packages
-    when: merged_vars.hyprland.hy3.enabled | bool
+    when: hyprland.hy3.enabled | bool
     tags:
     - packages
 
   - name: "Проверяем файл плагина hy3"
     ansible.builtin.stat:
-      path: "{{ merged_vars.hyprland.hy3.so_path }}"
+      path: "{{ hyprland.hy3.so_path }}"
     register: hy3_so_check
-    when: merged_vars.hyprland.hy3.enabled | bool
+    when: hyprland.hy3.enabled | bool
 
   - name: "hy3.so установлен"
     ansible.builtin.assert:
       that: hy3_so_check.stat.exists
       fail_msg: >-
-        Не найден {{ merged_vars.hyprland.hy3.so_path }} — пакет
+        Не найден {{ hyprland.hy3.so_path }} — пакет
         hyprland-plugin/hy3 не установлен или собран некорректно;
         проверьте подключение hyproverlay и пересборку после апгрейда hyprland
         (emerge -1 hyprland-plugin/hy3).
       quiet: true
     when:
-    - merged_vars.hyprland.hy3.enabled | bool
+    - hyprland.hy3.enabled | bool
     - not ansible_check_mode
 
   - name: Деплоим в юзера

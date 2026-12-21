@@ -11,7 +11,7 @@ until gdbus call --session --dest org.freedesktop.DBus --object-path /org/freede
   sleep 0.5
 done
 
-{% for a in merged_vars.hyprland.autostart.user %}
+{% for a in hyprland.autostart.user %}
 {% if a.guard is defined %}
 # guard-форма if/else: «pgrep || cmd &» привязывает & ко всему списку и делает
 # подоболочку постоянным родителем приложения (вечные «висящие» скрипты в ps)

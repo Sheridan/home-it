@@ -4,7 +4,7 @@
 -- Глобальные переменные (доступны во всех подключаемых файлах)
 -- ==========================================
 mod = "SUPER"
-terminal = "{{ merged_vars.hyprland.terminal }}"
+terminal = "{{ hyprland.terminal }}"
 font = "{{ desktop_theme.fonts.ui }}"
 
 -- Мониторы (объявлены глобально, чтобы workspaces.lua мог их использовать)
@@ -29,7 +29,7 @@ hl.env("SDL_VIDEODRIVER", "wayland")
 hl.env("CLUTTER_BACKEND", "wayland")
 hl.env("GDK_BACKEND", "wayland,x11,*")
 hl.env("XDG_DESKTOP_PORTAL", "hyprland")
-hl.env("WAYLANDDRV_PRIMARY_MONITOR", monitor_{{ merged_vars.hyprland.primary_monitor }})
+hl.env("WAYLANDDRV_PRIMARY_MONITOR", monitor_{{ hyprland.primary_monitor }})
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 
 -- ==========================================
@@ -47,7 +47,7 @@ dofile(conf_root .. "/monitors.lua")
 -- ==========================================
 hl.config({
   general = {
-    layout = "{{ 'hy3' if merged_vars.hyprland.hy3.enabled | bool else 'dwindle' }}",
+    layout = "{{ 'hy3' if hyprland.hy3.enabled | bool else 'dwindle' }}",
     gaps_in = 2,
     gaps_out = 2,
     border_size = 2,
@@ -96,16 +96,16 @@ hl.config({
     new_on_top  = false,
   },
   debug = {
-    disable_logs = {{ 'false' if merged_vars.hyprland.logging.enabled | bool else 'true' }},
+    disable_logs = {{ 'false' if hyprland.logging.enabled | bool else 'true' }},
     enable_stdout_logs = true,
   },
 })
 
-{% if merged_vars.hyprland.hy3.enabled | bool %}
+{% if hyprland.hy3.enabled | bool %}
 -- hy3: синхронная загрузка плагина (после основного hl.config, до workspaces.lua).
 -- handlePluginLoads выполнится в конце прогона конфига, сделает dlopen и сам
 -- перезапустит конфиг; на втором проходе hl.plugin.hy3 уже доступен.
-hl.plugin.load("{{ merged_vars.hyprland.hy3.so_path }}")
+hl.plugin.load("{{ hyprland.hy3.so_path }}")
 if hl.plugin.hy3 ~= nil then
   dofile(conf_root .. "/layout.hy3.lua")
 end

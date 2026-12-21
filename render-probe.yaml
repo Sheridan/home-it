@@ -40,3 +40,52 @@
       dest: "/tmp/opencode/render-{{ probe_prefix }}-gate-observer-config.yaml"
       mode: 0644
     delegate_to: localhost
+  # --- контексты ntpd/ntp (фаза b: повышения tor/ntpd) ---
+  - name: Рендер ntpd.conf.j2 (gate)
+    template:
+      src: roles/ntpd/templates/etc/ntpd/ntpd.conf.j2
+      dest: "/tmp/opencode/render-{{ probe_prefix }}-gate-ntpd.conf"
+      mode: 0644
+    delegate_to: localhost
+  - name: Рендер timesyncd.conf.j2 (gate)
+    template:
+      src: roles/ntp/templates/etc/systemd/timesyncd.conf.j2
+      dest: "/tmp/opencode/render-{{ probe_prefix }}-gate-timesyncd.conf"
+      mode: 0644
+    delegate_to: localhost
+- hosts: spc
+  gather_facts: false
+  tasks:
+  # --- контекст awesome/xorg на spc (фаза b: повышение xorg, задачи 3.3/3.4) ---
+  - name: Рендер awesome theme.j2.lua (spc)
+    template:
+      src: roles/awesome/templates/home/awesome/themes/default/theme.j2.lua
+      dest: "/tmp/opencode/render-{{ probe_prefix }}-spc-awesome-theme.lua"
+      mode: 0644
+    delegate_to: localhost
+  - name: Рендер xorg xrandrapply.j2.sh (spc)
+    template:
+      src: roles/xorg/templates/usr/local/bin/xrandrapply.j2.sh
+      dest: "/tmp/opencode/render-{{ probe_prefix }}-spc-xrandrapply.sh"
+      mode: 0644
+    delegate_to: localhost
+  # --- контекст hyprland на spc (задачи 3.4/4.2: hyprland.lua, monitors.lua) ---
+  # Путь к теме задан явно: файл темы не мигрирует между фазами, а merged_vars-путь
+  # в include_vars на play-уровне не рендерится (сырое значение плагина).
+  - name: Загружаем тему (desktop_theme)
+    ansible.builtin.include_vars:
+      file: roles/hyprland/defaults/themes/github-dark.yaml
+  - name: Вычисляем monitor_layout (дубль monitors_facts.yaml)
+    ansible.builtin.include_tasks: roles/hyprland/tasks/monitors_facts.yaml
+  - name: Рендер hyprland.lua.j2 (spc)
+    template:
+      src: roles/hyprland/templates/home/hypr/hyprland.lua.j2
+      dest: "/tmp/opencode/render-{{ probe_prefix }}-spc-hyprland.lua"
+      mode: 0644
+    delegate_to: localhost
+  - name: Рендер monitors.lua.j2 (spc)
+    template:
+      src: roles/hyprland/templates/home/hypr/monitors.lua.j2
+      dest: "/tmp/opencode/render-{{ probe_prefix }}-spc-monitors.lua"
+      mode: 0644
+    delegate_to: localhost

@@ -18,16 +18,16 @@
     file:
       dest: "{{ item }}"
       state: directory
-      owner: "{{ merged_vars.tor.user }}"
+      owner: "{{ tor.user }}"
     with_items:
       - /var/log/tor
       - /var/lib/tor
       - /var/lib/tor/data
 
   - name: Получаем хеш пароля
-    shell: "tor --hash-password {{ merged_vars.tor.control_password }}"
+    shell: "tor --hash-password {{ tor.control_password }}"
     become: yes
-    become_user: "{{ merged_vars.tor.user }}"
+    become_user: "{{ tor.user }}"
     check_mode: no
     changed_when: false
     register: r_tor_hashed_pw

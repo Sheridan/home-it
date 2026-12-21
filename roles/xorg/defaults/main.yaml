@@ -28,23 +28,5 @@
   - { name: x11-terms/qterminal }
   - { name: x11-misc/qtfm }
 
-  xorg:
-    minimal_vt: 7
-    cursor:
-      name: ComixCursors-Opaque-Red
-      #name: Bibata_Amber
-      size: 32
-    fonts:
-      regular:
-        name: Ubuntu
-        size: 10
-      small:
-        name: Ubuntu
-        size: 8
-      mono:
-        name: Ubuntu Mono
-        size: 10
-    theme:
-      name: QtCurve
-    icons:
-      name: Adwaita
+  # Дерево консёрна xorg повышено в group_vars/all/xorg.yaml (merged-vars-removal, D7/P2):
+  # его читает awesome. Host-оверрайды (spc/eee-linux/wpc) — полные деревья (D7/P3).

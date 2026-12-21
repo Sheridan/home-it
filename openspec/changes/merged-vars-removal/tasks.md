@@ -67,39 +67,39 @@
 Каждое повышение в том же коммите включает полные host-деревья для существующих partial
 оверрайдоров (иначе нативное замещение сломает хосты между коммитами — design D7).
 
-- [ ] 3.1 `tor`: дерево из `roles/tor/defaults/main.yaml` → `group_vars/all/tor.yaml`
+- [x] 3.1 `tor`: дерево из `roles/tor/defaults/main.yaml` → `group_vars/all/tor.yaml`
   (роль сохраняет `packages`-манифест). Потребители (3proxy, bind, firewall, tor) читают
   `tor.*` нативно. Verify: `ansible gate -m debug -a "var=tor"` показывает дерево;
   дамп-diff: `tor` в before-дереве == нативная переменная.
-- [ ] 3.2 `ntpd`: дерево → `group_vars/all/ntpd.yaml`; потребитель ntp
+- [x] 3.2 `ntpd`: дерево → `group_vars/all/ntpd.yaml`; потребитель ntp
   (`templates/etc/systemd/timesyncd.conf.j2`) — префикс снят. Verify: аналогично 3.1
   для `ntpd`; `--check --limit gate --tags ntp` (или где роль ntp) проходит.
-- [ ] 3.3 `xorg`: дерево → `group_vars/all/xorg.yaml`; partial-оверрайдоры spc/eee-linux/wpc
+- [x] 3.3 `xorg`: дерево → `group_vars/all/xorg.yaml`; partial-оверрайдоры spc/eee-linux/wpc
   → полные деревья (defaults + monitors/options/videocards); потребители: роль xorg
   (templates, включая `xrandrapply.j2.sh`) и awesome (`theme.j2.lua`,
   `defines-global.j2.lua` — fonts/icons/options/videocards).
   Verify: дамп-diff для spc/eee-linux/wpc: `xorg` native == before-дерево;
   рендер-проба `theme.j2.lua`/`xrandrapply.j2.sh` на spc = before-baseline.
-- [ ] 3.4 `hyprland`: дерево → `group_vars/all/hyprland.yaml` (темы в
+- [x] 3.4 `hyprland`: дерево → `group_vars/all/hyprland.yaml` (темы в
   `roles/hyprland/defaults/themes/` НЕ двигаются; `theme_dir: "{{ playbook_dir }}/..."`
   резолвится в group_vars — проверить!); spc-оверрайд (theme, primary_monitor) → полное
   дерево; потребители: роль hyprland (все templates), flameshot/kitty (`load_theme.yaml`),
   wayland. Verify: дамп-diff spc: `hyprland` native == before-дерево;
   `--check --limit spc` с тегами hyprland/flameshot/kitty доходит до задач без ошибок
   переменных; рендер-проба `hyprland.lua`/`monitors.lua` на spc = before.
-- [ ] 3.5 `windows` (D5): сплит `windows_packages` (defaults роли packages),
+- [x] 3.5 `windows` (D5): сплит `windows_packages` (defaults роли packages),
   `windows_oem` (defaults роли windows_oem), `windows_tune` (defaults роли windows_tune);
   `host_vars/elena-notebook.yaml`: `windows.oem` → полное `windows_oem`, `windows.users`
   → `windows_users`; потребители: packages (`tasks/windows.yaml`), windows_oem,
   windows_tune. Verify: `grep -rn "merged_vars.windows" roles/` пуст;
   `ansible-playbook deploy-windows-hosts.yaml --syntax-check`; дамп-diff
   elena-notebook: `windows_*` == before-поддеревья; тест 3.6 зелёный.
-- [ ] 3.6 Тест структурных инвариантов `tests/test_vars_layout.py` (часть 1):
+- [x] 3.6 Тест структурных инвариантов `tests/test_vars_layout.py` (часть 1):
   повышенные деревья существуют в `group_vars/all/<concern>.yaml` и ОТСУТСТВУЮТ в
   defaults соответствующих ролей (кроме `packages`); `windows_packages/windows_oem/
   windows_tune` объявлены ровно по одному разу (роль или elena-notebook-хост).
   Verify: `python3 -m unittest tests.test_vars_layout -v` зелёный.
-- [ ] 3.7 Gate фазы (b): дамп-diff всех хостов, unittest полный зелёный, коммит фазы.
+- [x] 3.7 Gate фазы (b): дамп-diff всех хостов, unittest полный зелёный, коммит фазы.
 
 ## 4. Фаза (c): расплющивание (P3) + снос portage (D6)
 

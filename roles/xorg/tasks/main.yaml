@@ -15,7 +15,7 @@
     - packages
 
   - debug:
-      msg: '{{ merged_vars.xorg }}'
+      msg: '{{ xorg }}'
 
   - name: Устанавливаем конфиги xorg
     template:
@@ -43,7 +43,7 @@
       src: usr/local/bin/xrandrapply.j2.sh
       dest: /usr/local/bin/xrandrapply.sh
       mode: 0755
-    when: merged_vars.xorg.monitors | length > 1
+    when: xorg.monitors | length > 1
 
   - name: Деплоим в юзера
     include_tasks: user_part.yaml

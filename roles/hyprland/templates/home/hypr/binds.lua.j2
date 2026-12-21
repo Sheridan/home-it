@@ -1,5 +1,5 @@
 {%- macro kb(name) -%}
-{%- set b = merged_vars.hyprland.keybindings[name] -%}
+{%- set b = hyprland.keybindings[name] -%}
 {%- set mods = b.mods | default([]) -%}
 {%- set parts = ((mods | reject('equalto', 'SUPER') | list) + [b['keys']]) | join(' + ') -%}
 {%- if 'SUPER' in mods -%}
@@ -9,7 +9,7 @@ mod .. " + {{ parts }}"
 {%- endif -%}
 {%- endmacro -%}
 {%- macro opts(name) -%}
-{%- set o = merged_vars.hyprland.keybindings[name].opts | default({}) -%}
+{%- set o = hyprland.keybindings[name].opts | default({}) -%}
 {%- if o %}, { {% for k, v in o.items() %}{{ k }} = {{ 'true' if v else 'false' }}{{ ', ' if not loop.last }}{% endfor %} }{% endif -%}
 {%- endmacro -%}
 -- binds.lua
@@ -19,13 +19,13 @@ mod .. " + {{ parts }}"
 -- ==========================================
 hl.config({
   binds = {
-    drag_threshold = {{ merged_vars.hyprland.binds.drag_threshold }},
-    allow_workspace_cycles = {{ 'true' if merged_vars.hyprland.binds.allow_workspace_cycles else 'false' }},
+    drag_threshold = {{ hyprland.binds.drag_threshold }},
+    allow_workspace_cycles = {{ 'true' if hyprland.binds.allow_workspace_cycles else 'false' }},
   }
 })
 
 -- ==========================================
--- Клавиши берутся из merged_vars.hyprland.keybindings, action — здесь
+-- Клавиши берутся из hyprland.keybindings, action — здесь
 -- ==========================================
 
 -- Основные бинды окон и запуска

@@ -1,17 +1,17 @@
 require("defines")
-monitors_count = {{ merged_vars.xorg.options.init_order.monitors | length }}
+monitors_count = {{ xorg.options.init_order.monitors | length }}
 
 font = {
   regular = {
-    name = "{{ merged_vars.xorg.fonts.regular.name }}",
-    size = {{ merged_vars.xorg.fonts.regular.size }}
+    name = "{{ xorg.fonts.regular.name }}",
+    size = {{ xorg.fonts.regular.size }}
   },
   small = {
-    name = "{{ merged_vars.xorg.fonts.small.name }}",
-    size = {{ merged_vars.xorg.fonts.small.size }}
+    name = "{{ xorg.fonts.small.name }}",
+    size = {{ xorg.fonts.small.size }}
   },
   mono = {
-    name = "{{ merged_vars.xorg.fonts.mono.name }}",
-    size = {{ merged_vars.xorg.fonts.mono.size }}
+    name = "{{ xorg.fonts.mono.name }}",
+    size = {{ xorg.fonts.mono.size }}
   }
 }

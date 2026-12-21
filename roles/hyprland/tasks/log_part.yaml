@@ -4,7 +4,7 @@
 
   - name: Создаём каталог логов Hyprland
     ansible.builtin.file:
-      dest: "{{ merged_vars.hyprland.logging.dir }}"
+      dest: "{{ hyprland.logging.dir }}"
       state: directory
       owner: root
       group: root
@@ -13,7 +13,7 @@
 
   - name: Создаём личные каталоги логов пользователей
     ansible.builtin.file:
-      dest: "{{ merged_vars.hyprland.logging.dir }}/{{ i_log_user.name }}"
+      dest: "{{ hyprland.logging.dir }}/{{ i_log_user.name }}"
       state: directory
       owner: "{{ i_log_user.name }}"
       mode: "0700"

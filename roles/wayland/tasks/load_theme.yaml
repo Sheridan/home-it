@@ -1,9 +1,9 @@
 ---
-  # Тема задаётся ролью hyprland (имя темы в merged_vars.hyprland.theme);
+  # Тема задаётся ролью hyprland (имя темы в hyprland.theme);
   # wayland — «корни» стека и использует gtk/qt/курсор/иконки из той же темы.
-  - name: "Проверяем наличие файла темы [{{ merged_vars.hyprland.theme }}]"
+  - name: "Проверяем наличие файла темы [{{ hyprland.theme }}]"
     ansible.builtin.stat:
-      path: "{{ merged_vars.hyprland.theme_dir }}/{{ merged_vars.hyprland.theme }}.yaml"
+      path: "{{ hyprland.theme_dir }}/{{ hyprland.theme }}.yaml"
     register: theme_file
     delegate_to: localhost
     become: false
@@ -13,9 +13,9 @@
   - name: "Тема существует"
     ansible.builtin.assert:
       that: theme_file.stat.exists
-      fail_msg: "Тема '{{ merged_vars.hyprland.theme }}' не найдена: {{ merged_vars.hyprland.theme_dir }}/{{ merged_vars.hyprland.theme }}.yaml"
+      fail_msg: "Тема '{{ hyprland.theme }}' не найдена: {{ hyprland.theme_dir }}/{{ hyprland.theme }}.yaml"
       quiet: true
 
-  - name: "Загружаем тему [{{ merged_vars.hyprland.theme }}]"
+  - name: "Загружаем тему [{{ hyprland.theme }}]"
     ansible.builtin.include_vars:
-      file: "{{ merged_vars.hyprland.theme_dir }}/{{ merged_vars.hyprland.theme }}.yaml"
+      file: "{{ hyprland.theme_dir }}/{{ hyprland.theme }}.yaml"

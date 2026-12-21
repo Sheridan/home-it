@@ -14,8 +14,8 @@
   - name: Установка файлов подкачки
     win_pagefile:
       drive: "{{ item.win_letter }}"
-      initial_size: "{{ mem_one_percent * merged_vars.windows.pagefile.initial }}"
-      maximum_size: "{{ mem_one_percent * merged_vars.windows.pagefile.maximum }}"
+      initial_size: "{{ mem_one_percent * windows_tune.pagefile.initial }}"
+      maximum_size: "{{ mem_one_percent * windows_tune.pagefile.maximum }}"
       override: yes
       state: present
     loop: "{{ merged_vars.hard_disks }}"
@@ -27,11 +27,11 @@
       data: '{{ item.data|default(None) }}'
       type: '{{ item.type|default("dword") }}'
       state: '{{ item.state|default("present") }}'
-    loop: "{{ merged_vars.windows.tune.registry }}"
+    loop: "{{ windows_tune.tune.registry }}"
 
   - name: Останавливаем и запрещаем ненужные сервисы
     win_service:
       name: "{{ item }}"
       state: stopped
       start_mode: disabled
-    loop: "{{ merged_vars.windows.tune.services.disabled }}"
+    loop: "{{ windows_tune.tune.services.disabled }}"

@@ -9,18 +9,18 @@ hl.layer_rule({ match = { namespace = "waybar" }, blur = true })
 hl.layer_rule({ match = { namespace = "notifications" }, blur = true })
 
 -- Запуск на конкретных рабочих столах
-hl.window_rule({ match = { class = "org.telegram.desktop" }, workspace = "{{ merged_vars.hyprland.app_workspaces.telegram }}" })
-hl.window_rule({ match = { class = "code" }, workspace = "{{ merged_vars.hyprland.app_workspaces.code }}" })
+hl.window_rule({ match = { class = "org.telegram.desktop" }, workspace = "{{ hyprland.app_workspaces.telegram }}" })
+hl.window_rule({ match = { class = "code" }, workspace = "{{ hyprland.app_workspaces.code }}" })
 
 
 hl.window_rule({ match = {title = ".*\\.exe" }, immediate = true })
-hl.window_rule({ match = {class = ".*(steam_app|minecraft|factorio).*" }, immediate = true, workspace = "{{ merged_vars.hyprland.app_workspaces.game }}", border_color = { colors = {"rgb({{ desktop_theme.colors.accent_dark[1:] }})", "rgb({{ desktop_theme.colors.border[1:] }})"}, angle = 45 } })
+hl.window_rule({ match = {class = ".*(steam_app|minecraft|factorio).*" }, immediate = true, workspace = "{{ hyprland.app_workspaces.game }}", border_color = { colors = {"rgb({{ desktop_theme.colors.accent_dark[1:] }})", "rgb({{ desktop_theme.colors.border[1:] }})"}, angle = 45 } })
 
 -- Терминал автостарта (kitty --class autostart): воркспейс из hyprland.workspaces,
 -- монитор выводится обратным поиском по карте (assert в check.yaml гарантирует,
 -- что id там есть); обычные kitty (class "kitty") не затронуты
-{% set term_ws = merged_vars.hyprland.terminal_autostart.workspace %}
-{% set term_mname = merged_vars.hyprland.workspaces | dict2items
+{% set term_ws = hyprland.terminal_autostart.workspace %}
+{% set term_mname = hyprland.workspaces | dict2items
      | selectattr('value', 'contains', term_ws) | map(attribute='key') | first %}
 {% set term_monitor = merged_vars.wayland.monitors[term_mname].output %}
 hl.workspace_rule({ workspace = "{{ term_ws }}", monitor = "{{ term_monitor }}" })

@@ -12,7 +12,7 @@ ignoreUpdateToVersion=0.10.2
 predefinedColorPaletteLarge=true
 saveAfterCopy=true
 saveAsFileExtension=png
-savePath=/home/{{ i_user.name }}/{{ merged_vars.flameshot.screenshots_dir }}
+savePath=/home/{{ i_user.name }}/{{ flameshot.screenshots_dir }}
 savePathFixed=true
 showMagnifier=true
 showSelectionGeometry=5
@@ -24,6 +24,6 @@ uiColor={{ desktop_theme.colors.accent }}
    наличие этого ключа в ini вызывает диалог «Resolve configuration errors» при запуске. #}
 
 [Shortcuts]
-{% for name, key in merged_vars.flameshot.shortcuts.items() %}
+{% for name, key in flameshot.shortcuts.items() %}
 {{ name }}={{ key }}
 {% endfor %}

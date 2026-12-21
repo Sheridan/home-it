@@ -1,5 +1,5 @@
 {%- macro kb(name) -%}
-{%- set b = merged_vars.hyprland.keybindings[name] -%}
+{%- set b = hyprland.keybindings[name] -%}
 {%- set mods = b.mods | default([]) -%}
 {%- set parts = ((mods | reject('equalto', 'SUPER') | list) + [b['keys']]) | join(' + ') -%}
 {%- if 'SUPER' in mods -%}
@@ -9,10 +9,10 @@ mod .. " + {{ parts }}"
 {%- endif -%}
 {%- endmacro -%}
 {%- macro opts(name) -%}
-{%- set o = merged_vars.hyprland.keybindings[name].opts | default({}) -%}
+{%- set o = hyprland.keybindings[name].opts | default({}) -%}
 {%- if o %}, { {% for k, v in o.items() %}{{ k }} = {{ 'true' if v else 'false' }}{{ ', ' if not loop.last }}{% endfor %} }{% endif -%}
 {%- endmacro -%}
-{%- set hy3c = merged_vars.hyprland.hy3 -%}
+{%- set hy3c = hyprland.hy3 -%}
 {%- set c = desktop_theme.colors -%}
 -- layout.hy3.lua — сгенерировано ролью hyprland (hy3: {{ hy3c.so_path }})
 
@@ -52,7 +52,7 @@ hl.config({
 })
 
 -- ==========================================
--- Бинды hy3 (клавиши — из merged_vars.hyprland.keybindings, action — здесь)
+-- Бинды hy3 (клавиши — из hyprland.keybindings, action — здесь)
 -- ==========================================
 
 -- Создание групп: горизонтальная / вертикальная / вкладки

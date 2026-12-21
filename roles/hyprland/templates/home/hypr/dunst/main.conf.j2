@@ -1,5 +1,5 @@
 {# выход по имени: порядок вывода мониторов не влияет на расположение оповещений #}
-{% set mout = merged_vars.wayland.monitors[merged_vars.hyprland.dunst.monitor].output %}
+{% set mout = merged_vars.wayland.monitors[hyprland.dunst.monitor].output %}
 [global]
   monitor = {{ mout }}
   force_xinerama = false
@@ -63,17 +63,17 @@
   per_monitor_dpi = false
 
 [shortcuts]
-  close = {{ merged_vars.hyprland.dunst.shortcuts.close }}
-  close_all = {{ merged_vars.hyprland.dunst.shortcuts.close_all }}
-  history = {{ merged_vars.hyprland.dunst.shortcuts.history }}
-  context = {{ merged_vars.hyprland.dunst.shortcuts.context }}
+  close = {{ hyprland.dunst.shortcuts.close }}
+  close_all = {{ hyprland.dunst.shortcuts.close_all }}
+  history = {{ hyprland.dunst.shortcuts.history }}
+  context = {{ hyprland.dunst.shortcuts.context }}
 
 [urgency_low]
-  timeout = {{ merged_vars.hyprland.dunst.timeouts.low }}
+  timeout = {{ hyprland.dunst.timeouts.low }}
   icon = text_icon_padding
 
 [urgency_normal]
-  timeout = {{ merged_vars.hyprland.dunst.timeouts.normal }}
+  timeout = {{ hyprland.dunst.timeouts.normal }}
   icon = text_icon_padding
 
 [urgency_critical]

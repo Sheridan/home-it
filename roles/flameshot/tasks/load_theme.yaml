@@ -1,9 +1,9 @@
 ---
   # vars-плагин merged_vars читает только defaults/main.yaml, подкаталоги defaults не
   # подхватывает — файл темы (<theme>.yaml) загружается явно (см. design.md D10).
-  - name: "Проверяем наличие файла темы [{{ merged_vars.hyprland.theme }}]"
+  - name: "Проверяем наличие файла темы [{{ hyprland.theme }}]"
     ansible.builtin.stat:
-      path: "{{ merged_vars.hyprland.theme_dir }}/{{ merged_vars.hyprland.theme }}.yaml"
+      path: "{{ hyprland.theme_dir }}/{{ hyprland.theme }}.yaml"
     delegate_to: localhost
     become: false
     changed_when: false
@@ -13,9 +13,9 @@
   - name: "Тема существует"
     ansible.builtin.assert:
       that: theme_file.stat.exists
-      fail_msg: "Тема '{{ merged_vars.hyprland.theme }}' не найдена: {{ merged_vars.hyprland.theme_dir }}/{{ merged_vars.hyprland.theme }}.yaml"
+      fail_msg: "Тема '{{ hyprland.theme }}' не найдена: {{ hyprland.theme_dir }}/{{ hyprland.theme }}.yaml"
       quiet: true
 
-  - name: "Загружаем тему [{{ merged_vars.hyprland.theme }}]"
+  - name: "Загружаем тему [{{ hyprland.theme }}]"
     ansible.builtin.include_vars:
-      file: "{{ merged_vars.hyprland.theme_dir }}/{{ merged_vars.hyprland.theme }}.yaml"
+      file: "{{ hyprland.theme_dir }}/{{ hyprland.theme }}.yaml"

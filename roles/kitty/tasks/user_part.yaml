@@ -18,7 +18,7 @@
 
   - name: "Клонируем тему kitty-themes [{{ i_user.name }}]"
     git:
-      repo: "{{ merged_vars.kitty.themes_repo }}"
+      repo: "{{ kitty.themes_repo }}"
       dest: "/home/{{ i_user.name }}/.config/kitty/kitty-themes"
     become: true
     become_user: "{{ i_user.name }}"

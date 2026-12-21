@@ -1,12 +1,14 @@
 ---
-  windows:
-    oem:
-      manufacturer: Sheridan
-      model: 'Custom'
-      support:
-        phone: '+79289716667'
-        url: 'https://www.sheridan-home.ru/'
-        hours: '24x7'
-      logo:
-        name: windows_support_logo
-        location: 'C:\Windows\System32\OEMLogo.bmp'
+  # Сплит консёрна windows (merged-vars-removal, design D5/P4): windows_oem —
+  # поддерево windows.oem; читается этой ролью. Host-специфичный полный оверрайд —
+  # host_vars/elena-notebook.yaml (P3).
+  windows_oem:
+    manufacturer: Sheridan
+    model: 'Custom'
+    support:
+      phone: '+79289716667'
+      url: 'https://www.sheridan-home.ru/'
+      hours: '24x7'
+    logo:
+      name: windows_support_logo
+      location: 'C:\Windows\System32\OEMLogo.bmp'

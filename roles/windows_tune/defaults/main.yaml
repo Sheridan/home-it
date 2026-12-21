@@ -1,5 +1,7 @@
 ---
-  windows:
+  # Сплит консёрна windows (merged-vars-removal, design D5/P4): windows_tune —
+  # поддеревья windows.{pagefile,tune}; читается этой ролью.
+  windows_tune:
     pagefile: # v в процентах от объема памяти
       initial: 5
       maximum: 200

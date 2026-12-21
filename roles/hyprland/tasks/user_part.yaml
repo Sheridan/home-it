@@ -76,7 +76,7 @@
       owner: "{{ i_user.name }}"
     become: true
     become_user: "{{ i_user.name }}"
-    when: merged_vars.hyprland.hy3.enabled | bool
+    when: hyprland.hy3.enabled | bool
 
   - name: "Убираем layout.hy3.lua при выключенном hy3 [{{ i_user.name }}]"
     file:
@@ -84,7 +84,7 @@
       state: absent
     become: true
     become_user: "{{ i_user.name }}"
-    when: not merged_vars.hyprland.hy3.enabled | bool
+    when: not hyprland.hy3.enabled | bool
 
   # systemd user-юниты супервизора приложений композитора (waybar/dunst/hyprpaper):
   # шторм перекладки мониторов на старте убивал shell-ретраи, Restart=always с
@@ -105,7 +105,7 @@
       owner: "{{ i_user.name }}"
     become: true
     become_user: "{{ i_user.name }}"
-    loop: "{{ merged_vars.hyprland.systemd_units | dict2items }}"
+    loop: "{{ hyprland.systemd_units | dict2items }}"
     loop_control:
       loop_var: unit
       label: "{{ unit.key }}"
@@ -121,7 +121,7 @@
       fi
       export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
       systemctl --user daemon-reload
-      systemctl --user enable {{ merged_vars.hyprland.systemd_units.keys() | map('regex_replace', '$', '.service') | join(' ') }}
+      systemctl --user enable {{ hyprland.systemd_units.keys() | map('regex_replace', '$', '.service') | join(' ') }}
     become: true
     become_user: "{{ i_user.name }}"
     changed_when: false

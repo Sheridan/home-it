@@ -4,7 +4,7 @@
 # hyprpaper) запускаются systemd user-юнитами, не отсюда
 # (файл рендерится ролью из hyprland.autostart.hyprland)
 
-{% for a in merged_vars.hyprland.autostart.hyprland %}
+{% for a in hyprland.autostart.hyprland %}
 {% if a.retry is defined %}
 # retry: запасная ветка для команд, падающих при гонке с перекладкой мониторов, —
 # перезапускать каждые 5с, пока процесс не переживёт проверку (требует guard),

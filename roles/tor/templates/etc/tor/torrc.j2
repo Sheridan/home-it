@@ -43,11 +43,11 @@ ClientUseIPv4 1
 ClientUseIPv6 1
 
 {% for lhost in ['[::1]', '127.0.0.1'] %}
-HTTPTunnelPort {{ lhost }}:{{ merged_vars.tor.ports.http }}
-SocksPort {{ lhost }}:{{ merged_vars.tor.ports.socks }}
-TransPort {{ lhost }}:{{ merged_vars.tor.ports.transparent}}
-DNSPort {{ lhost }}:{{ merged_vars.tor.ports.dns }}
-ControlPort {{ lhost }}:{{ merged_vars.tor.ports.control }}
+HTTPTunnelPort {{ lhost }}:{{ tor.ports.http }}
+SocksPort {{ lhost }}:{{ tor.ports.socks }}
+TransPort {{ lhost }}:{{ tor.ports.transparent}}
+DNSPort {{ lhost }}:{{ tor.ports.dns }}
+ControlPort {{ lhost }}:{{ tor.ports.control }}
 {% endfor %}
 
 ClientTransportPlugin obfs4 exec /usr/bin/obfs4proxy
@@ -119,7 +119,7 @@ DataDirectory  /var/lib/tor/data
 {#
 ## The port on which Tor will listen for local connections from Tor
 ## controller applications, as documented in control-spec.txt.
-ControlPort [::1]:{{ merged_vars.tor.ports.control }}
+ControlPort [::1]:{{ tor.ports.control }}
 #}
 {#
 ## If you enable the controlport, be sure to enable one of these
@@ -161,8 +161,8 @@ HashedControlPassword {{ r_tor_hashed_pw.stdout }}
 #}
 {# ORPort 443 NoListen #}
 {# DirPort 80 NoListen #}
-{# ORPort localhost:{{ merged_vars.tor.ports.or }} #}
-{# DIRPort localhost:{{ merged_vars.tor.ports.dir }} #}
+{# ORPort localhost:{{ tor.ports.or }} #}
+{# DIRPort localhost:{{ tor.ports.dir }} #}
 {#
 ## The IP address or full DNS name for incoming connections to your
 ## relay. Leave commented out and Tor will guess.

@@ -125,7 +125,7 @@ zone "onion." in
 {
         type forward;
         forward only;
-        forwarders { ::1 port {{ merged_vars.tor.ports.dns }}; };
+        forwarders { ::1 port {{ tor.ports.dns }}; };
 };
 
 include "/etc/bind/pri/{{ networks.home.domain }}.zones.include";

@@ -10,14 +10,14 @@
      'left': ["clock"],
      'right': ["hyprland.language", "bluetooth"] } %}
 [
-{% for name in merged_vars.hyprland.workspaces.keys() %}
+{% for name in hyprland.workspaces.keys() %}
   {
     "name": "{{ name }}",
     "layer": "top",
     "position": "top",
-    "height": {{ merged_vars.hyprland.waybar.height }},
+    "height": {{ hyprland.waybar.height }},
 {% if name == 'center' %}
-    "spacing": {{ merged_vars.hyprland.waybar.spacing }},
+    "spacing": {{ hyprland.waybar.spacing }},
 {% endif %}
     "modules-left": ["custom/menu", "hyprland/workspaces"],
     "modules-center": ["wlr/taskbar", "hyprland/windowcount", "hyprland/window"],

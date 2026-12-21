@@ -61,7 +61,10 @@
     - users
     - wayland
     - wiki
-    - windows
+    - windows_packages
+    - windows_oem
+    - windows_tune
+    - windows_users
     - wmi_exporter
     - xorg
     - zsh

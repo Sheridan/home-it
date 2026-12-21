@@ -194,8 +194,8 @@ table inet filter {
   }
 
   chain onion_to_tor {
-    {{ query('nft', 'as_iif', internal_interface) | first }} ip daddr {{ merged_vars.tor.network.ipv4.net }}/{{ merged_vars.tor.network.ipv4.mask }} counter accept comment "[network->tor] Accepted ipv4 to Tor"
-    {{ query('nft', 'as_iif', internal_interface) | first }} ip6 daddr {{ merged_vars.tor.network.ipv6.net }}/{{ merged_vars.tor.network.ipv6.mask }} counter accept comment "[network->tor] Accepted ipv6 to Tor"
+    {{ query('nft', 'as_iif', internal_interface) | first }} ip daddr {{ tor.network.ipv4.net }}/{{ tor.network.ipv4.mask }} counter accept comment "[network->tor] Accepted ipv4 to Tor"
+    {{ query('nft', 'as_iif', internal_interface) | first }} ip6 daddr {{ tor.network.ipv6.net }}/{{ tor.network.ipv6.mask }} counter accept comment "[network->tor] Accepted ipv6 to Tor"
   }
 
   chain guests_direct {
@@ -344,7 +344,7 @@ table ip nat {
   # include "/etc/nftables/sets.include"
 
   chain onion_to_tor {
-    ip daddr {{ merged_vars.tor.network.ipv4.net }}/{{ merged_vars.tor.network.ipv4.mask }} ip protocol {tcp, udp} counter dnat to 127.0.0.1:{{ merged_vars.tor.ports.transparent }} comment "[home->tor] ipv4 DNAT"
+    ip daddr {{ tor.network.ipv4.net }}/{{ tor.network.ipv4.mask }} ip protocol {tcp, udp} counter dnat to 127.0.0.1:{{ tor.ports.transparent }} comment "[home->tor] ipv4 DNAT"
     {# -#}
   }
 
@@ -395,7 +395,7 @@ table ip6 nat {
   include "/etc/nftables/sets.include"
 
   chain onion_to_tor {
-    ip6 daddr {{ merged_vars.tor.network.ipv6.net }}/{{ merged_vars.tor.network.ipv6.mask }} ip6 nexthdr meta l4proto {tcp, udp} th counter dnat to [::1]:{{ merged_vars.tor.ports.transparent }} comment "[home->tor] ipv6 DNAT"
+    ip6 daddr {{ tor.network.ipv6.net }}/{{ tor.network.ipv6.mask }} ip6 nexthdr meta l4proto {tcp, udp} th counter dnat to [::1]:{{ tor.ports.transparent }} comment "[home->tor] ipv6 DNAT"
     {# -#
   }
 

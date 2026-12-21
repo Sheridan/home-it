@@ -26,15 +26,15 @@ if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -n "${XDG_RUNTIME_DIR:-}" ]; t
   done 2>/dev/null
 fi
 
-{% if merged_vars.hyprland.logging.enabled | bool %}
+{% if hyprland.logging.enabled | bool %}
 tail -n +1 -F "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.log" \
-  >> "{{ merged_vars.hyprland.logging.dir }}/$USER/hyprland-$(date +%Y%m%d-%H%M%S).log" 2>/dev/null &
+  >> "{{ hyprland.logging.dir }}/$USER/hyprland-$(date +%Y%m%d-%H%M%S).log" 2>/dev/null &
 {% endif %}
 
 gsettings set org.gnome.desktop.interface icon-theme "{{ desktop_theme.icons.name }}"
 gsettings set org.gnome.desktop.interface cursor-theme "{{ desktop_theme.cursor.name }}"
 gsettings set org.gnome.desktop.interface cursor-size {{ desktop_theme.cursor.size }}
 
-{% for a in merged_vars.hyprland.autostart.system %}
+{% for a in hyprland.autostart.system %}
 {{ a.cmd }} &
 {% endfor %}

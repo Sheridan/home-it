@@ -1,7 +1,7 @@
 ---
   - name: "Создаём каталог скриншотов [{{ i_user.name }}]"
     file:
-      dest: "/home/{{ i_user.name }}/{{ merged_vars.flameshot.screenshots_dir }}"
+      dest: "/home/{{ i_user.name }}/{{ flameshot.screenshots_dir }}"
       state: directory
       owner: "{{ i_user.name }}"
     become: true
