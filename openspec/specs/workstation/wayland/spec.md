@@ -18,15 +18,15 @@ Playbook `deploy-linux-workstations.yaml` SHALL применять роли `way
 - **THEN** новые роли пропускаются, роли `xorg`, `awesome`, `pulseaudio` выполняются как ранее
 
 ### Requirement: Проверка готовности сессии
-Роли Wayland-стека НЕ устанавливают пакеты (это делает пользователь); каждая роль SHALL перед деплоем проверять наличие перечисленных в её переменных пакетов/бинарников read-only способом, работающим и в `--check`-режиме, и завершаться ошибкой со списком отсутствующих, если что-либо из списка не найдено.
+Роли Wayland-стека НЕ устанавливают пакеты (установка/починка — через mcp-gentoo с разрешения оператора); каждая роль SHALL перед деплоем read-only проверять (в т.ч. в `--check`-режиме) пакетный манифест `packages` defaults своей роли модуём `portage_state` (spec `system/package-manifest`) и завершаться ошибкой с drift-отчётом, если любой из пакетов роли отсутствует или не совпадает с манифестом; при этом ни один файл конфигурации не изменяется.
 
 #### Scenario: Всё установлено
-- **WHEN** роль `wayland` выполняется на хосте, где есть `xdg-desktop-portal` и реализация портала hyprland
+- **WHEN** роль `wayland` выполняется на хосте, где пакеты манифеста роли (`sys-apps/xdg-desktop-portal`, `sys-apps/xdg-desktop-portal-gtk`, `gui-libs/xdg-desktop-portal-hyprland`) установлены и соответствуют манифесту
 - **THEN** проверка проходит, ни один пакет не устанавливается, деплой продолжается
 
 #### Scenario: Что-то отсутствует
-- **WHEN** на хосте отсутствует бинарник портала hyprland
-- **THEN** роль завершается с ошибкой, в сообщении перечислены отсутствующие пакеты/бинарники, ни один файл конфигурации не изменён
+- **WHEN** на хосте отсутствует пакет портала hyprland (или любой другой атом манифеста роли)
+- **THEN** роль завершается с ошибкой, в drift-отчёте перечислены отсутствующие/расходящиеся атомы, ни один файл конфигурации не изменён
 
 ### Requirement: Конфиг порталов — единственная пользовательская копия
 Роль `wayland` SHALL деплоить конфигурацию порталов в `~/.config/xdg-desktop-portal/portals.conf` пользователя (выбор hyprland по умолчанию, включая ScreenCast и Screenshot, и явный `Access=gtk` поверх fallback'а фронтенда) и НЕ SHALL создавать общесистемный `/etc/xdg/xdg-desktop-portal/portals.conf` — дубли недопустимы.
@@ -36,11 +36,11 @@ Playbook `deploy-linux-workstations.yaml` SHALL применять роли `way
 - **THEN** пользовательский `portals.conf` содержит `default=hyprland`, выбор hyprland для ScreenCast и Screenshot и строку `org.freedesktop.impl.portal.Access=gtk`, а задача роли не создаёт файл в `/etc/xdg`
 
 ### Requirement: Доступность Screenshot-портала через Access-бэкенд
-Роль `wayland` SHALL деплоить в пользовательский `portals.conf` явный выбор бэкенда `org.freedesktop.impl.portal.Access=gtk` и SHALL включать `/usr/share/xdg-desktop-portal/portals/gtk.portal` в read-only чеклист требований роли (пакет ставит пользователь). Без Access-бэкенда фронтенд порталов не экспортирует `org.freedesktop.portal.Screenshot`, и захват экрана через портал недоступен.
+Роль `wayland` SHALL деплоить в пользовательский `portals.conf` явный выбор бэкенда `org.freedesktop.impl.portal.Access=gtk` и SHALL включать пакет `sys-apps/xdg-desktop-portal-gtk` (поставляющий `/usr/share/xdg-desktop-portal/portals/gtk.portal`) в пакетный манифест `packages` defaults роли. Без Access-бэкенда фронтенд порталов не экспортирует `org.freedesktop.portal.Screenshot`, и захват экрана через портал недоступен.
 
 #### Scenario: Чеклист требует gtk-портал
-- **WHEN** роль `wayland` выполняется на хосте без установленного файла `gtk.portal`
-- **THEN** роль завершается ошибкой со списком отсутствующего, ни один файл конфигурации не изменён
+- **WHEN** роль `wayland` выполняется на хосте без установленного пакета `sys-apps/xdg-desktop-portal-gtk`
+- **THEN** роль завершается ошибкой с drift-отчётом по атому, ни один файл конфигурации не изменён
 
 #### Scenario: Print запускает захват через портал
 - **WHEN** роль `wayland` применена к хосту, сессия перезапущена, и пользователь нажимает Print (запуск `flameshot gui`)

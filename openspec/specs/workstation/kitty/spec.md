@@ -7,11 +7,15 @@
 ## Requirements
 
 ### Requirement: Проверка наличия kitty
-Роль `kitty` НЕ устанавливает пакеты; она SHALL read-only проверять (в т.ч. в check-режиме) наличие бинарника `kitty` из ролевой переменной `kitty.required_binaries` и падать со списком отсутствующего.
+Роль `kitty` НЕ устанавливает пакеты; она SHALL read-only проверять (в т.ч. в check-режиме) пакет `x11-terms/kitty` из манифеста `packages` defaults роли модуём `portage_state` (spec `system/package-manifest`) и падать drift-отчётом до деплоя файлов, если пакет отсутствует или не совпадает с манифестом. Установка/починка — через mcp-gentoo с разрешения оператора.
 
 #### Scenario: kitty не установлен
-- **WHEN** бинарник `kitty` отсутствует на хосте
+- **WHEN** пакет `x11-terms/kitty` отсутствует на хосте
 - **THEN** роль завершается ошибкой до деплоя файлов, ничего не устанавливается
+
+#### Scenario: Расхождение с манифестом
+- **WHEN** установленный пакет `x11-terms/kitty` не совпадает с записью манифеста (state/USE/keyword)
+- **THEN** роль завершается ошибкой с drift-отчётом до деплоя файлов
 
 ### Requirement: Конфигурация kitty из темы
 Роль `kitty` SHALL деплоить каждому не-root пользователю из `users` `~/.config/kitty/kitty.conf` шаблоном: шрифт и размер — из `desktop_theme.fonts.terminal`, подключение темы — из `desktop_theme.terminal.theme_include`, после include — переопределение `background`/`foreground`/`cursor` цветами темы; а также клонировать репозиторий kitty-themes в `~/.config/kitty/kitty-themes` (git-задача с `ignore_errors: "{{ ansible_check_mode }}"`).

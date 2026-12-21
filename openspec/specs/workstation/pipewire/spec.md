@@ -7,11 +7,15 @@
 ## Requirements
 
 ### Requirement: Проверка PipeWire вместо PulseAudio
-Роль `pipewire` НЕ устанавливает пакеты (это делает пользователь); она SHALL проверять наличие `pipewire`, `wireplumber` и утилит управления звуком (alsa-утилиты `alsactl`/`amixer`, easyeffects) — списком из переменных, read-only способом, работающим в check-режиме. На хостах `workstations_wayland` роль `pulseaudio` не применяется, и системные конфиги `/etc/pulse/*` такими хостами не используются.
+Роль `pipewire` НЕ устанавливает пакеты (установка — вне роли, через mcp-gentoo с разрешения оператора); она SHALL read-only проверять (в т.ч. в check-режиме) аудиостек по манифесту `packages` defaults роли модуём `portage_state`: `media-video/pipewire`, `media-video/wireplumber`, `media-sound/alsa-utils`, `media-sound/easyeffects`, и падать drift-отчётом при расхождении. На хостах `workstations_wayland` роль `pulseaudio` не применяется; системные конфиги `/etc/pulse/*` не используются.
 
 #### Scenario: PipeWire-стек на spc
 - **WHEN** роль `pipewire` применена к spc
-- **THEN** все бинарники из списка найдены проверкой, пользовательские юниты `pipewire.socket`/`pipewire.service`/`wireplumber.service` включены (дистрибутивные пресеты, роль их не изменяет), сервисы работают в сессии
+- **THEN** все атомы манифеста прошли проверку (matches), пользовательские юниты `pipewire.socket`/`pipewire.service`/`wireplumber.service` включены (дистрибутивные пресеты, роль их не изменяет), сервисы работают в сессии
+
+#### Scenario: Атом аудиостока отсутствует
+- **WHEN** на хосте отсутствует один из пакетов манифеста (например `media-sound/easyeffects`)
+- **THEN** роль завершается ошибкой с drift-отчётом до деплоя конфигурации, ничего не устанавливается
 
 ### Requirement: ALSA-конфигурация устройств из переменных
 Роль `pipewire` SHALL деплоить файлы `/etc/pipewire/alsa.conf.d/` из переменной `pipewire.dgx`: для spc — определение отдельных нод Xonar DGX (Line-In как Audio/Source, Analog Output как Audio/Sink) с фиксированными `node.name` и описаниями.
