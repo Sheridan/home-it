@@ -70,5 +70,5 @@
       target:
         name: "{{ inventory_hostname }}_smartctl_exporter"
         addr: "{{ '[::1]' if inventory_hostname == 'gate' else inventory_hostname }}"
-        port: "{{ merged_vars.smartctl_exporter.listen.port }}"
+        port: "{{ smartctl_exporter.listen.port }}"
         job: smartctl_exporter

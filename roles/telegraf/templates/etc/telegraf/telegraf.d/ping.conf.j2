@@ -3,10 +3,10 @@
   urls = [ "{{ groups.all | join('","')}}" ]
   arguments = [
     "-4",
-    "-c", "{{ merged_vars.telegraf.plugins.ping.count }}",
-    "-i", "{{ merged_vars.telegraf.plugins.ping.interval }}",
-    "-W", "{{ merged_vars.telegraf.plugins.ping.timeout }}",
-    "-w", "{{ merged_vars.telegraf.plugins.ping.deadline }}",
+    "-c", "{{ telegraf.plugins.ping.count }}",
+    "-i", "{{ telegraf.plugins.ping.interval }}",
+    "-W", "{{ telegraf.plugins.ping.timeout }}",
+    "-w", "{{ telegraf.plugins.ping.deadline }}",
     "-I", "internal_0"
   ]
   [inputs.ping.tags]
@@ -19,10 +19,10 @@
   urls = [ "{{ groups.all | join('","')}}" ]
   arguments = [
     "-6",
-    "-c", "{{ merged_vars.telegraf.plugins.ping.count }}",
-    "-i", "{{ merged_vars.telegraf.plugins.ping.interval }}",
-    "-W", "{{ merged_vars.telegraf.plugins.ping.timeout }}",
-    "-w", "{{ merged_vars.telegraf.plugins.ping.deadline }}",
+    "-c", "{{ telegraf.plugins.ping.count }}",
+    "-i", "{{ telegraf.plugins.ping.interval }}",
+    "-W", "{{ telegraf.plugins.ping.timeout }}",
+    "-w", "{{ telegraf.plugins.ping.deadline }}",
     "-I", "internal_0"
   ]
   [inputs.ping.tags]
@@ -38,10 +38,10 @@
   ]
   arguments = [
     "-4",
-    "-c", "{{ merged_vars.telegraf.plugins.ping.count }}",
-    "-i", "{{ merged_vars.telegraf.plugins.ping.interval }}",
-    "-W", "{{ merged_vars.telegraf.plugins.ping.timeout }}",
-    "-w", "{{ merged_vars.telegraf.plugins.ping.deadline }}",
+    "-c", "{{ telegraf.plugins.ping.count }}",
+    "-i", "{{ telegraf.plugins.ping.interval }}",
+    "-W", "{{ telegraf.plugins.ping.timeout }}",
+    "-w", "{{ telegraf.plugins.ping.deadline }}",
     "-I", "external_kis_0"
   ]
   [inputs.ping.tags]
@@ -60,10 +60,10 @@
   ]
   arguments = [
     "-4",
-    "-c", "{{ merged_vars.telegraf.plugins.ping.count }}",
-    "-i", "{{ merged_vars.telegraf.plugins.ping.interval }}",
-    "-W", "{{ merged_vars.telegraf.plugins.ping.timeout }}",
-    "-w", "{{ merged_vars.telegraf.plugins.ping.deadline }}",
+    "-c", "{{ telegraf.plugins.ping.count }}",
+    "-i", "{{ telegraf.plugins.ping.interval }}",
+    "-W", "{{ telegraf.plugins.ping.timeout }}",
+    "-w", "{{ telegraf.plugins.ping.deadline }}",
     "-I", "external_kis_0"
   ]
   [inputs.ping.tags]
@@ -82,10 +82,10 @@
   ]
   arguments = [
     "-6",
-    "-c", "{{ merged_vars.telegraf.plugins.ping.count }}",
-    "-i", "{{ merged_vars.telegraf.plugins.ping.interval }}",
-    "-W", "{{ merged_vars.telegraf.plugins.ping.timeout }}",
-    "-w", "{{ merged_vars.telegraf.plugins.ping.deadline }}",
+    "-c", "{{ telegraf.plugins.ping.count }}",
+    "-i", "{{ telegraf.plugins.ping.interval }}",
+    "-W", "{{ telegraf.plugins.ping.timeout }}",
+    "-w", "{{ telegraf.plugins.ping.deadline }}",
     "-I", "external_he_0"
   ]
   [inputs.ping.tags]

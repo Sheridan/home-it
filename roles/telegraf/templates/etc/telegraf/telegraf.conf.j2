@@ -5,13 +5,13 @@
 dc = "{{ networks.home.domain }}"
 
 [agent]
-interval = "{{ merged_vars.monitoring.collect.interval }}s"
+interval = "{{ monitoring.collect.interval }}s"
 round_interval = true
 metric_batch_size = {{ 2 | pow(10) | int }}
 metric_buffer_limit = {{ 2 | pow(12) | int }}
-collection_jitter = "{{ merged_vars.monitoring.collect.jitter }}s"
-flush_interval = "{{ merged_vars.monitoring.collect.interval + merged_vars.monitoring.collect.jitter * 2 }}s"
-flush_jitter = "{{ merged_vars.monitoring.collect.jitter }}s"
+collection_jitter = "{{ monitoring.collect.jitter }}s"
+flush_interval = "{{ monitoring.collect.interval + monitoring.collect.jitter * 2 }}s"
+flush_jitter = "{{ monitoring.collect.jitter }}s"
 flush_buffer_when_full = true
 debug = false
 quiet = true
@@ -19,9 +19,9 @@ hostname = "{{ inventory_hostname }}"
 omit_hostname = false
 
 [[outputs.prometheus_client]]
-listen = "[::]:{{ merged_vars.telegraf.listen.port }}"
+listen = "[::]:{{ telegraf.listen.port }}"
 path = "/metrics"
-expiration_interval = "{{ merged_vars.monitoring.collect.interval + merged_vars.monitoring.collect.jitter * 2 }}s"
+expiration_interval = "{{ monitoring.collect.interval + monitoring.collect.jitter * 2 }}s"
 string_as_label = false
 
 [[inputs.processes]]

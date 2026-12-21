@@ -60,7 +60,7 @@
         user: mikrotik_exporter
         exec_start: >
           /usr/bin/mikrotik_exporter
-          -port [::1]:{{ merged_vars.mikrotik_exporter.listen.port }}
+          -port [::1]:{{ mikrotik_exporter.listen.port }}
           -config-file /etc/mikrotik_exporter.yaml
         after:
         - network-online.target
@@ -78,5 +78,5 @@
       target:
         name: "{{ inventory_hostname }}_mikrotik_exporter"
         addr: "{{ '[::1]' if inventory_hostname == 'gate' else inventory_hostname }}"
-        port: "{{ merged_vars.mikrotik_exporter.listen.port }}"
+        port: "{{ mikrotik_exporter.listen.port }}"
         job: mikrotik_exporter

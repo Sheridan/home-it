@@ -1,6 +1,6 @@
 {% for camera in groups.cameras -%}
 {% if hostvars[camera].neolink | default(False) %}
-{% set camera_interface = hostvars[camera].merged_vars.network | selectattr('name', 'match', 'Internal') | first %}
+{% set camera_interface = hostvars[camera].network | selectattr('name', 'match', 'Internal') | first %}
 
 [[cameras]]
 name = "{{ camera }}"

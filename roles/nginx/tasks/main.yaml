@@ -80,7 +80,7 @@
             - daily
             - delaycompress
             - sharedscripts
-            postrotate: "test -r {{ merged_vars.nginx.pid_file }} && kill -USR1 `cat {{ merged_vars.nginx.pid_file }}`"
+            postrotate: "test -r {{ nginx.pid_file }} && kill -USR1 `cat {{ nginx.pid_file }}`"
 
   # - name: Deploy nginx site
   #   import_role:
@@ -105,7 +105,7 @@
         - rotate 4
         - daily
         - compress
-        postrotate: "test -r {{ merged_vars.nginx.pid_file }} && kill -USR1 `cat {{ merged_vars.nginx.pid_file }}`"
+        postrotate: "test -r {{ nginx.pid_file }} && kill -USR1 `cat {{ nginx.pid_file }}`"
 
   - name: Прикручиваем мониторинг
     include_role:
@@ -123,7 +123,7 @@
         name: nginx-daemon
         description: The nginx HTTP and reverse proxy server
         type: forking
-        pid_file: "{{ merged_vars.nginx.pid_file }}"
+        pid_file: "{{ nginx.pid_file }}"
         exec_start_pre: /usr/sbin/nginx -t
         exec_start: /usr/sbin/nginx
         exec_stop: /bin/kill -QUIT $MAINPID

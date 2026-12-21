@@ -5,7 +5,7 @@
       tasks_from: setup_user
     vars:
       user:
-        name: "{{ merged_vars.klipper.username }}"
+        name: "{{ klipper.username }}"
         comment: 3d printer manager runner
         create_home: yes
         shell: /bin/bash
@@ -21,7 +21,7 @@
     file:
       path: /var/log/klipper
       state: directory
-      owner: "{{ merged_vars.klipper.username }}"
+      owner: "{{ klipper.username }}"
 
   - name: Настраиваем ротацию логов
     import_role:
@@ -49,11 +49,11 @@
         name: klipper
         description: 3d printer manager
         restart: on-failure
-        user: "{{ merged_vars.klipper.username }}"
+        user: "{{ klipper.username }}"
         exec_start: >
-          {{ merged_vars.klipper.virtualenv.path }}/bin/python
-          {{ merged_vars.klipper.source_path }}/klippy/klippy.py
-          {{ merged_vars.klipper.virtualenv.path }}/klipper.cfg
+          {{ klipper.virtualenv.path }}/bin/python
+          {{ klipper.source_path }}/klippy/klippy.py
+          {{ klipper.virtualenv.path }}/klipper.cfg
           -l /var/log/klipper/main.log
         after:
         - network-online.target

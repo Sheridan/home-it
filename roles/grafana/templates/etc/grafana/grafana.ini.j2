@@ -17,13 +17,13 @@ http_addr = [{{ grafana.listen.addr }}]
 http_port = {{ grafana.listen.port }}
 domain = grafana.{{ networks.home.domain }}
 root_url = http://grafana.{{ networks.home.domain }}
-router_logging = {{ merged_vars.grafana.debug | string | lower }}
+router_logging = {{ grafana.debug | string | lower }}
 
 [database]
 ssl_mode = disable
 max_idle_conn = 8
 conn_max_lifetime = {{ 60 * 60 * 8 }}
-log_queries = {{ merged_vars.grafana.debug | string | lower }}
+log_queries = {{ grafana.debug | string | lower }}
 
 [session]
 cookie_name = grafana_{{ networks.home.domain | regex_replace('[\.-]', '_') }}
@@ -31,7 +31,7 @@ cookie_name = grafana_{{ networks.home.domain | regex_replace('[\.-]', '_') }}
 [remote_cache]
 
 [dataproxy]
-logging = {{ merged_vars.grafana.debug | string | lower }}
+logging = {{ grafana.debug | string | lower }}
 
 [analytics]
 check_for_updates = true
@@ -74,7 +74,7 @@ enabled = false
 
 [log]
 mode = console file
-level = {% if merged_vars.grafana.debug %}debug{% else %}info{% endif %}
+level = {% if grafana.debug %}debug{% else %}info{% endif %}
 
 [log.console]
 

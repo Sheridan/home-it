@@ -1,8 +1,8 @@
 ---
   - name: Установка nvidia
     include_tasks: nvidia.yaml
-    when: '"nvidia" in merged_vars.hardware.video'
+    when: '"nvidia" in (hardware.video | default([]))'
 
   - name: Установка nvidia (nouveau)
     include_tasks: nouveau.yaml
-    when: '"nouveau" in merged_vars.hardware.video'
+    when: '"nouveau" in (hardware.video | default([]))'

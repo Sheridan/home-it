@@ -20,8 +20,8 @@
       tasks_from: setup_user
     vars:
       user:
-        name: "{{ merged_vars.minecraft.user.name }}"
-        password: "{{ merged_vars.minecraft.user.pw  }}"
+        name: "{{ minecraft.user.name }}"
+        password: "{{ minecraft.user.pw  }}"
         comment: Minecraft runner
         groups:
         - users
@@ -30,18 +30,18 @@
     file:
       dest: "{{ item }}"
       state: directory
-      owner: "{{ merged_vars.minecraft.user.name }}"
-      group: "{{ merged_vars.minecraft.user.name }}"
+      owner: "{{ minecraft.user.name }}"
+      group: "{{ minecraft.user.name }}"
       mode: 0755
     loop:
-    - "{{ merged_vars.minecraft.paths.home }}"
-    - "{{ merged_vars.minecraft.paths.log }}"
+    - "{{ minecraft.paths.home }}"
+    - "{{ minecraft.paths.log }}"
 
   - name: Определяем переменные
     set_fact:
       f_version_manifest_file: "/tmp/minecraft_version_manifest.json"
       f_version_file: "/tmp/minecraft_version.json"
-      f_java_options: "-XX:{{ merged_vars.minecraft.java_options | join(' -XX:') }}"
+      f_java_options: "-XX:{{ minecraft.java_options | join(' -XX:') }}"
 
   - name: Выкачиваем инфо о версиях
     get_url:
@@ -69,9 +69,9 @@
   - name: Выкачиваем minecraft сервер
     get_url:
       url: "{{ v_url }}"
-      dest: "{{ merged_vars.minecraft.paths.home }}/server.jar"
+      dest: "{{ minecraft.paths.home }}/server.jar"
       mode: 0644
-      owner: "{{ merged_vars.minecraft.user.name }}"
+      owner: "{{ minecraft.user.name }}"
       checksum: "sha1:{{ v_hash }}"
     vars:
       v_json_string: "{{ lookup('file', f_version_file) }}"
@@ -86,67 +86,67 @@
       regexp: "^{{ item.name }}="
       line: "{{ item.name }}={{ item.value }}"
     loop:
-    - { name: 'allow-cheats',                      value: '{{ merged_vars.minecraft.options.cheats                  |    string | lower }}'  }
-    - { name: 'allow-flight',                      value: '{{ merged_vars.minecraft.options.players.flight          |    string | lower }}'  }
-    - { name: 'allow-nether',                      value: '{{ merged_vars.minecraft.options.game.dimensions.nether  |    string | lower }}'  }
+    - { name: 'allow-cheats',                      value: '{{ minecraft.options.cheats                  |    string | lower }}'  }
+    - { name: 'allow-flight',                      value: '{{ minecraft.options.players.flight          |    string | lower }}'  }
+    - { name: 'allow-nether',                      value: '{{ minecraft.options.game.dimensions.nether  |    string | lower }}'  }
     - { name: 'broadcast-console-to-ops',          value: 'true'                                                                             }
     - { name: 'broadcast-rcon-to-ops',             value: 'true'                                                                             }
-    - { name: 'debug',                             value: '{{ merged_vars.minecraft.debug                           |    string | lower }}'  }
-    - { name: 'difficulty',                        value: '{{ merged_vars.minecraft.options.game.difficulty                             }}'  }
-    - { name: 'enable-command-block',              value: '{{ merged_vars.minecraft.options.game.command_block      |    string | lower }}'  }
+    - { name: 'debug',                             value: '{{ minecraft.debug                           |    string | lower }}'  }
+    - { name: 'difficulty',                        value: '{{ minecraft.options.game.difficulty                             }}'  }
+    - { name: 'enable-command-block',              value: '{{ minecraft.options.game.command_block      |    string | lower }}'  }
     - { name: 'enable-jmx-monitoring',             value: 'false'                                                                            }
-    - { name: 'enable-query',                      value: '{{ merged_vars.minecraft.network.query.enabled           |    string | lower }}'  }
-    - { name: 'enable-rcon',                       value: '{{ merged_vars.minecraft.network.rcon.enabled            |    string | lower }}'  }
+    - { name: 'enable-query',                      value: '{{ minecraft.network.query.enabled           |    string | lower }}'  }
+    - { name: 'enable-rcon',                       value: '{{ minecraft.network.rcon.enabled            |    string | lower }}'  }
     - { name: 'enable-status',                     value: 'true'                                                                             }
-    - { name: 'enforce-whitelist',                 value: '{{ merged_vars.minecraft.options.players.whitelisted     |    string | lower }}'  }
-    - { name: 'entity-broadcast-range-percentage', value: '{{ merged_vars.minecraft.options.world.distances.entityes_percentage         }}'  }
+    - { name: 'enforce-whitelist',                 value: '{{ minecraft.options.players.whitelisted     |    string | lower }}'  }
+    - { name: 'entity-broadcast-range-percentage', value: '{{ minecraft.options.world.distances.entityes_percentage         }}'  }
     - { name: 'force-gamemode',                    value: 'true'                                                                             }
     - { name: 'function-permission-level',         value: '2'                                                                                }
-    - { name: 'gamemode',                          value: '{{ merged_vars.minecraft.options.game.gamemode                               }}'  }
-    - { name: 'generate-structures',               value: '{{ merged_vars.minecraft.options.spawn.structures        |    string | lower }}'  }
+    - { name: 'gamemode',                          value: '{{ minecraft.options.game.gamemode                               }}'  }
+    - { name: 'generate-structures',               value: '{{ minecraft.options.spawn.structures        |    string | lower }}'  }
     - { name: 'generator-settings',                value: '{}'                                                                               }
-    - { name: 'hardcore',                          value: '{{ merged_vars.minecraft.options.game.hardcore           |    string | lower }}'  }
-    - { name: 'level-name',                        value: '{{ merged_vars.minecraft.options.world.level_name                            }}'  }
-    - { name: 'level-seed',                        value: '{{ merged_vars.minecraft.options.world.seed                                  }}'  }
-    - { name: 'level-type',                        value: '{{ merged_vars.minecraft.options.game.level_type                             }}'  }
-    - { name: 'max-players',                       value: '{{ merged_vars.minecraft.options.players.maximum                             }}'  }
+    - { name: 'hardcore',                          value: '{{ minecraft.options.game.hardcore           |    string | lower }}'  }
+    - { name: 'level-name',                        value: '{{ minecraft.options.world.level_name                            }}'  }
+    - { name: 'level-seed',                        value: '{{ minecraft.options.world.seed                                  }}'  }
+    - { name: 'level-type',                        value: '{{ minecraft.options.game.level_type                             }}'  }
+    - { name: 'max-players',                       value: '{{ minecraft.options.players.maximum                             }}'  }
     - { name: 'max-tick-time',                     value: '-1'                                                                               }
-    - { name: 'max-world-size',                    value: '{{ merged_vars.minecraft.options.world.size.side                             }}'  }
-    - { name: 'motd',                              value: '{{ merged_vars.minecraft.options.world.motd                                  }}'  }
-    - { name: 'network-compression-threshold',     value: '{{ merged_vars.minecraft.network.compression_threshold                       }}'  }
-    - { name: 'online-mode',                       value: '{{ merged_vars.minecraft.options.players.registered_only|     string | lower }}'  }
+    - { name: 'max-world-size',                    value: '{{ minecraft.options.world.size.side                             }}'  }
+    - { name: 'motd',                              value: '{{ minecraft.options.world.motd                                  }}'  }
+    - { name: 'network-compression-threshold',     value: '{{ minecraft.network.compression_threshold                       }}'  }
+    - { name: 'online-mode',                       value: '{{ minecraft.options.players.registered_only|     string | lower }}'  }
     - { name: 'op-permission-level',               value: '4'                                                                                }
     - { name: 'player-idle-timeout',               value: '0'                                                                                }
     - { name: 'prevent-proxy-connections',         value: 'false'                                                                            }
-    - { name: 'pvp',                               value: '{{ merged_vars.minecraft.options.players.pvp             |    string | lower }}'  }
-    - { name: 'query.port',                        value: '{{ merged_vars.minecraft.network.query.port                                  }}'  }
+    - { name: 'pvp',                               value: '{{ minecraft.options.players.pvp             |    string | lower }}'  }
+    - { name: 'query.port',                        value: '{{ minecraft.network.query.port                                  }}'  }
     - { name: 'rate-limit',                        value: '0'                                                                                }
-    - { name: 'rcon.password',                     value: '{{ merged_vars.minecraft.network.rcon.pw                                     }}'  }
-    - { name: 'rcon.port',                         value: '{{ merged_vars.minecraft.network.rcon.port                                   }}'  }
+    - { name: 'rcon.password',                     value: '{{ minecraft.network.rcon.pw                                     }}'  }
+    - { name: 'rcon.port',                         value: '{{ minecraft.network.rcon.port                                   }}'  }
     - { name: 'resource-pack-prompt',              value: ''                                                                                 }
     - { name: 'resource-pack-sha1',                value: ''                                                                                 }
     - { name: 'resource-pack',                     value: ''                                                                                 }
-    - { name: 'seed',                              value: '{{ merged_vars.minecraft.options.world.seed                                  }}'  }
+    - { name: 'seed',                              value: '{{ minecraft.options.world.seed                                  }}'  }
     - { name: 'server-ip',                         value: ''                                                                                 }
-    - { name: 'server-port',                       value: '{{ merged_vars.minecraft.network.port                                        }}'  }
-    - { name: 'simulation-distance',               value: '{{ merged_vars.minecraft.options.world.distances.simulation                  }}'  }
-    - { name: 'snooper-enabled',                   value: '{{ merged_vars.minecraft.network.send_stat_to_devs       |    string | lower }}'  }
-    - { name: 'spawn-animals',                     value: '{{ merged_vars.minecraft.options.spawn.animals           |    string | lower }}'  }
-    - { name: 'spawn-monsters',                    value: '{{ merged_vars.minecraft.options.spawn.monsters          |    string | lower }}'  }
-    - { name: 'spawn-npcs',                        value: '{{ merged_vars.minecraft.options.spawn.npcs              |    string | lower }}'  }
+    - { name: 'server-port',                       value: '{{ minecraft.network.port                                        }}'  }
+    - { name: 'simulation-distance',               value: '{{ minecraft.options.world.distances.simulation                  }}'  }
+    - { name: 'snooper-enabled',                   value: '{{ minecraft.network.send_stat_to_devs       |    string | lower }}'  }
+    - { name: 'spawn-animals',                     value: '{{ minecraft.options.spawn.animals           |    string | lower }}'  }
+    - { name: 'spawn-monsters',                    value: '{{ minecraft.options.spawn.monsters          |    string | lower }}'  }
+    - { name: 'spawn-npcs',                        value: '{{ minecraft.options.spawn.npcs              |    string | lower }}'  }
     - { name: 'spawn-protection',                  value: '0'                                                                                }
     - { name: 'sync-chunk-writes',                 value: 'false'                                                                            }
     - { name: 'text-filtering-config',             value: ''                                                                                 }
     - { name: 'use-native-transport',              value: 'true'                                                                             }
-    - { name: 'view-distance',                     value: '{{ merged_vars.minecraft.options.world.distances.view                        }}'  }
-    - { name: 'white-list',                        value: '{{ merged_vars.minecraft.options.players.whitelisted     |    string | lower }}'  }
+    - { name: 'view-distance',                     value: '{{ minecraft.options.world.distances.view                        }}'  }
+    - { name: 'white-list',                        value: '{{ minecraft.options.players.whitelisted     |    string | lower }}'  }
 
   - name: Генерируем конфиги
     template:
       src: "opt/minecraft/{{ item }}.j2"
       dest: "/opt/minecraft/{{ item }}"
-      owner: "{{ merged_vars.minecraft.user.name }}"
-      group: "{{ merged_vars.minecraft.user.name }}"
+      owner: "{{ minecraft.user.name }}"
+      group: "{{ minecraft.user.name }}"
       mode: 0644
     loop:
     - whitelist.json
@@ -166,12 +166,12 @@
         name: minecraft
         description: Minecraft daemon
         restart_sec: 32s
-        working_dir: "{{ merged_vars.minecraft.paths.home }}"
+        working_dir: "{{ minecraft.paths.home }}"
         environments:
-        - { name: MINECRAFT_JAVA_MAX_MEMORY, value: "{{ merged_vars.minecraft.memory.max }}" }
-        - { name: MINECRAFT_JAVA_INITIAL_MEMORY, value: "{{ merged_vars.minecraft.memory.initial }}" }
-        - { name: MINECRAFT_JAVA_HEAP_YOUNG_GEN_MEMORY, value: "{{ merged_vars.minecraft.memory.heap_young_gen }}" }
-        - { name: MINECRAFT_JAVA_THREAD_STACK_SIZE_MEMORY, value: "{{ merged_vars.minecraft.memory.thread_stack_size }}" }
+        - { name: MINECRAFT_JAVA_MAX_MEMORY, value: "{{ minecraft.memory.max }}" }
+        - { name: MINECRAFT_JAVA_INITIAL_MEMORY, value: "{{ minecraft.memory.initial }}" }
+        - { name: MINECRAFT_JAVA_HEAP_YOUNG_GEN_MEMORY, value: "{{ minecraft.memory.heap_young_gen }}" }
+        - { name: MINECRAFT_JAVA_THREAD_STACK_SIZE_MEMORY, value: "{{ minecraft.memory.thread_stack_size }}" }
         - { name: MINECRAFT_JAVA_OPTIONS, value: "{{ f_java_options }}" }
         exec_start: >
           /bin/sh -c "
@@ -182,13 +182,13 @@
           -Xss${MINECRAFT_JAVA_THREAD_STACK_SIZE_MEMORY}
           -Xmn${MINECRAFT_JAVA_HEAP_YOUNG_GEN_MEMORY}
           ${MINECRAFT_JAVA_OPTIONS}
-          -jar {{ merged_vars.minecraft.paths.home }}/server.jar nogui "
-        user: "{{ merged_vars.minecraft.user.name }}"
-        group: "{{ merged_vars.minecraft.user.name }}"
+          -jar {{ minecraft.paths.home }}/server.jar nogui "
+        user: "{{ minecraft.user.name }}"
+        group: "{{ minecraft.user.name }}"
         after:
         - network-online.target
         wanted_by:
         - multi-user.target
-        on_changed: "{{ 'restarted' if merged_vars.minecraft.active else 'noop' }}"
-        state: "{{ 'started' if merged_vars.minecraft.active else 'stopped' }}"
-        enabled: "{{ merged_vars.minecraft.active }}"
+        on_changed: "{{ 'restarted' if minecraft.active else 'noop' }}"
+        state: "{{ 'started' if minecraft.active else 'stopped' }}"
+        enabled: "{{ minecraft.active }}"

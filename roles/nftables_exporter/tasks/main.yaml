@@ -70,5 +70,5 @@
       target:
         name: "{{ inventory_hostname }}_nftables_exporter"
         addr: "{{ '[::1]' if inventory_hostname == 'gate' else inventory_hostname }}"
-        port: "{{ merged_vars.nftables_exporter.listen.port }}"
+        port: "{{ nftables_exporter.listen.port }}"
         job: nftables_exporter

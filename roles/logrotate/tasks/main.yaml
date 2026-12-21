@@ -28,7 +28,7 @@
       timer:
         name: logrotate
         description: Logs rotation
-        start_at: "{{ merged_vars.logrotate.start_at }}"
+        start_at: "{{ logrotate.start_at }}"
         command: "/usr/bin/logrotate --log=/var/log/logrotate.log --state=/var/lib/logrotate/logrotate.state /etc/logrotate.conf"
         user: root
 

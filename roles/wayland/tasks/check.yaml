@@ -1,9 +1,9 @@
 ---
   # Единый для всех wayland-ролей read-only чеклист требований
-  # (ключ merged_vars совпадает с именем роли). Пакеты устанавливает пользователь.
+  # Пакеты устанавливает пользователь.
   - name: "Проверяем требуемые бинарники [{{ ansible_role_name }}]"
     ansible.builtin.shell: command -v {{ item }}
-    loop: "{{ merged_vars[ansible_role_name].required_binaries | default([]) }}"
+    loop: "{{ wayland.required_binaries | default([]) }}"
     register: required_binaries_check
     failed_when: false
     changed_when: false
@@ -12,7 +12,7 @@
   - name: "Проверяем требуемые пути [{{ ansible_role_name }}]"
     ansible.builtin.stat:
       path: "{{ item }}"
-    loop: "{{ merged_vars[ansible_role_name].required_paths | default([]) }}"
+    loop: "{{ wayland.required_paths | default([]) }}"
     register: required_paths_check
     changed_when: false
     check_mode: false

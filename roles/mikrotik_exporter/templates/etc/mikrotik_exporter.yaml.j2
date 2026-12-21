@@ -10,12 +10,12 @@
 {%- endfor %}
 
   features:
-    bgp: {{ merged_vars.mikrotik_exporter.features.bgp | string | lower }}
-    dhcp: {{ merged_vars.mikrotik_exporter.features.dhcp | string | lower }}
-    dhcpv6: {{ merged_vars.mikrotik_exporter.features.dhcpv6 | string | lower }}
-    dhcpl: {{ merged_vars.mikrotik_exporter.features.dhcpl | string | lower }}
-    routes: {{ merged_vars.mikrotik_exporter.features.routes | string | lower }}
-    pools: {{ merged_vars.mikrotik_exporter.features.pools | string | lower }}
-    optics: {{ merged_vars.mikrotik_exporter.features.optics | string | lower }}
-    wlansta: {{ merged_vars.mikrotik_exporter.features.wlansta | string | lower }}
-    wlanif: {{ merged_vars.mikrotik_exporter.features.wlanif | string | lower }}
+    bgp: {{ mikrotik_exporter.features.bgp | string | lower }}
+    dhcp: {{ mikrotik_exporter.features.dhcp | string | lower }}
+    dhcpv6: {{ mikrotik_exporter.features.dhcpv6 | string | lower }}
+    dhcpl: {{ mikrotik_exporter.features.dhcpl | string | lower }}
+    routes: {{ mikrotik_exporter.features.routes | string | lower }}
+    pools: {{ mikrotik_exporter.features.pools | string | lower }}
+    optics: {{ mikrotik_exporter.features.optics | string | lower }}
+    wlansta: {{ mikrotik_exporter.features.wlansta | string | lower }}
+    wlanif: {{ mikrotik_exporter.features.wlanif | string | lower }}

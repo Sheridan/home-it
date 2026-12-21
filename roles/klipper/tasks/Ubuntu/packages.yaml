@@ -23,32 +23,32 @@
     file:
       path: "{{ item }}"
       state: directory
-      owner: "{{ merged_vars.klipper.username }}"
-      group: "{{ merged_vars.klipper.username }}"
+      owner: "{{ klipper.username }}"
+      group: "{{ klipper.username }}"
     loop:
-    - "{{ merged_vars.klipper.source_path }}"
-    - "{{ merged_vars.klipper.virtualenv.path }}"
+    - "{{ klipper.source_path }}"
+    - "{{ klipper.virtualenv.path }}"
 
   - name: Клонируем klipper
     git:
       repo: https://github.com/KevinOConnor/klipper
-      dest: "{{ merged_vars.klipper.source_path }}"
+      dest: "{{ klipper.source_path }}"
     become: yes
-    become_user: "{{ merged_vars.klipper.username }}"
+    become_user: "{{ klipper.username }}"
 
   - name: Создание окружения
     shell:
       cmd: >
         virtualenv
-        --python {{ merged_vars.klipper.virtualenv.python }}
-        {{ merged_vars.klipper.virtualenv.path }}
-      creates: "{{ merged_vars.klipper.virtualenv.path }}/pyvenv.cfg"
+        --python {{ klipper.virtualenv.python }}
+        {{ klipper.virtualenv.path }}
+      creates: "{{ klipper.virtualenv.path }}/pyvenv.cfg"
     become: yes
-    become_user: "{{ merged_vars.klipper.username }}"
+    become_user: "{{ klipper.username }}"
 
   - name: Install requirements
     pip:
-      requirements: "{{ merged_vars.klipper.source_path }}/scripts/klippy-requirements.txt"
-      virtualenv: "{{ merged_vars.klipper.virtualenv.path }}"
+      requirements: "{{ klipper.source_path }}/scripts/klippy-requirements.txt"
+      virtualenv: "{{ klipper.virtualenv.path }}"
     become: yes
-    become_user: "{{ merged_vars.klipper.username }}"
+    become_user: "{{ klipper.username }}"

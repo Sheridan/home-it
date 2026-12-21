@@ -375,14 +375,6 @@ table ip nat {
       {%- endfor -%}
     {%- endfor -%}
 #}
-{#
-    {% for router_path in merged_vars.router_paths -%}
-      {%- if 'ipv4' in router_path.interface.ip -%}
-    ip saddr {{ networks.home.subnet.ipv4.full }} {{ query('nft', 'as_oif', router_path.interface) }} mark {{ router_path.mark }} counter masquerade comment "Network masquerade through {{ router_path.interface.ifname }} ({{ router_path.interface.name }})"
-    # -#
-      {%- endif -%}
-    {%- endfor -%}
-  #}
 
     {% for external_interface in external_interfaces -%}
       {%- if 'ipv4' in external_interface.ip -%}

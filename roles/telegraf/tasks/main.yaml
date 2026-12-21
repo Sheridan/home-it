@@ -29,7 +29,7 @@
       target:
         name: "{{ inventory_hostname }}_telegraf"
         addr: "{{ '[::1]' if inventory_hostname == 'gate' else inventory_hostname }}"
-        port: "{{ merged_vars.telegraf.listen.port }}"
+        port: "{{ telegraf.listen.port }}"
         job: telegraf
 
   - name: Install telegraf service

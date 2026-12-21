@@ -24,4 +24,4 @@
         - daily
         - delaycompress
         - sharedscripts
-        postrotate: "test -r {{ merged_vars.nginx.pid_file }} && kill -USR1 `cat {{ merged_vars.nginx.pid_file }}`"
+        postrotate: "test -r {{ nginx.pid_file }} && kill -USR1 `cat {{ nginx.pid_file }}`"

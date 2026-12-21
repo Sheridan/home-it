@@ -24,32 +24,32 @@
 
 ## 2. Фаза (a): механический снос (P1) + мёртвый код (P5)
 
-- [ ] 2.1 Self-check'и `merged_vars[ansible_role_name]` → прямое чтение своей переменной
+- [x] 2.1 Self-check'и `merged_vars[ansible_role_name]` → прямое чтение своей переменной
   (wayland, pipewire, ly, kitty, flameshot, hyprland — `tasks/check.yaml`, `load_theme.yaml`);
   комментарий «ключ merged_vars совпадает с именем роли» удалить.
   Verify: `grep -rn "merged_vars\[" roles/` пуст;
   `ansible-playbook deploy-linux-workstations.yaml --check --limit spc` доходит до задач
   проверки бинарников (pass или drift-отчёт — корректно).
-- [ ] 2.2 P1 батч «экспортеры/мониторинг»: mikrotik_exporter, smartctl_exporter,
+- [x] 2.2 P1 батч «экспортеры/мониторинг»: mikrotik_exporter, smartctl_exporter,
   nftables_exporter, wmi_exporter, prometheus (`monitoring`), telegraf — `merged_vars.X` → `X`.
   Verify: `grep -rn "merged_vars\.\(mikrotik_exporter\|smartctl_exporter\|nftables_exporter\|wmi_exporter\|monitoring\|telegraf\)" roles/` пуст;
   дамп-diff: нативные значения == before-дерево.
-- [ ] 2.3 P1 батч «сервисы»: bind, nginx (+`opencode_proxy`-потребители), grafana
+- [x] 2.3 P1 батч «сервисы»: bind, nginx (+`opencode_proxy`-потребители), grafana
   (включая `templates/etc/grafana/qwe`), journald, locale, logrotate, 3proxy
   (`three_proxy`), ntpd-потребитель ntp — ЧАСТИЧНО: только те ссылки, что не требуют
   повышения (ntp читает `ntpd` — это фаза (b), здесь не трогать).
   Verify: grep по ключам батча пуст; дамп-diff идентичен before.
-- [ ] 2.4 P1 батч «приложения»: minecraft, factorio, klipper, octoprint, wiki —
+- [x] 2.4 P1 батч «приложения»: minecraft, factorio, klipper, octoprint, wiki —
   `merged_vars.X` → `X` во всех tasks/templates (включая `.j2` с нестандартными телами).
   Verify: grep пуст; `--syntax-check` затронутых плейбуков; дамп-diff идентичен before.
-- [ ] 2.5 Кросс-хост паттерн: cameras_site, fail2ban, video_processing, neolink —
+- [x] 2.5 Кросс-хост паттерн: cameras_site, fail2ban, video_processing, neolink —
   `hostvars[h].merged_vars` → `hostvars[h]`; `'stream_paths' in hostvars[h].merged_vars`
   → `'stream_paths' in hostvars[h]`; `v_camera: "{{ hostvars[h].merged_vars }}"` →
   `hostvars[h]`. Verify: `grep -rn "merged_vars" roles/cameras_site roles/fail2ban
   roles/video_processing roles/video roles/neolink` пуст;
   `--check --limit gate --tags cameras_site` (или тег роли video_processing в
   deploy-gate/deploy-linux-workstations) проходит.
-- [ ] 2.6 Мёртвый код (P5): удалить блок `router_paths` из
+- [x] 2.6 Мёртвый код (P5): удалить блок `router_paths` из
   `roles/firewall/templates/etc/nftables/nftables.rules.j2` (Jinja-комментарий ~378–386);
   удалить proxy-блок (строки 2–5, 9–17: `proxy3_secrets`, `three_proxy.ports.socks`,
   `external_interfaces_kis`) из `roles/observer/templates/etc/observer/config.yaml.j2`;
@@ -58,7 +58,7 @@
   объявление). Verify: `grep -rn "router_paths\|proxy3_secrets" roles/` пуст;
   рендер-проба observer после удаления = before-baseline байт-в-байт (комментарии не
   рендерятся).
-- [ ] 2.7 Gate фазы (a): дамп-diff по всем 10 хостам (нативные == before-дерево по
+- [x] 2.7 Gate фазы (a): дамп-diff по всем 10 хостам (нативные == before-дерево по
   затронутым консёрнам), `python3 -m unittest discover -s tests -v` зелёный,
   `grep -rn "merged_vars" roles/ *.yaml | wc -l` заметно ниже 577. Коммит фазы.
 

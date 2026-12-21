@@ -18,8 +18,8 @@
   # - name: Запускаем скрипт установки
   #   win_shell: |
   #     msiexec /i C:\Windows\Temp\wmi_exporter.msi \
-  #     ENABLED_COLLECTORS={{ merged_vars.wmi_exporter.plugins|join(",") }} \
-  #     LISTEN_PORT={{ merged_vars.wmi_exporter.listen.port }}
+  #     ENABLED_COLLECTORS={{ wmi_exporter.plugins|join(",") }} \
+  #     LISTEN_PORT={{ wmi_exporter.listen.port }}
 
   - name: Устанавливаем
     win_package:
@@ -28,8 +28,8 @@
       arguments:
       - /install
       - /passive
-      - ENABLED_COLLECTORS={{ merged_vars.wmi_exporter.plugins|join(",") }} \
-      - LISTEN_PORT={{ merged_vars.wmi_exporter.listen.port }}
+      - ENABLED_COLLECTORS={{ wmi_exporter.plugins|join(",") }} \
+      - LISTEN_PORT={{ wmi_exporter.listen.port }}
 
   - name: Connect exporter to prometheus
     import_role:
@@ -39,5 +39,5 @@
       target:
         name: "{{ inventory_hostname }}_wmi_exporter"
         addr: "{{ '[::1]' if inventory_hostname == 'gate' else inventory_hostname }}"
-        port: "{{ merged_vars.wmi_exporter.listen.port }}"
+        port: "{{ wmi_exporter.listen.port }}"
         job: wmi_exporter
