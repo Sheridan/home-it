@@ -8,7 +8,7 @@
 
 ### Requirement: Манифест пакетов трёхслойный в репозитории
 
-Желаемое состояние пакетов SHALL храниться в репозитории в трёх слоях: зависимости роли — голый ключ `packages` в `defaults` роли; инструменты хоста — `host_packages` в `host_vars/<host>`; инструменты группы — `group_packages` в `group_vars/<group>`. Слои group/host голого `packages` SHALL NOT определять. Формат записи: `name` (`category/package`), опционально `state` (`present`|`absent`, по умолчанию `present`), `use: {enabled, disabled}`, `unstable`, `x86_as_amd64`.
+Желаемое состояние пакетов SHALL храниться в репозитории в трёх слоях: зависимости роли — голый ключ `packages` в `defaults` роли; инструменты хоста — `host_packages` в `host_vars/<host>`; инструменты группы — `group_packages` в `group_vars/<group>`. Слои group/host голого `packages` SHALL NOT определять. Формат записи: `name` (`category/package`), опционально `state` (`present`|`absent`, по умолчанию `present`), `use: {enabled, disabled}`, `unstable`, `x86_as_amd64`, `check_keyword` (опционально, по умолчанию `yes`; для live-ebuild'ов с `KEYWORDS=""` SHALL ставиться в `false` — keyword-семантика неприменима, сверка дала бы ложный drift).
 
 #### Scenario: Зависимость роли
 
@@ -29,6 +29,11 @@
 
 - **WHEN** запись требует нестабильный keyword или amd64-keyword на x86-хосте (как telegraf)
 - **THEN** формат полей `unstable`/`x86_as_amd64` покрывает ожидание без явного поля `keyword`
+
+#### Scenario: Запись live-ebuild
+
+- **WHEN** в манифесте требуется live-ebuild пакет (`KEYWORDS=""`, например `app-admin/mcp-gentoo`, устанавливаемый через accept_keywords `**`)
+- **THEN** запись содержит `check_keyword: false`, и проверка контролирует установленность и USE без сверки keyword
 
 ### Requirement: Пустой список пакетов проходит проверку
 
