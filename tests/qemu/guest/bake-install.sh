@@ -283,11 +283,17 @@ if [ -L "$MP" ] && [ ! -e "$MP" ]; then
     die "make.profile висит в пустоту: $(readlink "$MP") — профиль отсутствует в снапшоте"
 fi
 
-# shellcheck disable=SC2016  # одинарные кавычки намеренны: тело выполняется в chroot-bash
-chroot "$SYS_MNT" /bin/bash -eu -c '
+# /efi монтируется ДО emerge: ebuild sys-boot/grub-themes-gentoo (зависимость
+# grub) требует смонтированный /efi в pkg_pretend (итерация 14:38). Внутри
+# livecd-chroot нет udev — монтируем устройством, не LABEL.
+# shellcheck disable=SC2029  # $ESP1_PART раскрывается локально намеренно
+# (путь устройства один и тот же в livecd и в её chroot — devtmpfs общий)
+chroot "$SYS_MNT" /bin/bash -eu -c "
+mount '$ESP1_PART' /efi
 emerge --quiet-build sys-kernel/gentoo-sources sys-kernel/dracut sys-boot/grub sys-fs/btrfs-progs
 systemctl enable sshd systemd-networkd serial-getty@ttyS0 2>/dev/null || true
-' || die "emerge/chroot-настройка провалились"
+umount /efi
+" || die "emerge/chroot-настройка провалились"
 
 # Очистка recordfail после успешной загрузки (зеркало production-сервиса
 # grub-recordfail-clear, фаза 7; spec system/boot-layout D7): без очистки
