@@ -72,13 +72,12 @@ check "livecd-фаза: диагностика+фикс через serial" true
 
 # --- 4. извлечь livecd и перезагрузиться в починенную систему -----------------
 step "T8: QMP eject livecd + system_reset"
-# диагностика: ошибку eject печатаем (урок матрицы #2 23.12 00:31 —
-# «eject не сработал» без текста был недиагностируем)
-EJECT_ERR=""
-EJECT_ERR="$(qmp eject '{"device": "drv-rescue"}' 2>&1)" \
-    || { printf '[WARN] eject drv-rescue: %s — пробуем ide-cd\n' "$EJECT_ERR" >&2
-         EJECT_ERR="$(qmp eject '{"device": "ide-cd"}' 2>&1)" \
-         || printf '[WARN] eject второй путь не сработал: %s — reset с CD\n' "$EJECT_ERR" >&2; }
+# force=true обязателен: root живущей livecd — squashfs НА CD, трей заперт
+# running-системой, qemu без force отвечает «locked and force was not
+# specified» (урок матрицы #3, 23.12 01:43). Fallback на «ide-cd» бесперспективен:
+# у -device ide-cd нет id=, в QMP такое имя не найти.
+EJECT_ERR="$(qmp eject '{"device": "drv-rescue", "force": true}' 2>&1)" \
+    || printf '[WARN] eject drv-rescue (force): %s — reset с CD\n' "$EJECT_ERR" >&2
 guest_reboot
 check "ssh после rescue-загрузки (починенная main-запись)" wait_ssh 420
 CMDLINE="$(guest_ssh 'cat /proc/cmdline')"
