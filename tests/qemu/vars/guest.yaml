@@ -13,9 +13,8 @@ kernel:
   boot_path: /boot
   critical_symbols:
     - BTRFS_FS         # root на btrfs-пуле
-    - SATA_AHCI        # «флешки» (SATA-эмуляция)
-    - VIRTIO_PCI       # пул-диски (virtio-blk)
-    - VIRTIO_BLK
+    - SATA_AHCI        # пул-диски и «флешки» (SATA-эмуляция)
+    - VIRTIO_PCI       # сеть гостя (virtio-net)
     - VIRTIO_NET       # сеть гостя (ssh/ansible)
     - SERIAL_8250      # console=ttyS0
   forbid_y: []         # out-of-tree модулей у полигона нет

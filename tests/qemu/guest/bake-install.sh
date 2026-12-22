@@ -19,7 +19,10 @@
 # Выход: 0 — успех. Протокол с хостом (bake-drive.py):
 #   manifest — между __MANIFEST_BEGIN__/__MANIFEST_END__;
 #   последняя строка — __BAKE_RC__=<код>.
-set -eu
+set -Eeu
+# ERR-trap: строка+код на stderr (stderr НЕ захватывается $() — диагностика
+# доживает до консоли даже внутри command substitution)
+trap 'printf "[bake] ОШИБКА: строка %s, код %s, команда: %s\n" "$LINENO" "$?" "$BASH_COMMAND" >&2' ERR
 
 MODEL=""
 POOL_SERIALS=""
@@ -53,7 +56,9 @@ BUILDSTAMP=""
 
 log() { printf '[bake %s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 die() {
-    log "ОШИБКА: $*"
+    # stderr — чтобы вывод НЕ захватывался $(...) вызывающей стороны
+    # (урок итерации 13:23: die внутри $() терял диагностику)
+    printf '[bake %s] ОШИБКА: %s\n' "$(date +%H:%M:%S)" "$*" >&2
     printf '__BAKE_RC__=1\n'
     exit 1
 }
@@ -62,7 +67,12 @@ die() {
 # деструктивная цель — только через QTST-allowlist (второй замок guards).
 resolve_by_serial() {
     local serial="$1" dev
-    dev="$(find_disk_by_serial "$serial")" || die "диск с серийником $serial не найден"
+    if ! dev="$(find_disk_by_serial "$serial")" || [ -z "$dev" ]; then
+        # диагностика: что вообще видит lsblk (серийники/транспорт)
+        printf '[bake] диагностика: lsblk -o NAME,SIZE,TRAN,SERIAL:\n' >&2
+        lsblk -o NAME,SIZE,TRAN,SERIAL >&2 2>&1 || true
+        die "диск с серийником $serial не найден"
+    fi
     assert_test_disk "$serial" || die "отказ: $serial вне allowlist QTST-*"
     printf '%s\n' "$dev"
 }
@@ -79,6 +89,11 @@ if command -v dhcpcd >/dev/null 2>&1; then
 else
     udhcpc -t 5 -n >/dev/null 2>&1 || die "DHCP-клиент не поднял сеть"
 fi
+
+# ранняя диагностика дисков (итерация 13:23: непонятно, видны ли QTST-
+# серийники гостю — дамп в лог до всяких мутаций)
+log "диагностика дисков (lsblk)"
+lsblk -o NAME,SIZE,TRAN,SERIAL,LABEL >&2 || true
 
 # --- 2. резолв дисков ---------------------------------------------------------
 # (намеренное word-splitting списка серийников)

@@ -72,14 +72,15 @@ def main():
     in_manifest = False
     deadline = time.monotonic() + args.bake_timeout
     rc = None
-    tail = ""
+    tail = ""  # только НЕЗАвершённая последняя строка (иначе дубли в логе)
     while time.monotonic() < deadline:
         data = con.read(1.0)
         if not data:
             continue
         text = tail + data
-        tail = text[-256:]
-        for line in text.splitlines():
+        lines = text.split("\n")
+        tail = lines[-1]
+        for line in lines[:-1]:
             if line.startswith("__MANIFEST_BEGIN__"):
                 in_manifest = True
                 continue

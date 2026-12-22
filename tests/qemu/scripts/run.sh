@@ -81,7 +81,7 @@ vm_firmware_args "$topology" "$RUN_DIR" QEMU_ARGS
 # серийники детерминированы именами файлов баз (pool-N -> QTST-POOL-N)
 i=0
 for f in "$BASES"/pool-*.qcow2; do
-    vm_disk_args "$RUN_DIR/$(basename -- "$f")" "QTST-POOL-$i" virtio "" QEMU_ARGS
+    vm_disk_args "$RUN_DIR/$(basename -- "$f")" "QTST-POOL-$i" sata "" QEMU_ARGS
     i=$((i + 1))
 done
 i=0

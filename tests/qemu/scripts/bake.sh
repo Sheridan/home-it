@@ -114,7 +114,7 @@ while [ "$i" -lt "$QTO_FLASH_COUNT" ]; do
     FLASH_SERIALS="$FLASH_SERIALS QTST-FLASH-$i"
     i=$((i + 1))
 done
-say "пул:${POOL_SERIALS} флешки:${FLASH_SERIALS}"
+say "пул:${POOL_SERIALS# } флешки:${FLASH_SERIALS# }"
 
 # --- 5. запуск qemu: livecd (kernel+initrd из ISO) + tools-ISO ----------------
 QEMU_ARGS=()
@@ -122,7 +122,9 @@ vm_qemu_base_args "$model" "$BAKES" QEMU_ARGS
 vm_firmware_args "$model" "$BAKES" QEMU_ARGS || die "прошивка"
 i=0
 while [ "$i" -lt "$QTO_POOL_DISKS" ]; do
-    vm_disk_args "$BASES/pool-$i.qcow2" "QTST-POOL-$i" virtio "" QEMU_ARGS
+    # пул — SATA (ata-серийник виден гостю всегда; ближе к продакшену, чем
+    # virtio — урок итерации 13:23 с virtio-резолвом)
+    vm_disk_args "$BASES/pool-$i.qcow2" "QTST-POOL-$i" sata "" QEMU_ARGS
     i=$((i + 1))
 done
 i=0
@@ -149,7 +151,7 @@ cleanup_qemu() {
 trap cleanup_qemu EXIT
 
 # --- 6. serial-драйвер: логин + запуск guest-скрипта + manifest ---------------
-GUEST_CMD="mkdir -p /mnt/tools && mount -o ro \"\$(blkid -t LABEL=TOOLS -o device | head -1)\" /mnt/tools && sh /mnt/tools/guest/bake-install.sh --model $model --pool-serials \"$POOL_SERIALS\" --flash-serials \"$FLASH_SERIALS\" --tools-dir /mnt/tools --stage3 /mnt/tools/$STAGE3_NAME --firmware ${QTO_FIRMWARE:-ovmf} >/dev/console 2>&1"
+GUEST_CMD="mkdir -p /mnt/tools && mount -o ro \"\$(blkid -t LABEL=TOOLS -o device | head -1)\" /mnt/tools && bash /mnt/tools/guest/bake-install.sh --model $model --pool-serials \"${POOL_SERIALS# }\" --flash-serials \"${FLASH_SERIALS# }\" --tools-dir /mnt/tools --stage3 /mnt/tools/$STAGE3_NAME --firmware ${QTO_FIRMWARE:-ovmf} >/dev/console 2>&1"
 
 say "serial-драйвер (ожидание shell гостя; bake может идти десятки минут)"
 python3 "$SCRIPT_DIR/bake-drive.py" \
