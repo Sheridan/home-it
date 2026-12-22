@@ -5,8 +5,6 @@
     dns:
       aliases:
         - flsun
-        - flsun_onvif
-        - octoprint
     mac: "dc:a6:32:ec:a9:45"
     duid: "00:02:00:00:ab:11:ef:54:e7:a7:4e:21:17:2a"
     ip: "{{ query('ship', 'ip', 42) | first }}"

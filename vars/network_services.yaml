@@ -303,10 +303,6 @@ network_services:
     ports:
     - 9999
     - 5228
-  homed:
-    name: HOMEd
-    ports:
-    - 8042
   vsegpt:
     name: vsegpt
     ports:

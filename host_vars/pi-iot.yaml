@@ -1,10 +1,6 @@
 ---
   network:
   - name: "Internal ethernet"
-    dns:
-      aliases:
-      - nodered
-      - homed
     ifname: "internal_0"
     mac: "dc:a6:32:c5:0a:3b"
     duid: "00:04:63:8d:9e:ac:fb:18:1c:cc:5d:81:32:03:8c:bc:ca:5a"
@@ -30,6 +26,4 @@
 
   mqtt_port: 1883
 
-  mosquitto_mqtt_port: "{{ mqtt_port }}"
   iot_user: iot
-  nodered_port: 1880

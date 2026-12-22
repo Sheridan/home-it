@@ -53,13 +53,4 @@
 
   mqtt_port: 1883
 
-  mosquitto_mqtt_port: "{{ mqtt_port }}"
   iot_user: iot
-  nodered_port: 1880
-
-  homed_port: /dev/ttyAMA0
-  homed_frontend_port: 8081
-  homed_mqtt_port: 1883
-  homed_channel: 26
-  homed_data_root: /var/lib/homed
-  homed_user: iot
