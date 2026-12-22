@@ -18,7 +18,8 @@ guest_ssh "set -e
 mountpoint -q /efi || mount /efi
 cp /efi/grub/grub.cfg /root/grub.cfg.bak
 sed -i '0,/console=ttyS0/s|console=ttyS0|console=ttyS0 panic=-1|' /efi/grub/grub.cfg
-grep -c 'panic=-1' /efi/grub/grub.cfg | grep -q '^1$'"
+grep -c 'panic=-1' /efi/grub/grub.cfg | grep -q '^1$'
+sync"
 check "main-запись с panic=-1" guest_ssh "grep -q 'panic=-1' /efi/grub/grub.cfg"
 
 # 2) ребут: main паникует -> авто-перезапуск -> recordfail=1 => default=safety

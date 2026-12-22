@@ -51,7 +51,8 @@ guest_ssh "set -e
 mountpoint -q /efi || mount /efi
 sed -i 's/$KVER-$OLD_STAMP/$KVER-$NEW_STAMP/g' /efi/grub/grub.cfg
 sed -i 's/qtst.entry=main/qtst.entry=main qtst.buildstamp=$NEW_STAMP/' /efi/grub/grub.cfg
-grub-script-check /efi/grub/grub.cfg"
+grub-script-check /efi/grub/grub.cfg
+sync"
 check "grub-script-check нового cfg" guest_ssh "mountpoint -q /efi || mount /efi; grub-script-check /efi/grub/grub.cfg"
 
 # 4) ребут -> загрузка с новой main-записи

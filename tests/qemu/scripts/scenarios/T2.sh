@@ -19,7 +19,8 @@ guest_ssh "set -e
 mountpoint -q /efi || mount /efi
 cp /efi/grub/grub.cfg /root/grub.cfg.bak
 sed -i '0,/linux (\$root)\/root\/boot\/vmlinuz/s|linux (\$root)/root/boot/vmlinuz|linux (\$root)/root/boot/MISSING-vmlinuz|' /efi/grub/grub.cfg
-grep -q 'MISSING-vmlinuz' /efi/grub/grub.cfg"
+grep -q 'MISSING-vmlinuz' /efi/grub/grub.cfg
+sync"
 check "main-запись сломана (MISSING-vmlinuz)" guest_ssh "grep -q MISSING-vmlinuz /efi/grub/grub.cfg"
 
 # 2) ребут: main падает (file not found) -> fallback=1 -> esp-fb грузится

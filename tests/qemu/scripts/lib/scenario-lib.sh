@@ -78,6 +78,11 @@ PY
 }
 
 guest_reboot() {
+    # best-effort sync перед сбросом: FAT/ext4 page-cache мог не слиться —
+    # жёсткий reset его теряет (урок 22.12: T1 — sed grub.cfg без sync ->
+    # GRUB прочитал старый cfg). ssh мёртв -> || true (T8: livecd без ssh,
+    # синкается сам в своём сценарном блоке).
+    guest_ssh "sync" 2>/dev/null || true
     qmp system_reset >/dev/null
 }
 
