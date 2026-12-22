@@ -180,6 +180,23 @@ emerge --quiet-build sys-kernel/gentoo-sources sys-kernel/dracut sys-boot/grub s
 systemctl enable sshd systemd-networkd serial-getty@ttyS0 2>/dev/null || true
 ' || die "emerge/chroot-настройка провалились"
 
+# Очистка recordfail после успешной загрузки (зеркало production-сервиса
+# grub-recordfail-clear, фаза 7; spec system/boot-layout D7): без очистки
+# каждая перезагрузка стартовала бы с safety-записи.
+cat > "$SYS_MNT/etc/systemd/system/grub-recordfail-clear.service" <<'UNIT'
+[Unit]
+Description=Clear GRUB recordfail after successful boot
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/grub-editenv /efi/grub/grubenv unset recordfail
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+chroot "$SYS_MNT" systemctl enable grub-recordfail-clear.service >/dev/null 2>&1 || true
+
 # --- 7. ядро -------------------------------------------------------------------
 log "ядро: localyesconfig + чистка (kernel-bootstrap.sh)"
 # shellcheck disable=SC2016  # тело намеренно в одинарных кавычках: выполняется в chroot-bash
@@ -235,28 +252,39 @@ cp /boot/initramfs-$KVER-$BUILDSTAMP.img /boot/initramfs-$KVER-$BUILDSTAMP.img.s
 # Кандидат (b) T7 по умолчанию: main читает подтом через путь (root)/root/boot
 # (GRUB видит btrfs-subvol как каталог FS-tree). T7 (5.7) сравнит кандидатов.
 log "grub: рендер grub.cfg"
+# Зеркало production-шаблона (roles/grub2/.../grub.cfg.j2): load_env+recordfail
+# (D7: предыдущая загрузка не завершилась -> default=safety), fallback=1
+# (file not found -> переход на следующую запись — штатная деградация D1).
 cat > "$SYS_MNT/root/grub-testbed.cfg" <<GCFG
+if [ -s \$prefix/grubenv ]; then
+  load_env
+fi
 set timeout=5
-set default=0
+set fallback=1
+if [ "x\${recordfail}" = "x1" ]; then
+  set default=2
+else
+  set default=0
+fi
 menuentry "main (pool btrfs subvol root)" {
-    search --fs-uuid --set=root $POOL_UUID
     set recordfail=1
     save_env recordfail
-    linux (root)/root/boot/vmlinuz-$KVER-$BUILDSTAMP root=UUID=$POOL_UUID rootflags=subvol=root rw console=ttyS0,115200n8
+    search --fs-uuid --set=root $POOL_UUID
+    linux (root)/root/boot/vmlinuz-$KVER-$BUILDSTAMP root=UUID=$POOL_UUID rootflags=subvol=root rw console=ttyS0,115200n8 qtst.entry=main
     initrd (root)/root/boot/initramfs-$KVER-$BUILDSTAMP.img
 }
 menuentry "esp-fb (вторая флешка)" {
-    search --label ESPQTST2 --set=fb
     set recordfail=1
     save_env recordfail
-    linux (fb)/boot/vmlinuz-$KVER-$BUILDSTAMP root=UUID=$POOL_UUID rootflags=subvol=root rw console=ttyS0,115200n8
+    search --label ESPQTST2 --set=fb
+    linux (fb)/boot/vmlinuz-$KVER-$BUILDSTAMP root=UUID=$POOL_UUID rootflags=subvol=root rw console=ttyS0,115200n8 qtst.entry=esp-fb
     initrd (fb)/boot/initramfs-$KVER-$BUILDSTAMP.img
 }
 menuentry "safety (предыдущая сборка)" {
-    search --fs-uuid --set=root $POOL_UUID
     set recordfail=1
     save_env recordfail
-    linux (root)/root/boot/vmlinuz-$KVER-$BUILDSTAMP.safety root=UUID=$POOL_UUID rootflags=subvol=root rw console=ttyS0,115200n8
+    search --fs-uuid --set=root $POOL_UUID
+    linux (root)/root/boot/vmlinuz-$KVER-$BUILDSTAMP.safety root=UUID=$POOL_UUID rootflags=subvol=root rw console=ttyS0,115200n8 qtst.entry=safety
     initrd (root)/root/boot/initramfs-$KVER-$BUILDSTAMP.img.safety
 }
 GCFG

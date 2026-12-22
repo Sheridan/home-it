@@ -72,13 +72,13 @@ def main():
     in_manifest = False
     deadline = time.monotonic() + args.bake_timeout
     rc = None
-    tail = b""
+    tail = ""
     while time.monotonic() < deadline:
         data = con.read(1.0)
         if not data:
             continue
-        text = (tail + data).decode("utf-8", "replace")
-        tail = text[-256:].encode("utf-8")
+        text = tail + data
+        tail = text[-256:]
         for line in text.splitlines():
             if line.startswith("__MANIFEST_BEGIN__"):
                 in_manifest = True

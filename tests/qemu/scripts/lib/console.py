@@ -27,10 +27,10 @@ class Console:
                 if time.monotonic() > deadline:
                     raise TimeoutError(f"serial-сокет недоступен: {path}")
                 time.sleep(0.2)
-        self.buf = b""
+        self.buf = ""
 
     def read(self, timeout):
-        """Прочитать что есть до timeout сек; вернуть новый байты."""
+        """Прочитать что есть до timeout сек; вернуть новый текст (str)."""
         end = time.monotonic() + timeout
         got = b""
         self.sock.setblocking(False)
@@ -40,13 +40,12 @@ class Console:
                 if not chunk:
                     raise ConnectionError("serial-соединение закрыто qemu")
                 got += chunk
-                self.buf = b""
                 break
             except BlockingIOError:
                 if time.monotonic() > end:
                     break
                 time.sleep(0.05)
-        return got
+        return got.decode("utf-8", "replace")
 
     def wait_for(self, pattern, timeout, echo=None):
         """Ждать regex в потоке (сквозной буфер). Вернуть matched str;
@@ -58,15 +57,15 @@ class Console:
             if data:
                 self.buf += data
                 if echo is not None:
-                    echo(data.decode("utf-8", "replace"))
+                    echo(data)
                 m = rx.search(self.buf)
                 if m:
                     # буфер обнуляем ПОСЛЕ совпадения (хвост не теряем критично
                     # для сценариев: маркеры не пересекаются)
-                    self.buf = b""
+                    self.buf = ""
                     return m.group(0)
             if time.monotonic() > end:
-                tail = self.buf[-2000:].decode("utf-8", "replace")
+                tail = self.buf[-2000:]
                 raise TimeoutError(
                     f"wait_for({pattern!r}) таймаут {timeout}s; хвост: ...{tail}")
 

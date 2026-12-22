@@ -122,23 +122,22 @@ vm_qemu_base_args "$model" "$BAKES" QEMU_ARGS
 vm_firmware_args "$model" "$BAKES" QEMU_ARGS || die "прошивка"
 i=0
 while [ "$i" -lt "$QTO_POOL_DISKS" ]; do
-    vm_disk_args "$BASES/pool-$i.qcow2" "QTST-POOL-$i" "" QEMU_ARGS
+    vm_disk_args "$BASES/pool-$i.qcow2" "QTST-POOL-$i" virtio "" QEMU_ARGS
     i=$((i + 1))
 done
 i=0
 while [ "$i" -lt "$QTO_FLASH_COUNT" ]; do
-    vm_disk_args "$BASES/flash-$i.qcow2" "QTST-FLASH-$i" "" QEMU_ARGS
+    vm_disk_args "$BASES/flash-$i.qcow2" "QTST-FLASH-$i" sata "" QEMU_ARGS
     i=$((i + 1))
 done
 QEMU_ARGS+=(
-    -cdrom "$ISO"
-    -drive "file=$TOOLS_ISO,if=none,id=drv-tools,format=raw,media=cdrom,readonly=on"
-    -device "ide-cd,drive=drv-tools"
-    -boot order=d
+    -boot "order=d"
     -kernel "$BAKES/iso-boot/vmlinuz"
     -initrd "$BAKES/iso-boot/initrd.img"
     -append "dokeymap nodhcp root=live:CDLABEL=$CDLABEL rd.live.dir=/ rd.live.squashimg=image.squashfs cdroot console=tty0 console=ttyS0,115200n8"
 )
+vm_cdrom_args "$ISO" QEMU_ARGS livecd
+vm_cdrom_args "$TOOLS_ISO" QEMU_ARGS tools
 say "запуск qemu (bake)"
 "${QEMU_ARGS[@]}" || die "qemu не стартовал (см. $logf)"
 

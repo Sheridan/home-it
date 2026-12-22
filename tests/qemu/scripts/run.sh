@@ -1,0 +1,164 @@
+#!/bin/bash
+# run.sh — прогон сценария полигона: overlay из баз -> qemu -> inventory ->
+# сценарий -> report.json (openspec change kernel-update-automation, задача
+# 5.4; spec tests/qemu-testbed «Прогоны через overlay-файлы с откатом к базе»).
+#
+# Использование: tests/qemu/scripts/run.sh <test-id> [--topology <model>]
+#                   [--cdrom <iso>] [--timeout <сек>]
+#   <test-id>    идентификатор прогона (T1, T2, ...; сценарий —
+#                scripts/scenarios/<test-id>.sh)
+#   --topology   модель баз (default: ai)
+#   --cdrom      подключить ISO и грузиться с него (сценарий T8: rescue)
+#   --timeout    ожидание ssh гостя (default: 300)
+#
+# Артефакты прогона: .qemu/runs/<id>/: overlays (qcow2 поверх баз RO),
+# serial.log, qemu.pid, inventory.ini, scenario.log, steps.log, report.json.
+# Откат: scripts/clean.sh <id> (удаление overlay-артефактов — база цела).
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+# shellcheck source=/dev/null
+source "$SCRIPT_DIR/lib/guards.sh"
+# shellcheck source=/dev/null
+source "$SCRIPT_DIR/lib/topo.sh"
+# shellcheck source=/dev/null
+source "$SCRIPT_DIR/lib/vm.sh"
+
+require_host
+
+test_id="${1:-}"; shift || true
+topology="ai"
+cdrom=""
+ssh_timeout=300
+no_wait=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --topology) topology="$2"; shift 2 ;;
+        --cdrom) cdrom="$2"; shift 2 ;;
+        --timeout) ssh_timeout="$2"; shift 2 ;;
+        --no-wait) no_wait=1; shift ;;
+        *) printf 'run.sh: неизвестный аргумент: %s\n' "$1" >&2; exit 2 ;;
+    esac
+done
+[ -n "$test_id" ] || { printf 'использование: %s <test-id> [--topology m] [--cdrom iso] [--timeout N]\n' "$(basename -- "$0")" >&2; exit 2; }
+
+eval "$(topo_eval "$topology")"
+BASES="$REPO_ROOT/.qemu/bases/$topology"
+RUN_DIR="$REPO_ROOT/.qemu/runs/$test_id"
+[ -d "$BASES" ] || { printf 'run.sh: нет баз топологии %s — сначала bake.sh\n' "$topology" >&2; exit 1; }
+[ -e "$RUN_DIR" ] && { printf 'run.sh: прогон уже существует: %s (clean.sh %s)\n' "$RUN_DIR" "$test_id" >&2; exit 1; }
+
+scenario="$SCRIPT_DIR/scenarios/$test_id.sh"
+[ -f "$scenario" ] || { printf 'run.sh: нет сценария: %s\n' "$scenario" >&2; exit 1; }
+
+mkdir -p "$RUN_DIR"
+
+# --- 1. свободный порт из диапазона топологии --------------------------------
+read -r port_lo port_hi <<< "$QTO_HOSTFWD_RANGE"
+SSH_PORT=""
+for ((p = port_lo; p <= port_hi; p++)); do
+    if ! ss -ltn "sport = :$p" 2>/dev/null | grep -q LISTEN; then
+        SSH_PORT="$p"
+        break
+    fi
+done
+[ -n "$SSH_PORT" ] || { printf 'run.sh: нет свободного порта в %s..%s\n' "$port_lo" "$port_hi" >&2; exit 1; }
+
+# --- 2. overlays из баз (базы RO; изменения — только сюда) --------------------
+mk_overlay() { # <base.qcow2> <overlay.qcow2>
+    qemu-img create -f qcow2 -F qcow2 -b "$1" "$2" >/dev/null
+}
+for f in "$BASES"/pool-*.qcow2 "$BASES"/flash-*.qcow2; do
+    mk_overlay "$f" "$RUN_DIR/$(basename -- "$f")"
+done
+
+# --- 3. qemu ------------------------------------------------------------------
+QEMU_ARGS=()
+export QEMU_SSH_PORT="$SSH_PORT"
+vm_qemu_base_args "$topology" "$RUN_DIR" QEMU_ARGS
+vm_firmware_args "$topology" "$RUN_DIR" QEMU_ARGS
+# серийники детерминированы именами файлов баз (pool-N -> QTST-POOL-N)
+i=0
+for f in "$BASES"/pool-*.qcow2; do
+    vm_disk_args "$RUN_DIR/$(basename -- "$f")" "QTST-POOL-$i" virtio "" QEMU_ARGS
+    i=$((i + 1))
+done
+i=0
+for f in "$BASES"/flash-*.qcow2; do
+    vm_disk_args "$RUN_DIR/$(basename -- "$f")" "QTST-FLASH-$i" sata "" QEMU_ARGS
+    i=$((i + 1))
+done
+if [ -n "$cdrom" ]; then
+    vm_cdrom_args "$cdrom" QEMU_ARGS rescue
+    QEMU_ARGS+=(-boot order=d)
+fi
+"${QEMU_ARGS[@]}" || { printf 'run.sh: qemu не стартовал\n' >&2; exit 1; }
+
+# --- 4. inventory (ansible — consumer полигона; inventory репо не трогаем) ----
+cat > "$RUN_DIR/inventory.ini" <<INV
+[qemu]
+guest-$topology ansible_host=127.0.0.1 ansible_port=$SSH_PORT ansible_user=root
+
+[qemu:vars]
+ansible_ssh_common_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5'
+INV
+
+# --- 5. ожидание ssh гостя -----------------------------------------------------
+# --no-wait: сценарии, стартующие с livecd (T8) — ssh в livecd нет, сценарий
+# управляет прогоном через serial/QMP сам.
+ssh_ok=0
+if [ "$no_wait" -eq 1 ]; then
+    ssh_ok=-1  # не ожидали; сценарий решает сам
+else
+    deadline=$((SECONDS + ssh_timeout))
+    while [ $SECONDS -lt $deadline ]; do
+        if ssh -i "$HOME/.ssh/id_ed25519" -p "$SSH_PORT" \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+            -o ConnectTimeout=3 -o BatchMode=yes root@127.0.0.1 true 2>/dev/null; then
+            ssh_ok=1
+            break
+        fi
+        sleep 3
+    done
+fi
+
+# --- 6. сценарий ----------------------------------------------------------------
+started="$(date -Is)"
+rc=0
+{
+    printf 'run.sh: старт %s (topology=%s ssh_port=%s ssh_ok=%s)\n' "$started" "$topology" "$SSH_PORT" "$ssh_ok"
+} | tee "$RUN_DIR/scenario.log"
+if [ "$ssh_ok" -eq 1 ] || [ "$ssh_ok" -eq -1 ]; then
+    RUN_DIR="$RUN_DIR" MODEL="$topology" SSH_PORT="$SSH_PORT" \
+    SSH_KEY="$HOME/.ssh/id_ed25519" REPO_ROOT="$REPO_ROOT" \
+        bash "$scenario" >>"$RUN_DIR/scenario.log" 2>&1 || rc=$?
+else
+    printf 'run.sh: ssh гостя не поднялся за %ss — сценарий не запущен\n' "$ssh_timeout" \
+        | tee -a "$RUN_DIR/scenario.log"
+    rc=124
+fi
+finished="$(date -Is)"
+
+# --- 7. report.json --------------------------------------------------------------
+python3 - "$RUN_DIR/report.json" "$test_id" "$topology" "$started" "$finished" "$rc" <<'PY'
+import json
+import sys
+
+path, test_id, topology, started, finished, rc = sys.argv[1:7]
+data = {
+    "test_id": test_id,
+    "topology": topology,
+    "started": started,
+    "finished": finished,
+    "exit_code": int(rc),
+    "status": "pass" if int(rc) == 0 else "fail",
+}
+with open(path, "w", encoding="utf-8") as f:
+    json.dump(data, f, ensure_ascii=False, indent=2)
+    f.write("\n")
+PY
+
+printf 'run.sh: %s -> %s (rc=%d); откат: clean.sh %s\n' \
+    "$test_id" "$([ "$rc" -eq 0 ] && echo PASS || echo FAIL)" "$rc" "$test_id"
+exit "$rc"

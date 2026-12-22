@@ -48,12 +48,14 @@ vm_firmware_args() {
     esac
 }
 
-# vm_disk_args <file.qcow2> <QTST-серийник> [mode: ""|readonly|removable] <array-name>
-# SATA (ide-hd): серийник виден гостю в lsblk SERIAL — по нему работают
-# guards (allowlist QTST-*) и резолв без sdX (правило D8).
+# vm_disk_args <file.qcow2> <QTST-серийник> <bus: virtio|sata> [mode] <array-name>
+# серийник виден гостю в lsblk SERIAL — по нему работают guards (allowlist
+# QTST-*) и резолв без sdX (правило D8).
+# sata: свой ahci-контроллер на диск (порт .0) — «эмуляция флешки» (D9);
+# virtio: пул-диски (производительность; серийник тоже виден).
 # shellcheck disable=SC2178  # nameref на массив вызывающего — ложное срабатывание
 vm_disk_args() {
-    local file="$1" serial="$2" mode="${3:-}" arr="$4" extra=""
+    local file="$1" serial="$2" bus="$3" mode="${4:-}" arr="$5" extra=""
     local -n _a="$arr"
     case "$mode" in
         readonly) extra="readonly=on" ;;
@@ -63,23 +65,37 @@ vm_disk_args() {
     esac
     local drv="file=$file,if=none,id=drv-$serial,format=qcow2"
     [ -n "$extra" ] && drv="$drv,$extra"
-    _a+=(
-        -drive "$drv"
-        -device "ide-hd,drive=drv-$serial,serial=$serial"
-    )
+    _a+=(-drive "$drv")
+    case "$bus" in
+        virtio)
+            # id=vblk-<serial> — сценарии T4/T5 делают device_del по нему
+            _a+=(-device "virtio-blk-pci,drive=drv-$serial,serial=$serial,id=vblk-$serial")
+            ;;
+        sata)
+            _a+=(
+                -device "ahci,id=ahci-$serial"
+                # id=hd-<serial> — сценарий T4 делает device_del по нему
+                -device "ide-hd,drive=drv-$serial,bus=ahci-$serial.0,serial=$serial,id=hd-$serial"
+            )
+            ;;
+        *)
+            printf 'vm_disk_args: неизвестная шина: %s\n' "$bus" >&2
+            return 1
+            ;;
+    esac
 }
 
-# vm_cdrom_args <file.iso> <array-name> [mode: ""|readonly]
-# shellcheck disable=SC2178,SC2054  # nameref-массив; "order=d" — не список
+# vm_cdrom_args <file.iso> <array-name> [id-суффикс]
+# SATA CD-ROM на своём ahci (второй -cdrom/qemu legacy-шине не доверяем).
+# shellcheck disable=SC2178,SC2054  # nameref-массив; перечисление аргументов
 vm_cdrom_args() {
-    local file="$1" arr="$2" mode="${3:-readonly}" extra="readonly=on"
+    local file="$1" arr="$2" sfx="${3:-cd0}"
     local -n _a="$arr"
-    [ "$mode" = "rw" ] && extra=""
     _a+=(
-        -cdrom "$file"
-        -boot "order=${QEMU_BOOT_ORDER:-d}"
+        -drive "file=$file,if=none,id=drv-$sfx,format=raw,media=cdrom,readonly=on"
+        -device "ahci,id=ahci-$sfx"
+        -device "ide-cd,drive=drv-$sfx,bus=ahci-$sfx.0"
     )
-    : "$extra"
 }
 
 # vm_qemu_base_args <model> <run_dir> <array-name>
