@@ -334,7 +334,12 @@ make -C /usr/src/linux -j6 || exit 1
 make -C /usr/src/linux modules_install || exit 1
 ' || die "сборка ядра провалилась"
 
-KVER="$(chroot "$SYS_MNT" make -C /usr/src/linux kernelrelease)"
+# --no-print-directory: без него make печатает "Entering directory" в тот
+# же поток, и KVER превращается в мусор (итерация 15:32: установка
+# артефактов упала на невалидном пути /boot/vmlinuz-<мусор>-<stamp>);
+# tail -1 — страховка на случай служебных строк в stdout
+KVER="$(chroot "$SYS_MNT" make --no-print-directory -C /usr/src/linux kernelrelease 2>/dev/null | tail -1 | tr -d '[:space:]')"
+[ -n "$KVER" ] || die "не удалось определить kernelrelease"
 BUILDSTAMP="$(date +%Y_%m_%d-%H_%M_%S)"
 log "ядро: kver=$KVER stamp=$BUILDSTAMP"
 
