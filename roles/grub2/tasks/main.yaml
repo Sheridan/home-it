@@ -6,3 +6,15 @@
       mode: 0644
     notify:
     - update grub2
+
+  # ESP-синхронизация копий kernel+initramfs (openspec change
+  # kernel-update-automation, задача 4.2; design D1/D8; spec system/boot-layout).
+  # Вызов: скилл kernel-update (шаг workflow [5], после сборки) либо вручную
+  # в фазе 7. Только by-id-цели; --dry-run печатает план без мутаций.
+  - name: Деплоим esp-sync.sh
+    copy:
+      src: esp-sync.sh
+      dest: /usr/local/sbin/esp-sync.sh
+      owner: root
+      group: root
+      mode: '0755'
