@@ -73,9 +73,7 @@
           /usr/bin/prometheus
           --config.file=/etc/prometheus/prometheus.yaml
           --storage.tsdb.path=/var/lib/prometheus/metrics
-          --storage.tsdb.retention="{{ prometheus.data_retention }}"
-          --web.console.templates=/etc/prometheus/consoles
-          --web.console.libraries=/etc/prometheus/console_libraries
+          --storage.tsdb.retention.time="{{ prometheus.data_retention }}"
           --web.listen-address=[{{ prometheus.listen.addr }}]:{{ prometheus.listen.port }}
           --web.enable-admin-api
         after:
