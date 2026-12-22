@@ -45,6 +45,9 @@ die() { printf '[bake.sh] ОШИБКА: %s\n' "$*" >&2; exit 1; }
 if [ -d "$BASES" ]; then
     [ "$force" -eq 1 ] || die "базы уже существуют: $BASES (или --force)"
     say "--force: удаляю существующие базы"
+    # базы после bake read-only ВМЕСТЕ с каталогом (chmod -R a-w) — rm внутри
+    # каталога без write-бита падает «Отказано в доступе» (итерация 16:49)
+    chmod -R u+w -- "$BASES" 2>/dev/null || true
     rm -rf -- "$BASES"
 fi
 mkdir -p "$BASES"
