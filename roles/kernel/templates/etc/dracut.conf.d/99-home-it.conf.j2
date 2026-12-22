@@ -1,0 +1,19 @@
+# управляется Ansible: роль kernel (openspec change kernel-update-automation).
+# per-host dracut-конфигурация (design D5); схема — roles/kernel/README.md.
+# На хосте НЕ править: роль вернёт состояние git.
+# Файл читается последним (drop-in с префиксом 99-*) и перекрывает
+# /etc/dracut.conf и /usr/lib/dracut/dracut.conf.d/*.conf.
+{% set d = kernel.dracut | default({}) %}
+hostonly="{{ d.hostonly | default('no') }}"
+{% if d.add_drivers | default([]) | length > 0 %}
+add_drivers+=" {{ d.add_drivers | join(' ') }} "
+{% endif %}
+{% if d.force_drivers | default([]) | length > 0 %}
+force_drivers+=" {{ d.force_drivers | join(' ') }} "
+{% endif %}
+{% if d.early_microcode is defined %}
+early_microcode="{{ d.early_microcode }}"
+{% endif %}
+{% if d.microcode_image_dir is defined %}
+early_microcode_image_dir="{{ d.microcode_image_dir }}"
+{% endif %}

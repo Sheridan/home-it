@@ -64,6 +64,17 @@
     # Целевой путь /boot (задача 2.2; design D1). T7-итог — отдельная правка
     # после qemu. Сейчас /boot — ext2 на USB-флешке; миграция на btrfs — фаза 7.3.
     boot_path: /boot
+    # dracut-конфигурация (design D5; задача 3.3). Миграция genkernel ->
+    # dracut — фаза 7.3 (установка dracut через mcp-gentoo до apply).
+    # early_microcode "yes": /boot/amd-uc.img из sys-kernel/linux-firmware
+    # (на gate присутствует, проверено read-only 2026-12-22);
+    # CONFIG_MICROCODE=y — defconfig/gate.config.
+    dracut:
+      hostonly: "no"
+      add_drivers: [btrfs]
+      force_drivers: []
+      early_microcode: "yes"
+      microcode_image_dir: /boot
 
   zsh:
     theme: "gentoo"

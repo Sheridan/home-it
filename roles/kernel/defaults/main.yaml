@@ -1,0 +1,17 @@
+---
+# Роль kernel v2 — манифест пакетов (spec system/package-manifest).
+#
+# Голый top-level `packages` — ожидания зависимостей роли на хосте.
+# Ansible пакеты НЕ устанавливает (AGENTS.md правило 1): манифест —
+# детектор drift; установка/починка — через mcp-gentoo с разрешением
+# оператора. Проверка — задачи «packages |» в tasks/main.yaml
+# (паттерн roles/video: set_fact + include без vars — ленивые vars
+# затеняют манифест роли, см. комментарий в roles/portage/tasks/
+# check_packages.yaml).
+#
+# Дерева `kernel:` здесь НЕТ намеренно: host_vars полностью заменяют
+# одноимённые top-level ключи defaults (replace-слияние) — схема дерева
+# документируется в roles/kernel/README.md, код роли использует | default(...).
+packages:
+- name: sys-kernel/dracut
+  state: present

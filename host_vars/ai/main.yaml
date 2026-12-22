@@ -42,6 +42,18 @@
     # на btrfs-пуле. Итог T7 (схема GRUB↔btrfs-subvol) внесётся отдельной
     # правкой после qemu. Схема и оговорки — roles/kernel/README.md.
     boot_path: /boot
+    # dracut-конфигурация (design D5; задача 3.3) — шаблон
+    # /etc/dracut.conf.d/99-home-it.conf. hostonly "no" — full-режим принят
+    # как есть (универсальность важнее размера). force_drivers gpu_unlock:
+    # пакет sys-kernel/gpu-unlock делает то же (gpu-unlock.conf) — дубль
+    # намеренный (самодостаточность роли). early_microcode: /boot/intel-uc.img
+    # из sys-firmware/intel-microcode (CONFIG_MICROCODE=y — defconfig/ai.config).
+    dracut:
+      hostonly: "no"
+      add_drivers: [btrfs]
+      force_drivers: [gpu_unlock]
+      early_microcode: "yes"
+      microcode_image_dir: /boot
 
   zsh:
     theme: "gentoo"

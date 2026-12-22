@@ -13,6 +13,15 @@
     # Целевой путь /boot (задача 2.2; design D1). T7-итог — отдельная правка
     # после qemu. TODO (7.4): сверить с фактической топологией после инспекции.
     boot_path: /boot
+    # dracut-конфигурация (design D5; задача 3.3). TODO (7.4): после инспекции
+    # определить вендора CPU и источник микрокода — сейчас early_microcode "no"
+    # (не угадываем). add_drivers btrfs — по grub2.yaml хоста (root fs btrfs).
+    dracut:
+      hostonly: "no"
+      add_drivers: [btrfs]
+      force_drivers: []
+      early_microcode: "no"
+      microcode_image_dir: /boot
 
   zsh:
     theme: "gentoo"

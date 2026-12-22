@@ -57,6 +57,18 @@ kernel:
   cfg_extra_entries:
   - title: <имя записи в меню>
     options: [...]            # доп. параметры командной строки ядра
+
+  # dracut-конфигурация (design D5; задача 3.3) — шаблон
+  # /etc/dracut.conf.d/99-home-it.conf; drop-in с префиксом 99-* dracut
+  # читает последним, поэтому перекрывает /etc/dracut.conf и
+  # /usr/lib/dracut/dracut.conf.d/*.conf (порядок: dropindirs_sort по
+  # basename, см. /usr/sbin/dracut).
+  dracut:
+    hostonly: "no"|"yes"        # D5: стартовый full-режим («no») для всех хостов
+    add_drivers: [...]          # btrfs везде
+    force_drivers: [...]        # gpu_unlock — ai
+    early_microcode: "yes"|"no"
+    microcode_image_dir: /boot  # -> опция dracut early_microcode_image_dir
 ```
 
 ### Значения по хостам (снято read-only 2026-12-22)
@@ -129,6 +141,39 @@ SATA_AHCI, NVME_CORE, NIC хоста, USB_XHCI** — все `=y`; провал �
 контроллеров — из hw-аудита задачи 3.2 (для ai уже известен: r8169 (RTL8125),
 e1000e (I219-V), xHCI PCH + ASMedia ASM2142/3142 + ASM3242, NVMe —
 `AI/ai/kernel.md` §9; на хостах hw-аудит снимается lspci/lscpu read-only).
+
+## dracut (design D5; задача 3.3)
+
+Роль управляет `/etc/dracut.conf.d/99-home-it.conf` (шаблон
+`templates/etc/dracut.conf.d/99-home-it.conf.j2`); значение — в `kernel.dracut`
+host_vars. Манифест роли (`defaults/main.yaml`) объявляет `sys-kernel/dracut`
+— детектор drift; установка на gate — через mcp-gentoo до фазы 7.3
+(AGENTS.md правило 1: Ansible пакеты не устанавливает).
+
+| хост | hostonly | add_drivers | force_drivers | early_microcode | источник microcode |
+|---|---|---|---|---|---|
+| ai | no (full — принят как есть) | btrfs | gpu_unlock | yes | /boot/intel-uc.img (sys-firmware/intel-microcode) |
+| spc | no (D5: стартовый full; перекрывает рукописный main-conf) | btrfs | — | yes | /boot/intel-uc.img |
+| gate | no | btrfs | — | yes | /boot/amd-uc.img (sys-kernel/linux-firmware; на gate есть) |
+| eee-linux | no | btrfs | — | no (TODO 7.4) | ? |
+
+Заметки:
+
+- **CONFIG_MICROCODE=y** проверен во всех трёх defconfig — механизм early microcode (dracut ищет образы `early_microcode_image_name` в
+  `early_microcode_image_dir`, default `/boot`) работоспособен.
+- **gpu_unlock (ai):** пакет `sys-kernel/gpu-unlock` сам ставит
+  `force_drivers+=" gpu_unlock "` (`/usr/lib/dracut/dracut.conf.d/
+  gpu-unlock.conf` — без номера, читается после `10-gpu-unlock.conf` с
+  omit_drivers). Дубль force_drivers в роли — намеренный: самодостаточность
+  конфигурации (role owns the config), эффект идемпотентен.
+- **spc:** рукописный `/etc/dracut.conf` (hostonly="yes", install_items
+  iwlwifi/intel-ibt firmware) ролью пока НЕ поглощается — drop-in перекрывает
+  только свои ключи; поглощение install_items и итоговое решение — фаза 7.2.
+- **gate:** genkernel-хуков в kernel-install нет (проверено read-only
+  2026-12-22); задачи «genkernel prepare» в роли — страховка целевого
+  состояния. Снос genkernel-пакета и /etc/genkernel.conf — фаза 7.3.
+- initramfs-размер: контроль только sanity-гейтом [1 МБ, 512 МБ] (D5, Non-Goals:
+  оптимизация размера не цель); 141 МБ на ai — легитимны (GSP-прошивки).
 
 ## Параметры загрузочной схемы (задача 2.2)
 

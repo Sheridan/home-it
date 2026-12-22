@@ -1,22 +1,106 @@
 ---
-  - name: Setup kernel scripts
-    template:
-      src: "{{ item }}.j2"
-      dest: "/{{ item }}"
-      owner: root
-      group: root
-      mode: 0744
-    loop:
-    - usr/src/build.sh
-    - usr/src/configure.sh
+# Роль kernel v2 (openspec change kernel-update-automation, задачи 3.3–3.6).
+#
+# Принципы:
+# - git — источник правды конфигурации ядра (D3): defconfig хоста разворачивается
+#   в дерево исходников как есть; olddefconfig при сборке (скрипт kernel-build.sh,
+#   задача 3.4) — не дрейф конфига, а артефакт сборки;
+# - dracut под управлением роли (D5): /etc/dracut.conf.d/99-home-it.conf из
+#   шаблона; drop-in читается последним и перекрывает рукописный /etc/dracut.conf;
+# - v1-артефакты роли (/usr/src/build.sh, /usr/src/configure.sh) удаляются —
+#   их заменяют kernel-build.sh (3.4) и конфиг из git; ручные скрипты хоста
+#   (build-cloned.sh и пр.) роли не принадлежат — чистка фазы 7;
+# - пакеты: манифест — детектор drift (AGENTS.md правило 1), установка через
+#   mcp-gentoo; проверка — последней задачей (после показа диффов).
+#
+# Схема per-host дерева kernel: — roles/kernel/README.md.
+# Развёртывание на хосты — фаза 7 (check-first → разрешение оператора → apply).
 
-  - name: Setup kernel options
-    lineinfile:
-      path: /usr/src/linux/.config
-      regexp: '^(# )?{{ item.option }}='
-      line: '{{ item.option }}={{ item.value }}'
-      backup: yes
-    loop:
-      - { option: 'CONFIG_LOCALVERSION', value: '".Sheridan.home.{{ inventory_hostname }}"' }
-      - { option: 'CONFIG_LOCALVERSION_AUTO', value: 'y' }
-      - { option: 'CONFIG_DEFAULT_HOSTNAME', value: '"{{ inventory_hostname }}"' }
+- name: kernel config | есть ли defconfig хоста в роли
+  stat:
+    path: "{{ role_path }}/defconfig/{{ inventory_hostname }}.config"
+  register: kernel_defconfig
+  delegate_to: localhost
+
+- name: kernel config | разворачиваем .config из git в дерево исходников
+  copy:
+    src: "defconfig/{{ inventory_hostname }}.config"
+    dest: /usr/src/linux/.config
+    owner: root
+    group: root
+    mode: '0644'
+    backup: yes
+  when: kernel_defconfig.stat.exists
+  # eee-linux: defconfig отсутствует (хост offline, TODO задача 7.4) — пропуск.
+  # Дрейф .config хоста vs git виден в --check --diff (spec system/kernel-config:
+  # «дрейф устраняется повторной выкаткой, расхождение фиксируется в выводе»).
+
+- name: kernel scripts | удаляем v1-скрипты старой роли
+  file:
+    path: "/usr/src/{{ item }}"
+    state: absent
+  loop:
+  - build.sh
+  - configure.sh
+
+- name: kernel scripts | деплоим kernel-bootstrap.sh
+  copy:
+    src: kernel-bootstrap.sh
+    dest: /usr/local/sbin/kernel-bootstrap.sh
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: dracut | каталог /etc/dracut.conf.d
+  file:
+    path: /etc/dracut.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: dracut | разворачиваем /etc/dracut.conf.d/99-home-it.conf
+  template:
+    src: etc/dracut.conf.d/99-home-it.conf.j2
+    dest: /etc/dracut.conf.d/99-home-it.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+# Подготовка gate к миграции genkernel -> dracut (design D5, задача 7.3).
+# На 2026-12-22 genkernel-хуков в kernel-install на gate не обнаружено
+# (проверено read-only) — задачи-страховка целевого состояния: хуки genkernel
+# конфликтовали бы с dracut-потоком initramfs. Сам genkernel-пакет и
+# /etc/genkernel.conf — снос в фазе 7.3 (через mcp-gentoo, не ролью).
+- name: genkernel prepare | ищем genkernel-хуки kernel-install
+  find:
+    paths:
+    - /usr/lib/kernel/install.d
+    - /etc/kernel/postinst.d
+    patterns: ['*genkernel*']
+  register: kernel_genkernel_hooks
+
+- name: genkernel prepare | отключаем найденные genkernel-хуки
+  file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ kernel_genkernel_hooks.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+  when: kernel_genkernel_hooks.files | length > 0
+
+# Манифест пакетов роли (sys-kernel/dracut) — последней задачей: диффы
+# конфигурации уже показаны, а drift (напр. dracut не установлен на gate)
+# роняет прогон с отчётом — установка через mcp-gentoo до фазы 7.3.
+- name: packages | готовим манифест к проверке
+  set_fact:
+    packages_to_check: "{{ packages }}"
+  tags:
+  - packages
+
+- name: packages | проверяем необходимые пакеты
+  include_role:
+    name: portage
+    tasks_from: check_packages
+  tags:
+  - packages

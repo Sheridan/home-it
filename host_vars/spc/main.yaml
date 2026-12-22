@@ -31,6 +31,16 @@
     # после qemu. Текущее состояние (live-ядро на ESP, btrfs-копия протухла)
     # устраняется в фазе 7.2. Схема — roles/kernel/README.md.
     boot_path: /boot
+    # dracut-конфигурация (design D5; задача 3.3). hostonly "no" — стартовый
+    # full-режим (D5) перекрывает рукописный /etc/dracut.conf (hostonly="yes"):
+    # drop-in 99-* читается последним. install_items (iwlwifi/ibt firmware) из
+    # рукописного конфига сохраняются до поглощения ролью (фаза 7.2).
+    dracut:
+      hostonly: "no"
+      add_drivers: [btrfs]
+      force_drivers: []
+      early_microcode: "yes" # /boot/intel-uc.img (sys-firmware/intel-microcode)
+      microcode_image_dir: /boot
 
   zsh:
     theme: "gentoo"
