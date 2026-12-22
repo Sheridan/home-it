@@ -254,6 +254,28 @@ DHCP=yes
 NET
 
 log "chroot: emerge базового набора (долго)"
+# portage-дерево: stage3 его НЕ содержит (итерация 14:34: repos.conf
+# указывает на пустой /var/db/repos/gentoo, make.profile битый) — скачиваем
+# snapshot (~50МБ) на livecd и распаковываем в систему до emerge
+if [ ! -d "$SYS_MNT/var/db/repos/gentoo" ]; then
+    log "portage: snapshot (distfiles.gentoo.org)"
+    curl -sfL --retry 3 --max-time 900 -o /tmp/portage.tar.xz \
+        https://distfiles.gentoo.org/snapshots/portage-latest.tar.xz \
+        || die "скачивание portage-snapshot провалилось"
+    mkdir -p "$SYS_MNT/var/db/repos"
+    # снапшот распаковывается как portage/ — репо в repos.conf живёт как gentoo/
+    tar -xJf /tmp/portage.tar.xz -C "$SYS_MNT/var/db/repos/" \
+        || die "распаковка portage-snapshot провалилась"
+    [ -d "$SYS_MNT/var/db/repos/portage" ] \
+        || die "portage-snapshot распакован некорректно (нет portage/)"
+    mv "$SYS_MNT/var/db/repos/portage" "$SYS_MNT/var/db/repos/gentoo"
+    rm -f /tmp/portage.tar.xz
+    [ -d "$SYS_MNT/var/db/repos/gentoo/profiles" ] \
+        || die "portage-snapshot распакован некорректно (нет profiles/)"
+fi
+# make.profile: симлинк на дерево (stage3 приносит битый/отсутствующий)
+ln -sfn /var/db/repos/gentoo/make.profile "$SYS_MNT/etc/portage/make.profile"
+
 # shellcheck disable=SC2016  # одинарные кавычки намеренны: тело выполняется в chroot-bash
 chroot "$SYS_MNT" /bin/bash -eu -c '
 emerge --quiet-build sys-kernel/gentoo-sources sys-kernel/dracut sys-boot/grub sys-fs/btrfs-progs
