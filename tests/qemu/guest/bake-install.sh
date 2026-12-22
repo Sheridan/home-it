@@ -255,7 +255,8 @@ NET
 
 log "chroot: emerge базового набора (долго)"
 # portage-дерево: stage3 его НЕ содержит (итерация 14:34: repos.conf
-# указывает на пустой /var/db/repos/gentoo, make.profile битый) — скачиваем
+# указывает на пустой /var/db/repos/gentoo; симлинк make.profile при этом
+# корректен — он указывал на ещё не распакованное дерево) — скачиваем
 # snapshot (~50МБ) на livecd и распаковываем в систему до emerge
 if [ ! -d "$SYS_MNT/var/db/repos/gentoo" ]; then
     log "portage: snapshot (distfiles.gentoo.org)"
@@ -273,8 +274,14 @@ if [ ! -d "$SYS_MNT/var/db/repos/gentoo" ]; then
     [ -d "$SYS_MNT/var/db/repos/gentoo/profiles" ] \
         || die "portage-snapshot распакован некорректно (нет profiles/)"
 fi
-# make.profile: симлинк на дерево (stage3 приносит битый/отсутствующий)
-ln -sfn /var/db/repos/gentoo/make.profile "$SYS_MNT/etc/portage/make.profile"
+# make.profile: НЕ перенаправляем — stage3 приносит корректный относительный
+# симлинк на profiles/default/linux/amd64/23.0/systemd (итерация 14:37:
+# мой ln -sfn на /var/db/repos/gentoo/make.profile ЗАМЕНЯЛ его битым —
+# в снапшоте такого файла нет). Проверяем, что симлинк не висит в пустоту:
+MP="$SYS_MNT/etc/portage/make.profile"
+if [ -L "$MP" ] && [ ! -e "$MP" ]; then
+    die "make.profile висит в пустоту: $(readlink "$MP") — профиль отсутствует в снапшоте"
+fi
 
 # shellcheck disable=SC2016  # одинарные кавычки намеренны: тело выполняется в chroot-bash
 chroot "$SYS_MNT" /bin/bash -eu -c '
