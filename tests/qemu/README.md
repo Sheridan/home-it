@@ -66,8 +66,11 @@ scripts/bake.sh <model>             # 2. установка Gentoo с livecd в 
                                     #    «флешки» → manifest.yaml → базы RO
 scripts/run.sh T2                   # 3. overlay баз → qemu (serial+qmp+hostfwd) →
                                     #    inventory.ini → сценарий T2 → report.json
+scripts/run.sh ROLE                 # 3'. прогон роли kernel на госте (5.6):
+                                    #    check-first → apply → верификация
 scripts/clean.sh T2                 # 4. откат: overlay удалены — система снова база
 scripts/matrix.sh                   # 5. T1-T6,T8 подряд на UEFI-топологии
+scripts/scenarios/T7.sh             #    (T7 — отдельный эксперимент, run.sh T7)
 ```
 
 Каждый прогон получает собственный каталог `.qemu/runs/<id>/` (logs, overlays,
