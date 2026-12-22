@@ -73,30 +73,35 @@ def main():
     deadline = time.monotonic() + args.bake_timeout
     rc = None
     tail = ""  # только НЕЗАвершённая последняя строка (иначе дубли в логе)
-    while time.monotonic() < deadline:
-        data = con.read(1.0)
-        if not data:
-            continue
-        text = tail + data
-        lines = text.split("\n")
-        tail = lines[-1]
-        for line in lines[:-1]:
-            if line.startswith("__MANIFEST_BEGIN__"):
-                in_manifest = True
+    try:
+        while time.monotonic() < deadline:
+            data = con.read(1.0)
+            if not data:
                 continue
-            if line.startswith("__MANIFEST_END__"):
-                in_manifest = False
-                continue
-            if in_manifest:
-                manifest_lines.append(line)
-            m = re.match(r"__BAKE_RC__=(\d+)", line)
-            if m:
-                rc = int(m.group(1))
+            text = tail + data
+            lines = text.split("\n")
+            tail = lines[-1]
+            for line in lines[:-1]:
+                if line.startswith("__MANIFEST_BEGIN__"):
+                    in_manifest = True
+                    continue
+                if line.startswith("__MANIFEST_END__"):
+                    in_manifest = False
+                    continue
+                if in_manifest:
+                    manifest_lines.append(line)
+                m = re.match(r"__BAKE_RC__=(\d+)", line)
+                if m:
+                    rc = int(m.group(1))
+                    break
+                if line.startswith("[bake "):
+                    log(line, args.logf)
+            if rc is not None:
                 break
-            if line.startswith("[bake "):
-                log(line, args.logf)
-        if rc is not None:
-            break
+    except ConnectionError as e:
+        # qemu вышел раньше маркера (упал/убит) — не traceback, а diagnose
+        log("serial-поток оборвался: %s (qemu завершился раньше __BAKE_RC__?)" % e,
+            args.logf)
 
     with open(args.manifest_out, "w", encoding="utf-8") as f:
         f.write("\n".join(manifest_lines) + "\n")
