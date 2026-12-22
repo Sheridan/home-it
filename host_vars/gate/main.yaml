@@ -64,6 +64,11 @@
     # Целевой путь /boot (задача 2.2; design D1). T7-итог — отдельная правка
     # после qemu. Сейчас /boot — ext2 на USB-флешке; миграция на btrfs — фаза 7.3.
     boot_path: /boot
+    # Критичные built-in символы (задача 3.5; design D4) — из hw-аудита:
+    # 3x RTL8111/8168/8211->r8169 (роутер: internal/external/bridge),
+    # SATA AHCI, xHCI. NVMe НЕТ (SATA-only машина) — NVME_CORE в списке
+    # отсутствует сознательно. Все =y в defconfig/gate.config проверено.
+    critical_symbols: [BTRFS_FS, SATA_AHCI, R8169, USB_XHCI_HCD, USB_XHCI_PCI]
     # dracut-конфигурация (design D5; задача 3.3). Миграция genkernel ->
     # dracut — фаза 7.3 (установка dracut через mcp-gentoo до apply).
     # early_microcode "yes": /boot/amd-uc.img из sys-kernel/linux-firmware

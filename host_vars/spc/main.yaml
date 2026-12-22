@@ -31,6 +31,10 @@
     # после qemu. Текущее состояние (live-ядро на ESP, btrfs-копия протухла)
     # устраняется в фазе 7.2. Схема — roles/kernel/README.md.
     boot_path: /boot
+    # Критичные built-in символы (задача 3.5; design D4) — из hw-аудита:
+    # RTL8125->r8169, AX210->iwlwifi (WiFi активен, wlp4s0), NVMe PM9A1,
+    # SATA AHCI, xHCI. Все =y в defconfig/spc.config проверено.
+    critical_symbols: [BTRFS_FS, SATA_AHCI, NVME_CORE, R8169, IWLWIFI, USB_XHCI_HCD, USB_XHCI_PCI]
     # dracut-конфигурация (design D5; задача 3.3). hostonly "no" — стартовый
     # full-режим (D5) перекрывает рукописный /etc/dracut.conf (hostonly="yes"):
     # drop-in 99-* читается последним. install_items (iwlwifi/ibt firmware) из

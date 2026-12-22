@@ -42,6 +42,11 @@
     # на btrfs-пуле. Итог T7 (схема GRUB↔btrfs-subvol) внесётся отдельной
     # правкой после qemu. Схема и оговорки — roles/kernel/README.md.
     boot_path: /boot
+    # Критичные built-in символы (задача 3.5; design D4) — из hw-аудита
+    # (lspci/lscpu, журнал doc/kernel-history/2026-12-22): I219-V->e1000e,
+    # RTL8125->r8169, xHCI PCH+ASMedia, NVMe KC3000, SATA AHCI.
+    # Все =y в defconfig/ai.config проверено (kernel-check-builtins.sh).
+    critical_symbols: [BTRFS_FS, SATA_AHCI, NVME_CORE, R8169, E1000E, USB_XHCI_HCD, USB_XHCI_PCI]
     # dracut-конфигурация (design D5; задача 3.3) — шаблон
     # /etc/dracut.conf.d/99-home-it.conf. hostonly "no" — full-режим принят
     # как есть (универсальность важнее размера). force_drivers gpu_unlock:

@@ -58,6 +58,16 @@ kernel:
   - title: <имя записи в меню>
     options: [...]            # доп. параметры командной строки ядра
 
+  # Критичные built-in символы (задача 3.5; design D4) — полный per-host
+  # список из hw-аудита (lspci/lscpu): базовый набор D4 — BTRFS_FS,
+  # SATA_AHCI/NVME_CORE (по железу), NIC хоста, USB_XHCI_HCD/USB_XHCI_PCI.
+  critical_symbols: [BTRFS_FS, SATA_AHCI, ...]
+
+  # In-tree символы, которые не должны быть =y (in-tree аналоги out-of-tree
+  # модулей; сейчас пусто у всех хостов — у nvidia-drivers/gpu_unlock
+  # in-tree аналогов нет, nouveau покрыт политикой видео).
+  forbid_y: []
+
   # dracut-конфигурация (design D5; задача 3.3) — шаблон
   # /etc/dracut.conf.d/99-home-it.conf; drop-in с префиксом 99-* dracut
   # читает последним, поэтому перекрывает /etc/dracut.conf и
@@ -135,12 +145,43 @@ eee-linux — ключа нет (TODO до инспекции 7.4).
 
 ## Критичный built-in чек-лист (design D4; задача 3.5)
 
-После `olddefconfig` роль проверяет `scripts/config --state`: **BTRFS_FS,
-SATA_AHCI, NVME_CORE, NIC хоста, USB_XHCI** — все `=y`; провал — сборка не
-запускается, отчёт оператору (spec system/kernel-config). Полный список NIC/
-контроллеров — из hw-аудита задачи 3.2 (для ai уже известен: r8169 (RTL8125),
-e1000e (I219-V), xHCI PCH + ASMedia ASM2142/3142 + ASM3242, NVMe —
-`AI/ai/kernel.md` §9; на хостах hw-аудит снимается lspci/lscpu read-only).
+Скрипт `roles/kernel/files/kernel-check-builtins.sh` (деплой в
+`/usr/local/sbin`) проверяет через `scripts/config --state` три группы:
+
+1. **Критичные символы `=y`** — список per-host в `kernel.critical_symbols`
+   (из hw-аудита; все значения сверены с defconfig-снапшотами 2026-12-22):
+
+   | хост | список |
+   |---|---|
+   | ai | BTRFS_FS, SATA_AHCI, NVME_CORE, R8169 (RTL8125), E1000E (I219-V), USB_XHCI_HCD, USB_XHCI_PCI |
+   | spc | BTRFS_FS, SATA_AHCI, NVME_CORE, R8169 (RTL8125), IWLWIFI (AX210, WiFi активен), USB_XHCI_HCD, USB_XHCI_PCI |
+   | gate | BTRFS_FS, SATA_AHCI, R8169 (3×RTL8111/8168/8211 — роутер), USB_XHCI_HCD, USB_XHCI_PCI (**без NVMe** — SATA-only машина) |
+   | eee-linux | TODO (7.4) — список пуст: задача роли пропускается |
+
+2. **Политика NOUVEAU** по `hardware.video`:
+   - `nvidia`: `CONFIG_DRM_NOUVEAU=y` ЗАПРЕЩЁН (built-in нельзя забленить
+     без пересборки — грабля инцидента 2026-12-19); spec допускает `=n` или
+     `=m` (D4 рекомендует `=n`; `=m` — warning);
+   - `nouveau`: `=y` запрещён; `=m` разрешён; символ отсутствует — PASS с
+     warning (headless-хост с выключенной DRM-подсистемой, напр. gate:
+     `# CONFIG_DRM is not set`, nouveau в рантайме не загружен — проверка
+     2026-12-22). Толкование задокументировано: spec запрещает built-in,
+     отсутствие built-in не нарушает;
+   - `none`: политика не применяется.
+
+3. **`forbid_y`** — in-tree символы, которые не должны быть `=y` (in-tree
+   аналоги out-of-tree модулей, spec: «всегда модули»). Сейчас пусто у всех
+   хостов: у nvidia-drivers/gpu_unlock in-tree аналогов нет; nouveau покрыт
+   политикой видео.
+
+Задача роли: после развёртывания defconfig — прогон против
+`/usr/src/linux/.config`; rc=1 роняет прогон («развёртывание неуспешно,
+сборка ядра не запускается» — spec system/kernel-config). В `--check` mode
+command-задача пропускается. Самостоятельная верификация (задача 3.5, без
+apply на хост): скрипт против конфигов репозитория `roles/kernel/defconfig/
+<host>.config` (read-only; `scripts/config` берётся из дерева на хосте):
+на намеренно испорченной копии — падение с внятным отчётом; на ai/spc/gate —
+проход.
 
 ## dracut (design D5; задача 3.3)
 

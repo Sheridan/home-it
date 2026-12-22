@@ -54,8 +54,34 @@
   - kernel-bootstrap.sh
   - kernel-build.sh
   - kernel-retention.sh
+  - kernel-check-builtins.sh
   # kernel-build.sh/kernel-retention.sh — пайплайн сборки v2 (задача 3.4):
   # make -> modules_install -> dracut -> гейты -> retention N=2+safety.
+  # kernel-check-builtins.sh — чек-лист built-in политики (задача 3.5).
+
+- name: kernel config | built-in чек-лист (критичные символы + политика NOUVEAU)
+  command:
+    argv:
+    - /usr/local/sbin/kernel-check-builtins.sh
+    - --tree
+    - /usr/src/linux
+    - --video
+    - "{{ 'nvidia' if 'nvidia' in (hardware.video | default([])) else ('nouveau' if 'nouveau' in (hardware.video | default([])) else 'none') }}"
+    - --critical
+    - "{{ (kernel.critical_symbols | default([])) | join(' ') }}"
+    - --forbid-y
+    - "{{ (kernel.forbid_y | default([])) | join(' ') }}"
+  register: kernel_builtins
+  changed_when: false
+  when: (kernel.critical_symbols | default([])) | length > 0
+  # Скрипт read-only (scripts/config --state); провал (rc=1) роняет прогон —
+  # «развёртывание неуспешно, сборка не запускается» (spec system/kernel-config).
+  # В --check mode command-задача пропускается; верификация против конфигов
+  # репозитория — самостоятельным прогоном скрипта (задача 3.5).
+  # forbid_y: список in-tree символов-аналогов out-of-tree модулей; на текущих
+  # хостах пуст (у nvidia-drivers/gpu_unlock in-tree аналогов нет, nouveau
+  # покрыт политикой видео).
+  # when: хосты без критичного списка (eee-linux — TODO 7.4) пропускаются.
 
 - name: dracut | каталог /etc/dracut.conf.d
   file:
