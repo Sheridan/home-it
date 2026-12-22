@@ -2,7 +2,8 @@
 # T5 — отвязка диска пула -> raid1 degraded грузит (задача 5.5;
 # spec tests/qemu-testbed: «degraded-пул -> raid1 грузит»).
 #
-# Механизм: QMP device_del отвязывает virtio-диск QTST-POOL-1; btrfs
+# Механизм: QMP device_del отвязывает SATA-диск QTST-POOL-1 (id=hd-QTST-POOL-1,
+# см. vm_disk_args; пул — SATA, урок итерации 13:23); btrfs
 # raid1 продолжает работать (degraded), перезагрузка с одного устройства
 # пула успешна (metadata raid1: вторая копия на месте).
 set -eu
