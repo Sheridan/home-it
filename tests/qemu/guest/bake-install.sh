@@ -188,7 +188,8 @@ mount -o subvol=root "$POOL0" "$SYS_MNT"
 # на livecd без udev lsblk LABEL/SERIAL пусты (урок итерации 14:33),
 # find_part_by_label здесь неприменим; узлы раздела создаёт devtmpfs.
 prep_flash() { # <dev> <label> <fatid>
-    local dev="$1" label="$2" fatid="$3" part="${dev}1"
+    local dev="$1" label="$2" fatid="$3"
+    local part="${dev}1"
     log "флешка $dev: label=$label, раздел $part"
     wipefs -a "$dev" >/dev/null 2>&1 || true
     if [ "$FIRMWARE" = "seabios" ]; then
