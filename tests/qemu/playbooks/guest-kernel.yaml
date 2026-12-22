@@ -1,0 +1,16 @@
+---
+# Прогон роли kernel v2 на qemu-госте полигона (openspec change
+# kernel-update-automation, задача 5.6; spec tests/qemu-testbed
+# «Ansible — consumer полигона»: роль применяется через inventory,
+# генеримый прогоном (.qemu/runs/<id>/inventory.ini); деплой-плейбуки
+# репозитория не изменяются и qemu-логику не содержат.
+#
+# Запуск: tests/qemu/scripts/run.sh ROLE  (сценарий scenarios/ROLE.sh
+# стартует гостя и вызывает этот плейбук: --check --diff, затем apply).
+- name: kernel v2 на qemu-госте
+  hosts: qemu
+  gather_facts: true
+  vars_files:
+    - ../vars/guest.yaml
+  roles:
+    - kernel

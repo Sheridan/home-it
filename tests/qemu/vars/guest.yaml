@@ -1,0 +1,33 @@
+---
+# Переменные гостя qemu-полигона для прогона роли kernel (задача 5.6).
+# Схема — roles/kernel/README.md; значния — виртуальная аппаратура ВМ
+# (бake: virtio-пул + SATA «флешки», console=ttyS0, без GPU).
+# inventory_hostname гостя = guest-<model> (run.sh) -> defconfig
+# roles/kernel/defconfig/guest-<model>.config (снапшот конфига запечённой
+# базы; отсутствует — задача деплоя конфига пропускается штатно).
+
+hardware:
+  video: []            # в ВМ нет GPU — политика NOUVEAU не применяется
+
+kernel:
+  boot_path: /boot
+  critical_symbols:
+    - BTRFS_FS         # root на btrfs-пуле
+    - SATA_AHCI        # «флешки» (SATA-эмуляция)
+    - VIRTIO_PCI       # пул-диски (virtio-blk)
+    - VIRTIO_BLK
+    - VIRTIO_NET       # сеть гостя (ssh/ansible)
+    - SERIAL_8250      # console=ttyS0
+  forbid_y: []         # out-of-tree модулей у полигона нет
+  out_of_tree: []
+  dracut:
+    hostonly: "yes"
+    early_microcode: "no"   # в ВМ нет CPU-микрокода
+  # «флешки» полигона — QTST-серийники (guards allowlist; реальные серийники
+  # запрещены правилом by-id D8)
+  boot_flashes:
+    - serial: QTST-FLASH-0
+      size: 2G
+    - serial: QTST-FLASH-1
+      size: 2G
+  cfg_extra_entries: []
