@@ -1,0 +1,144 @@
+# Роль `kernel` — v2 (в разработке)
+
+> openspec change: `kernel-update-automation` (specs: system/kernel-config,
+> system/boot-layout, system/kernel-update). Текущее состояние хостов: v1-скрипты
+> (`/usr/src/build.sh`, `/usr/src/configure.sh` — nconfig + genkernel +
+> grub-mkconfig), замена — задачи 3.1–3.6; выкатка на хосты — фаза 7 (каждая:
+> check-first → разрешение оператора → apply).
+
+## Схема per-host kernel-переменных (задача 2.1)
+
+Все переменные — в top-level дереве `kernel:` в `host_vars/<host>/main.yaml`.
+
+**Ловушки слияния (почему схема не в defaults):**
+
+- ansible **не** делает deep-merge переменных с одним именем из разных источников:
+  `kernel:` из host_vars полностью заменяет `kernel:` из defaults роли
+  (проверено экспериментом 2026-12-22). Поэтому defaults роли НЕ держат дерево
+  `kernel:` — схема документируется здесь, код роли использует `| default(...)`.
+- Файлы внутри одного host_vars-каталога тоже сливаются replace-ом (алфавитный
+  порядок: позже — побеждает). Дерево `kernel:` у хоста ровно одно — в `main.yaml`;
+  отдельный `kernel.yaml` заводить нельзя (замолчит `kernel:` из main.yaml).
+  Это же согласуется со стражем `tests/modules/test_vars_layout.py` (раскладка
+  «о ключ — один файл-владелец»).
+
+### Структура
+
+```yaml
+kernel:
+  # legacy v1 (roles/kernel/templates/usr/src/build.sh.j2):
+  # удалить после выкатки роли v2 (фаза 7).
+  genkernel:
+    enabled: yes|no
+    options: [...]            # каждое → genkernel --<option>
+
+  # Загрузочные флешки (design D8; задачи 1.4/2.2). Резолв только по
+  # серийнику/by-id; буквы sdX и порядок подключения запрещены
+  # (spec system/boot-layout). size — объём флешки (partition под ESP//boot).
+  boot_flashes:
+  - serial: <lsblk SERIAL>
+    by_id: /dev/disk/by-id/usb-...   # стабильный путь (серийник закодирован)
+    size: <lsblk SIZE>
+
+  # Out-of-tree модули (design D4; задачи 2.1/3.6). Всегда модули (никогда =y);
+  # пересборка под новое ядро — шаг workflow [5] через mcp-gentoo
+  # (MCP-first, AGENTS.md правило 1); роль только фиксирует expectation.
+  # USE фиксируется в репозитории (spec system/kernel-config), формат — как в
+  # манифестах пакетов (use.enabled/use.disabled).
+  out_of_tree:
+  - atom: <category/package>
+    use:
+      enabled: [...]
+      disabled: [...]
+
+  # Спец-записи загрузки (design D1: записи grub 3..N). Тот же kernel+initramfs,
+  # что у основной записи, плюс доп. cmdline. Генерируемый шаблон — задача 4.1;
+  # ручное писание grub.cfg запрещено (spec system/boot-layout).
+  cfg_extra_entries:
+  - title: <имя записи в меню>
+    options: [...]            # доп. параметры командной строки ядра
+```
+
+### Значения по хостам (снято read-only 2026-12-22)
+
+| хост | прошивка (`grub2.video.uefi`) | `boot_flashes` | `out_of_tree` | `cfg_extra_entries` |
+|---|---|---|---|---|
+| ai | UEFI | 2×7.5G General USB Flash Disk | nvidia-drivers (`-X -tools persistenced`), gpu-unlock (`firmware`) | `module_blacklist=gpu_unlock` |
+| spc | UEFI | 2×57.7G Kingston DataTraveler 3.0 | nvidia-drivers (`kernel-open`) | — |
+| gate | BIOS | JetFlash 1.9G (ext2 /boot) + Transcend 3.7G (shadow, назначение уточнить — фаза 7.3) | — | — |
+| eee-linux | ? (offline) | TODO (задача 7.4) | TODO | — |
+
+Ветку прошивки (UEFI/BIOS) в kernel-переменных НЕ дублируем — она уже живёт в
+`grub2.video.uefi` (host_vars/<host>/grub2.yaml).
+
+**Расхождение USE (разрешить в фазе 7, задача 7.1):** на ai nvidia-drivers
+зафиксированы `-X -tools persistenced` (урок инцидента 19.12: `tools` тянет
+gtk+/X-стек); на spc — только `kernel-open` (ветка 595+ — Open Kernel Module/GSP),
+без `-X -tools`. При канареечной выкатке унифицировать с согласованием оператора.
+USE на хостах (`/etc/portage/package.use/*`) репозиторием пока НЕ управляются —
+записи в host_vars от 2026-12-22 являются отправной точкой фиксирования в repo
+(spec system/kernel-config: «USE-флаги SHALL быть зафиксированы в репозитории»).
+
+## Конфиг ядра: `defconfig/<host>.config` (задача 3.1, design D3)
+
+- Хранение: `roles/kernel/defconfig/<host>.config` — полный нормализованный
+  `.config` на хост (имя файла = `inventory_hostname`). Вариант «base+фрагменты»
+  отклонён (D3): при политике «почти всё =y» полный файл проще верифицировать
+  (`scripts/config --state`), а диффы читаемы после нормализации.
+- Нормализация: сортировка символов по Kconfig, исключение volatile-символов
+  (CONFIG_BUILD_SALT и подобные, меняющиеся при каждой сборке). Идемпотентность
+  (два прогона → идентичный вывод) — проверка задачи 3.1.
+- Bootstrap нового хоста/мажора: `make localyesconfig` с живой системы + чистка
+  (LOCALVERSION="", debug-опции off, CC_OPTIMIZE_FOR_PERFORMANCE=y) + hw-аудит
+  (lspci/lscpu/активные драйверы → чек-лист =y) → коммит в git (задача 3.2).
+- Развёртывание: роль кладёт конфиг, `make olddefconfig` добивает символы новой
+  версии ядра. **Git — источник правды**; хост→git только через предложение
+  (коммит LLM/оператора), автосинка запрещена (spec system/kernel-config).
+- Initial-конфиги (сняты read-only 2026-12-22, нормализованы
+  `tools/normalize-kernel-config.py`; идемпотентность проверена):
+  - `ai.config` — `/boot/config-6.18.68-gentoo` (md5 == `/usr/src/linux/.config`,
+    дерево 6.18.68-gentoo == running);
+  - `spc.config` — `/usr/src/linux/.config` (дерево 6.18.52-gentoo.Sheridan.home.spc
+    == running; `/boot/config-*` для running-версии на spc отсутствует — кладбище
+    старых 6.1.x);
+  - `gate.config` — `/boot/config-6.12.16-gentoo.Sheridan.home.gate` (running).
+  Нормализация: исключён `CONFIG_BUILD_SALT`, убраны пустые строки; порядок
+  Kconfig сохранён. `LOCALVERSION` в initial-снапшотах НЕ тронут (spc/gate — с
+  хост-суффиксами): унификация в `""` (design D7) — отдельная правка фазы 7
+  (задача 7.2), а не искажение исходного состояния.
+
+## `hardware.video` → политика NOUVEAU (design D4; проверка — задача 3.5)
+
+`hardware.video` — список в `host_vars/<host>/hardware.yaml`; конвенция
+`"nvidia" in (hardware.video | default([]))` (та же, что у roles/video):
+
+| `hardware.video` | CONFIG_DRM_NOUVEAU | почему |
+|---|---|---|
+| содержит `nvidia` | MUST `=n` | built-in nouveau нельзя забленить — только пересборка ядра (грабля инцидента 2026-12-19) |
+| содержит `nouveau` | `=m` (только модуль) | built-in конфликтует с out-of-tree nvidia-drivers |
+| ключа нет/пусто | политика не применяется | напр. eee-linux |
+
+Текущее состояние: ai — `[nvidia]`, spc — `[nvidia]`, gate — `[nouveau]`,
+eee-linux — ключа нет (TODO до инспекции 7.4).
+
+## Критичный built-in чек-лист (design D4; задача 3.5)
+
+После `olddefconfig` роль проверяет `scripts/config --state`: **BTRFS_FS,
+SATA_AHCI, NVME_CORE, NIC хоста, USB_XHCI** — все `=y`; провал — сборка не
+запускается, отчёт оператору (spec system/kernel-config). Полный список NIC/
+контроллеров — из hw-аудита задачи 3.2 (для ai уже известен: r8169 (RTL8125),
+e1000e (I219-V), xHCI PCH + ASMedia ASM2142/3142 + ASM3242, NVMe —
+`AI/ai/kernel.md` §9; на хостах hw-аудит снимается lspci/lscpu read-only).
+
+## Параметры загрузочной схемы (задача 2.2)
+
+```yaml
+  boot_path: /boot   # целевой путь в единой схеме (design D1): /boot на btrfs-пуле
+```
+
+- Расхождения текущего состояния (gate: /boot ext2 на USB-флешке; spc: live-ядро
+  на ESP, btrfs-копия протухла) устраняются в фазах 7.2/7.3.
+- Итог T7 (схема GRUB↔btrfs-subvol: boot-подтом / путь `/root/boot` /
+  set-default 256) вносится сюда отдельной правкой после qemu (задачи 2.2/5.7).
+- Опции командной строки ядра НЕ дублируем — живут в `grub2.kernel.options`
+  (roles/grub2, host_vars/<host>/grub2.yaml).

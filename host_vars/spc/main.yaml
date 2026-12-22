@@ -8,6 +8,29 @@
       - no-lvm
       - no-dmraid
       - no-luks
+    # Загрузочные флешки (design D8; задачи 1.4/2.1): резолв только по
+    # серийнику/by-id, буквы sdX запрещены. Серийники сняты read-only
+    # (lsblk -o NAME,SERIAL,SIZE,TRAN) на spc 2026-12-22.
+    boot_flashes:
+    - serial: E0D55EA574A4E82189360267
+      by_id: /dev/disk/by-id/usb-Kingston_DataTraveler_3.0_E0D55EA574A4E82189360267-0:0
+      size: 57.7G
+    - serial: E0D55EA574ADE821893A02A5
+      by_id: /dev/disk/by-id/usb-Kingston_DataTraveler_3.0_E0D55EA574ADE821893A02A5-0:0
+      size: 57.7G
+    # Out-of-tree модули (схема — roles/kernel/README.md; задачи 2.1/3.6).
+    # USE снят read-only из /etc/portage/package.use на 2026-12-22.
+    # Расхождение с ai (-X -tools vs kernel-open) — унифицировать в фазе 7 (7.1).
+    out_of_tree:
+    - atom: x11-drivers/nvidia-drivers
+      use:
+        enabled: [kernel-open] # ветка 595+ — Open Kernel Module (GSP)
+        disabled: []
+    cfg_extra_entries: []
+    # Целевой путь /boot (задача 2.2; design D1). T7-итог — отдельная правка
+    # после qemu. Текущее состояние (live-ядро на ESP, btrfs-копия протухла)
+    # устраняется в фазе 7.2. Схема — roles/kernel/README.md.
+    boot_path: /boot
 
   zsh:
     theme: "gentoo"

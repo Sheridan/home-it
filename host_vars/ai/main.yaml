@@ -9,6 +9,39 @@
       - no-mdadm
       - no-dmraid
       - no-luks
+    # Загрузочные флешки (design D8; задачи 1.4/2.1): резолв только по
+    # серийнику/by-id, буквы sdX запрещены. Перенесено из AI/ai/kernel.md §2
+    # (вне-repo журнал остаётся артефактом, источник правды — repo);
+    # сверено с live lsblk на ai 2026-12-22.
+    boot_flashes:
+    - serial: 56163E2E0CCC19A0 # General USB Flash Disk #1
+      by_id: /dev/disk/by-id/usb-General_USB_Flash_Disk_56163E2E0CCC19A0-0:0
+      size: 7.5G
+    - serial: 5607482E257D664D # General USB Flash Disk #2 (идентичная копия #1)
+      by_id: /dev/disk/by-id/usb-General_USB_Flash_Disk_5607482E257D664D-0:0
+      size: 7.5G
+    # Out-of-tree модули (design D4; задачи 2.1/3.6): всегда модули,
+    # пересборка под новое ядро — через mcp-gentoo (шаг workflow [5]).
+    # USE зафиксирован в repo (spec system/kernel-config); снято read-only
+    # из /etc/portage/package.use на 2026-12-22. Схема — roles/kernel/README.md.
+    out_of_tree:
+    - atom: x11-drivers/nvidia-drivers
+      use:
+        enabled: [persistenced]
+        disabled: [X, tools] # tools тянет gtk+/X-стек — грабля инцидента 19.12
+    - atom: sys-kernel/gpu-unlock
+      use:
+        enabled: [firmware] # GSP-прошивки: initramfs 54→141 МБ — легитимно (design D5)
+        disabled: []
+    # Спец-записи загрузки (design D1: записи 3..N): тот же kernel,
+    # доп. cmdline. Генерируемый шаблон — задача 4.1.
+    cfg_extra_entries:
+    - title: "Ядро без gpu_unlock"
+      options: ["module_blacklist=gpu_unlock"]
+    # Параметры загрузочной схемы (задача 2.2; design D1): целевой путь /boot
+    # на btrfs-пуле. Итог T7 (схема GRUB↔btrfs-subvol) внесётся отдельной
+    # правкой после qemu. Схема и оговорки — roles/kernel/README.md.
+    boot_path: /boot
 
   zsh:
     theme: "gentoo"

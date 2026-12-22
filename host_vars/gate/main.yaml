@@ -45,6 +45,25 @@
       - no-mdadm
       - no-dmraid
       - no-luks
+    # Загрузочные флешки (design D8; задачи 1.4/2.1): резолв только по
+    # серийнику/by-id, буквы sdX запрещены. Серийники сняты read-only
+    # (lsblk -o NAME,SERIAL,SIZE,TRAN) на gate 2026-12-22.
+    # Не путать с KVM vmDisk (серийник 243430005E7) — это кардридер/виртуальный
+    # CD, не загрузочная флешка.
+    boot_flashes:
+    - serial: H41AU7X3 # JetFlash TS2GJF2A — ext2 /boot (миграция на btrfs — фаза 7.3)
+      by_id: /dev/disk/by-id/usb-JetFlash_TS2GJF2A_120_H41AU7X3-0:0
+      size: 1.9G
+    - serial: XFRWL0C5 # Transcend 4GB — shadow-раздел, назначение уточнить (design: инспекция)
+      by_id: /dev/disk/by-id/usb-JetFlash_Transcend_4GB_XFRWL0C5-0:0
+      size: 3.7G
+    # Out-of-tree модули: нет — hardware.video: [nouveau] (драйвер в дереве ядра).
+    # Спец-записей загрузки нет. Схема — roles/kernel/README.md.
+    out_of_tree: []
+    cfg_extra_entries: []
+    # Целевой путь /boot (задача 2.2; design D1). T7-итог — отдельная правка
+    # после qemu. Сейчас /boot — ext2 на USB-флешке; миграция на btrfs — фаза 7.3.
+    boot_path: /boot
 
   zsh:
     theme: "gentoo"

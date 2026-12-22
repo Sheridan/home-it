@@ -2,6 +2,17 @@
   kernel:
     genkernel:
       enabled: no
+    # TODO (задача 7.4): хост offline (проверено 2026-12-22, No route to host).
+    # При появлении в сети — read-only инспекция топологии и серийников
+    # загрузочных флешек, затем занести в boot_flashes по образцу spc/gate/ai.
+    boot_flashes: []
+    # TODO (задача 7.4): out_of_tree/cfg_extra_entries — после инспекции хоста.
+    # Схема — roles/kernel/README.md.
+    out_of_tree: []
+    cfg_extra_entries: []
+    # Целевой путь /boot (задача 2.2; design D1). T7-итог — отдельная правка
+    # после qemu. TODO (7.4): сверить с фактической топологией после инспекции.
+    boot_path: /boot
 
   zsh:
     theme: "gentoo"

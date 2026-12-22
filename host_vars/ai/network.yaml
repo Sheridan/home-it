@@ -1,4 +1,7 @@
 ---
+  # На ai нет пользователя sheridan: root-ключ с spc лежит в root's
+  # authorized_keys; ssh от sheridan@ai — тупик (проверено 2026-12-22).
+  ansible_user: root
   network:
   - name: "Internal"
     ifname: "internal_0"
