@@ -41,14 +41,14 @@ merged-vars-removal, fix-dist-difference-shadowing).
 Vault-файлы ($ANSIBLE_VAULT) и не-YAML пропускаются.
 
 Запуск:
-    python3 -m unittest tests.test_vars_layout -v
+    python3 -m unittest tests.modules.test_vars_layout -v
 """
 import os
 import unittest
 
 import yaml
 
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Консёрны, повышенные в group_vars/all (фаза b, design D7/P2)
 PROMOTED_CONCERNS = ('tor', 'ntpd', 'xorg', 'hyprland')

@@ -8,9 +8,9 @@ r"""
   3. Сообщения о нарушениях не содержат содержимого файлов и значений секретов.
 
 Запуск проверки индекса:
-    python3 -m tests.test_secret_policy
+    python3 -m tests.modules.test_secret_policy
 Тесты:
-    python3 -m unittest tests.test_secret_policy -v
+    python3 -m unittest tests.modules.test_secret_policy -v
 """
 import fnmatch
 import os
@@ -19,7 +19,7 @@ import sys
 import tempfile
 import unittest
 
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 VAULT_PATH = 'vars/vault.yaml'
 VAULT_MAGIC = '$ANSIBLE_VAULT'
@@ -170,7 +170,7 @@ class CheckIndexTests(unittest.TestCase):
 
 if __name__ == '__main__':
     if len(sys.argv) > 1:
-        print('usage: python3 -m tests.test_secret_policy', file=sys.stderr)
+        print('usage: python3 -m tests.modules.test_secret_policy', file=sys.stderr)
         sys.exit(2)
     try:
         root = subprocess.run(

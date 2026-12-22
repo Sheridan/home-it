@@ -7,3 +7,5 @@ vars_plugins/*pyc
 opencode.json
 plugins
 __pycache__/
+# qemu-полигон tests/qemu: runtime-артефакты (образы, iso, логи, отчёты) — вне git
+.qemu/

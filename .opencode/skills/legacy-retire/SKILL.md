@@ -83,7 +83,7 @@ meta-зависимостей других ролей, косвенных упо
 
 Доложить оператору: что перенесено, что удалено, какая запись в LEDGER, что
 состояние хостов НЕ менялось и почистка хостов (если нужна) — отдельная операция
-по workflow/llm-operations. Предложить прогнать `tests/test_secret_policy` и
+по workflow/llm-operations. Предложить прогнать `tests/modules/test_secret_policy` и
 syntax-check (`ansible-playbook --syntax-check`) затронутых плейбуков — read-only.
 
 ## Шаблон WHEN.md

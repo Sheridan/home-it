@@ -7,7 +7,7 @@ Unit-тесты модуля library/portage_state.py (openspec change add-porta
 и поток модуля на mock-vartree (без реального portage и записи на диск).
 
 Тесты:
-    python3 -m unittest tests.test_portage_state -v
+    python3 -m unittest tests.modules.test_portage_state -v
 """
 import contextlib
 import importlib.util
@@ -18,7 +18,7 @@ import sys
 import types
 import unittest
 
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MODULE_PATH = os.path.join(REPO_ROOT, 'library', 'portage_state.py')
 
 _spec = importlib.util.spec_from_file_location('portage_state', MODULE_PATH)

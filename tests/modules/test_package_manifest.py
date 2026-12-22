@@ -14,7 +14,7 @@ r"""
 Vault-файлы ($ANSIBLE_VAULT) и не-YAML пропускаются.
 
 Запуск:
-    python3 -m unittest tests.test_package_manifest -v
+    python3 -m unittest tests.modules.test_package_manifest -v
 """
 import os
 import re
@@ -22,7 +22,7 @@ import unittest
 
 import yaml
 
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 NAME_RE = re.compile(r'^[^/]+/[^/]+$')
 ENTRY_KEYS = {'name', 'state', 'use', 'unstable', 'x86_as_amd64',
