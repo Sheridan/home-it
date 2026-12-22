@@ -1,0 +1,36 @@
+# Топология qemu-полигона: модель `spc` (ветка UEFI).
+# openspec change kernel-update-automation, задача 5.1; design D9.
+#
+# Отличия продакшена spc от полигона (divergences, D9):
+# - продакшен: пул md0raid1 из 2 SATA-дисков + 2×57.7G vfat-флешки с ПОЛНОЙ
+#   копией /boot; полигон: пул 2 диска 40G sparse + 2 «флешки» 2G (копии
+#   kernel+initramfs по схеме C+, а не полная копия /boot);
+# - нет GPU/nvidia-ветки (конфигурационные проверки);
+# - console=ttyS0 в test-cmdline; GRUB_TERMINAL "console serial".
+# Bake-база спc-модели — по требованию (5.3 верифицирует UEFI на ai-модели и
+# BIOS на gate-модели); топология готова к bake/spawn.
+model: spc
+firmware: ovmf
+ovmf:
+  code: /usr/share/edk2/OvmfX64/OVMF_CODE.fd
+  vars_template: /usr/share/edk2/OvmfX64/OVMF_VARS.fd
+resources:
+  cpus: 6
+  memory_mb: 8192
+  accel: kvm
+pool:
+  disks: 2
+  disk_size: 40G
+  serial_prefix: QTST-POOL
+flashes:
+  count: 2
+  size: 2G
+  serial_prefix: QTST-FLASH
+ssh:
+  hostfwd_range: [22000, 22999]
+livecd:
+  url: https://distfiles.gentoo.org/releases/amd64/autobuilds/20261220T170102Z/install-amd64-minimal-20261220T170102Z.iso
+  sha256: 6bef4fe43d80b0c05db6c120553fdb3a2e7e92814a95b53454544bfe19b01ab1
+stage3:
+  url: https://distfiles.gentoo.org/releases/amd64/autobuilds/20261220T170102Z/stage3-amd64-systemd-20261220T170102Z.tar.xz
+  sha256: bdfed0e285455a759ceb224699f0bd0d382a1128cca6807b61e4f79fcf113022

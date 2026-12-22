@@ -1,0 +1,110 @@
+# tests/qemu — qemu-полигон для обкатки загрузки и обновления ядра
+
+Изолированная виртуальная эмуляция топологий хостов (ai/spc/gate): прогон
+изменений boot-схемы и kernel-rolей ДО раскатки на живые хосты. Канонический
+контракт — spec `tests/qemu-testbed` (после archive —
+`openspec/specs/tests/qemu-testbed/spec.md`); контекст — design D9 изменения
+`kernel-update-automation`.
+
+## Раскладка
+
+```
+tests/qemu/                  # git: скрипты, топологии, сценарии, guest-скрипты
+  topologies/{ai,spc,gate}.yaml   # модель хоста: прошивка, пул, флешки, ресурсы
+  scripts/
+    lib/{guards,topo}.sh     # guard-проверки + чтение топологий
+    fetch-livecd.sh          # ISO livecd по URL+sha из топологии -> .qemu/iso/
+    bake.sh                  # установка системы с livecd -> запечённые базы + manifest
+    run.sh <test-id>         # overlay из баз -> qemu -> сценарий -> report.json
+    clean.sh <test-id>       # откат прогона (удаление overlay-артефактов)
+    matrix.sh                # прогон матрицы T1-T6,T8 (UEFI-топология)
+    scenario.sh              # общий каркас сценария (qmp/serial-хелперы)
+  guest/                     # скрипты, запускаемые ВНУТРИ гостя
+    bake-install.sh          # разметка/btrfs/stage3/chroot/ядро/grub (bake)
+    scenario-*.sh            # сценарные шаги внутри гостя
+.qemu/                       # вне git (runtime): iso/, bases/, runs/, logs
+```
+
+Правило изоляции: qemu работает ТОЛЬКО с файлами `.qemu/` (qcow2); сеть гостя —
+user-mode (slirp) + hostfwd для ssh; единственная host-аппаратура — KVM
+(разрешено оператором). Runtime-артефакты (образы, сокеты, логи, inventory,
+отчёты) — в `.qemu/`, git их не видит.
+
+## Топологии (модель → хост)
+
+| модель | firmware | пул | «флешки» | ветка продакшена |
+|---|---|---|---|---|
+| ai    | OVMF (UEFI)   | 2×40G raid1 | 2×2G, QTST-FLASH-* | UEFI, btrfs RAID1 7-dev |
+| spc   | OVMF (UEFI)   | 2×40G raid1 | 2×2G, QTST-FLASH-* | UEFI, mdraid1 2×SATA |
+| gate  | SeaBIOS (BIOS)| 2×40G raid1 | 2×2G, QTST-FLASH-* | BIOS/MBR, 3×SATA, ext2 /boot |
+
+Divergences от продакшена документируются в комментариях топологии (D9): размер
+пула MAY быть меньше живого (семантика raid1 сохранена), «флешки» — SATA-эмуляция
+с QTST-серийниками (USB-mass-storage qemu серийник не отдаёт, а guard-правило
+by-id требует видимого серийника), console=ttyS0 в test-cmdline, нет GPU/nvidia-
+ветки (проверяется конфигурационно), initramfs без nvidia/gpu-unlock firmware.
+
+## Guards (второй замок против реального железа)
+
+1. **Гостевые скрипты** (`source scripts/lib/guards.sh; require_qemu`) падают на
+   реальном хосте с «Этот скрипт предназначен для запуска внутри qemu» (DMI
+   sys_vendor=QEMU ИЛИ systemd-detect-virt != none).
+2. **QTST-allowlist**: деструктивные операции гостевых скриптов — только на
+   устройствах с серийниками `^QTST-` (вторая линия защиты, даже если скрипт
+   запустили внутри чужой ВМ). Реальные серийники отвергаются.
+3. **Хостовые скрипты** (`require_host`) падают при запуске внутри qemu-guest.
+4. `/dev/sdX`-имена запрещены во всех скриптах полигона — только резолв по
+   серийнику (`find_disk_by_serial`) или by-id (правило D8 продакшена).
+
+## Жизненный цикл
+
+```
+scripts/fetch-livecd.sh <model>     # 1. ISO livecd + stage3 в .qemu/iso/ (sha256)
+scripts/bake.sh <model>             # 2. установка Gentoo с livecd в ВМ:
+                                    #    разметка → btrfs raid1 → stage3 → chroot →
+                                    #    ядро (KVM-сборка) → dracut → grub на обе
+                                    #    «флешки» → manifest.yaml → базы RO
+scripts/run.sh T2                   # 3. overlay баз → qemu (serial+qmp+hostfwd) →
+                                    #    inventory.ini → сценарий T2 → report.json
+scripts/clean.sh T2                 # 4. откат: overlay удалены — система снова база
+scripts/matrix.sh                   # 5. T1-T6,T8 подряд на UEFI-топологии
+```
+
+Каждый прогон получает собственный каталог `.qemu/runs/<id>/` (logs, overlays,
+inventory, report.json); удаление прогона возвращает систему в запечённое
+состояние (базы read-only, изменения — только в overlay).
+
+## Ansible — consumer полигона
+
+Роль kernel v2 проверяется на госте через inventory, генеримый прогоном
+(`.qemu/runs/<id>/inventory.ini`, ssh через localhost:port-forward):
+
+```
+ansible-playbook <плейбук> -i .qemu/runs/T1/inventory.ini \
+    --limit guest-ai -e kernel_testbed=true ...
+```
+
+inventory репозитория (`hosts`/`inventory/`) qemu-гостями НЕ пополняется;
+деплой-плейбуки репозитория не знают о qemu.
+
+## Матрица сценариев (spec tests/qemu-testbed)
+
+| id | сценарий | что проверяется |
+|---|---|---|
+| T1 | штатное обновление | полный пайплайн: сборка → ESP-синк → cfg → ребут → валидность |
+| T2 | поломка main-записи | fallback на esp-fb запись (цепочка D1) |
+| T3 | kernel panic при загрузке | recordfail → safety-запись |
+| T4 | отвязка флешки через QMP | загрузка со второй флешки |
+| T5 | отвязка диска пула | raid1 degraded, загрузка работает |
+| T6 | серия из 3 обновлений | retention N=2+safety, safety-копия валидна |
+| T7 | GRUB↔btrfs-subvol | выбор схемы main-пути (задача 5.7, отдельный эксперимент) |
+| T8 | ядро не грузится | livecd → serial-диагностика → chroot-фикс |
+
+Зелёная соответствующая часть матрицы — предусловие миграции живого хоста
+(фаза 7); UEFI-часть — для ai/spc, BIOS-часть (та же матрица на gate-топологии)
+— для gate.
+
+## Зависимости хоста
+
+qemu (KVM), qemu-img, mkfs.fat/mke2fs, OVMF-прошивки (app-emulation/qemu
+firmware-файлы), python3+pyyaml, openssh-client. Хост-разработка: spc.

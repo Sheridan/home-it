@@ -1,0 +1,41 @@
+# Топология qemu-полигона: модель `ai` (ветка UEFI).
+# openspec change kernel-update-automation, задача 5.1; design D9;
+# spec tests/qemu-testbed. Чтение — tests/qemu/scripts/lib/topo.sh.
+#
+# Divergences от продакшена ai (документируются по D9):
+# - пул: 2 виртуальных диска raid1 вместо 7 устройств живого ai
+#   (семантика raid1 сохранена — spec: «Размер пула MAY быть меньше»);
+# - «флешки»: SATA-эмуляция с QTST-* серийниками вместо USB xhci —
+#   guard QTST требует видимости серийника в госте (USB-mass-storage
+#   эмуляция qemu серийник не отдаёт; см. tests/qemu/README.md);
+# - нет GPU/nvidia-ветки (проверяется только конфигурационно);
+# - initramfs без nvidia/gpu-unlock firmware;
+# - test-cmdline гостей: console=ttyS0; GRUB_TERMINAL "console serial"
+#   (рендер grub2.chain.serial_console: true).
+model: ai
+firmware: ovmf # ovmf | seabios
+ovmf:
+  code: /usr/share/edk2/OvmfX64/OVMF_CODE.fd
+  vars_template: /usr/share/edk2/OvmfX64/OVMF_VARS.fd
+resources:
+  cpus: 6
+  memory_mb: 8192
+  accel: kvm # единственное «железо» полигона (подтверждено оператором)
+pool:
+  disks: 2 # 2–3 (design: косметика); raid1 data+metadata
+  disk_size: 40G # sparse qcow2
+  serial_prefix: QTST-POOL
+flashes:
+  count: 2 # идентичные копии (отказ одной не критичен, D1)
+  size: 2G # sparse qcow2
+  serial_prefix: QTST-FLASH
+ssh:
+  hostfwd_range: [22000, 22999] # run.sh берёт свободный порт из диапазона
+livecd:
+  # immutable dated ref (воспроизводимый bake); проверка sha256 — fetch-livecd.sh
+  url: https://distfiles.gentoo.org/releases/amd64/autobuilds/20261220T170102Z/install-amd64-minimal-20261220T170102Z.iso
+  sha256: 6bef4fe43d80b0c05db6c120553fdb3a2e7e92814a95b53454544bfe19b01ab1
+stage3:
+  # профиль systemd (рецепт install-gentoo.md §3.1)
+  url: https://distfiles.gentoo.org/releases/amd64/autobuilds/20261220T170102Z/stage3-amd64-systemd-20261220T170102Z.tar.xz
+  sha256: bdfed0e285455a759ceb224699f0bd0d382a1128cca6807b61e4f79fcf113022
