@@ -4,12 +4,17 @@
 # 5.4; spec tests/qemu-testbed «Прогоны через overlay-файлы с откатом к базе»).
 #
 # Использование: tests/qemu/scripts/run.sh <test-id> [--topology <model>]
-#                   [--cdrom <iso>] [--timeout <сек>]
+#                   [--cdrom <iso>] [--timeout <сек>] [--omit-disk <substr>]
 #   <test-id>    идентификатор прогона (T1, T2, ...; сценарий —
 #                scripts/scenarios/<test-id>.sh)
 #   --topology   модель баз (default: ai)
-#   --cdrom      подключить ISO и грузиться с него (сценарий T8: rescue)
+#   --cdrom      подключить ISO и грузиться с него (сценарий T8: rescue;
+#                livecd стартует через -kernel/-initrd/-append с console=ttyS0
+#                — ISO grub.cfg без serial-консоли, урок матрицы 22.12 18:19)
 #   --timeout    ожидание ssh гостя (default: 300)
+#   --omit-disk  не подключать диск(и) с подстрокой в имени баз (T4/T5:
+#                «холодное отсутствие» флешки/диска пула — QMP-hotplug на
+#                SATA/ahci в qemu не поддерживается, см. README «Уроки»)
 #
 # Артефакты прогона: .qemu/runs/<id>/: overlays (qcow2 поверх баз RO),
 # serial.log, qemu.pid, inventory.ini, scenario.log, steps.log, report.json.
@@ -32,11 +37,13 @@ topology="ai"
 cdrom=""
 ssh_timeout=300
 no_wait=0
+omit_disk=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --topology) topology="$2"; shift 2 ;;
         --cdrom) cdrom="$2"; shift 2 ;;
         --timeout) ssh_timeout="$2"; shift 2 ;;
+        --omit-disk) omit_disk="$2"; shift 2 ;;
         --no-wait) no_wait=1; shift ;;
         *) printf 'run.sh: неизвестный аргумент: %s\n' "$1" >&2; exit 2 ;;
     esac
@@ -104,7 +111,11 @@ mk_overlay() { # <base.qcow2> <overlay.qcow2>
     qemu-img create -f qcow2 -F qcow2 -b "$1" "$2" >/dev/null
 }
 for f in "$BASES"/pool-*.qcow2 "$BASES"/flash-*.qcow2; do
-    mk_overlay "$f" "$RUN_DIR/$(basename -- "$f")"
+    b="$(basename -- "$f")"
+    if [ -n "$omit_disk" ]; then
+        case "$b" in *"$omit_disk"*) continue ;; esac
+    fi
+    mk_overlay "$f" "$RUN_DIR/$b"
 done
 
 # --- 3. qemu ------------------------------------------------------------------
@@ -112,20 +123,44 @@ QEMU_ARGS=()
 export QEMU_SSH_PORT="$SSH_PORT"
 vm_qemu_base_args "$topology" "$RUN_DIR" QEMU_ARGS
 vm_firmware_args "$topology" "$RUN_DIR" QEMU_ARGS
-# серийники детерминированы именами файлов баз (pool-N -> QTST-POOL-N)
-i=0
-for f in "$BASES"/pool-*.qcow2; do
-    vm_disk_args "$RUN_DIR/$(basename -- "$f")" "QTST-POOL-$i" sata "" QEMU_ARGS
-    i=$((i + 1))
-done
-i=0
-for f in "$BASES"/flash-*.qcow2; do
-    vm_disk_args "$RUN_DIR/$(basename -- "$f")" "QTST-FLASH-$i" sata "" QEMU_ARGS
-    i=$((i + 1))
-done
+# серийник из имени базы (pool-N -> QTST-POOL-N), а НЕ из индекса цикла —
+# при --omit-disk нумерация остальных дисков стабильна
+attach_disk() { # <base.qcow2> <pool|flash>
+    local b serial
+    b="$(basename -- "$1")"
+    if [ -n "$omit_disk" ]; then
+        case "$b" in *"$omit_disk"*) return 0 ;; esac
+    fi
+    if [ "$2" = pool ]; then
+        serial="QTST-POOL-${b#pool-}"; serial="${serial%.qcow2}"
+    else
+        serial="QTST-FLASH-${b#flash-}"; serial="${serial%.qcow2}"
+    fi
+    vm_disk_args "$RUN_DIR/$b" "$serial" sata "" QEMU_ARGS
+}
+for f in "$BASES"/pool-*.qcow2; do attach_disk "$f" pool; done
+for f in "$BASES"/flash-*.qcow2; do attach_disk "$f" flash; done
 if [ -n "$cdrom" ]; then
     vm_cdrom_args "$cdrom" QEMU_ARGS rescue
     QEMU_ARGS+=(-boot order=d)
+    # livecd с serial-консолью: в ISO grub.cfg НЕТ console=ttyS0 (урок T8
+    # матрицы 22.12 18:19 — serial молчал, сценарий ждал 600s впустую).
+    # Как в bake: -kernel/-initrd/-append + извлечение из ISO через xorriso.
+    command -v xorriso >/dev/null 2>&1 \
+        || { printf 'run.sh: --cdrom требует xorriso\n' >&2; exit 1; }
+    mkdir -p "$RUN_DIR/iso-boot"
+    xorriso -indev "$cdrom" -osirrox on \
+        -extract /boot/gentoo        "$RUN_DIR/iso-boot/vmlinuz" \
+        -extract /boot/gentoo.igz    "$RUN_DIR/iso-boot/initrd.img" \
+        -extract /boot/grub/grub.cfg "$RUN_DIR/iso-boot/iso-grub.cfg" \
+        >/dev/null || { printf 'run.sh: не извлечены загрузочные файлы из ISO\n' >&2; exit 1; }
+    CDLABEL="$(sed -n 's/.*CDLABEL=\([^ ]*\).*/\1/p' "$RUN_DIR/iso-boot/iso-grub.cfg" | head -1)"
+    [ -n "$CDLABEL" ] || { printf 'run.sh: CDLABEL не найден в ISO grub.cfg\n' >&2; exit 1; }
+    QEMU_ARGS+=(
+        -kernel "$RUN_DIR/iso-boot/vmlinuz"
+        -initrd "$RUN_DIR/iso-boot/initrd.img"
+        -append "dokeymap nodhcp root=live:CDLABEL=$CDLABEL rd.live.dir=/ rd.live.squashimg=image.squashfs cdroot console=tty0 console=ttyS0,115200n8"
+    )
 fi
 "${QEMU_ARGS[@]}" || { printf 'run.sh: qemu не стартовал\n' >&2; exit 1; }
 

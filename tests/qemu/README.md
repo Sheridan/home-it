@@ -138,6 +138,35 @@ inventory репозитория (`hosts`/`inventory/`) qemu-гостями НЕ
    отправленные до его разрешения, съедаются как имя keymap; голый Enter =
    default (или промпт разрешается сам по таймауту). bake-drive/T8 это
    учитывают; новые serial-сценарии — тоже.
+4. **QMP-hotplug на SATA/ahci не поддерживается** (qemu: «Bus 'ahci-...'
+   does not support hotplugging») — T4/T5 эмулируют «извлечение» диска
+   ХОЛОДНО: ВМ стартует без нужного диска (`run.sh --omit-disk`, передаёт
+   matrix.sh). Отклонение от WHEN-формулировки спека («QMP-отвязка на лету»)
+   задокументировано в шапках T4/T5; семантика (загрузка с уцелевшей
+   флешки / degraded-raid1) сохранена. Альтернативы отклонены: virtio-blk —
+   драйвера нет в запечённом ядре (localyesconfig на SATA-железе);
+   pci-root-port+ACPI — тяжёлая перестройка топологии. T4 omit'ит FLASH-1
+   (не FLASH-0) — /efi (ESP1) остаётся смонтируемым, отсутствие ESP2
+   не фатально (noauto+automount).
+5. **livecd с ISO грузится БЕЗ serial-консоли** (в ISO grub.cfg нет
+   `console=ttyS0`) — T8 стартовал «в пустоту» 600s. run.sh `--cdrom`
+   теперь дублирует bake-механизм: извлечение kernel/initrd/CDLABEL из ISO
+   (xorriso) + `-kernel/-initrd/-append` с `console=tty0 console=ttyS0`.
+6. **`-no-reboot` в qemu превращает reset в выход** (итерация 18:10):
+   QMP `system_reset` принимается (`{}`), но qemu выходит вместо сброса —
+   убран из `vm_qemu_base_args`; матрица целиком зависит от ребутов (T3 —
+   вообще guest-reboot по `panic=1`).
+7. **panic-инъекция для T3**: `panic=-1` панику НЕ вызывает (это таймаут
+   после паники) и ломался sed'ом посередине `console=ttyS0,115200n8`.
+   Верный механизм: `init=/bin/false` (PID 1 выходит → kernel panic
+   «Attempted to kill init!») + `panic=1` (авторебут — GRUB видит
+   recordfail и уходит на safety). Сервис grub-recordfail-clear (в базе с
+   bake) чистит флаг только после УСПЕШНОЙ загрузки — загрузку, которая
+   паникует, он не задевает.
+8. **`.safety`-суффикс в retention**: файлы `<build>.safety` (конвенция
+   bake — fallback-копия для записи 2 цепочки) маппятся теперь на СВОЮ
+   сборку (суффикс срезается до разбора buildstamp) и сохраняются вместе
+   с ней, а не удаляются как «legacy не-running» (урок матрицы 22.12 18:19).
 
 ## Зависимости хоста
 

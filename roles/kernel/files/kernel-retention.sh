@@ -1,5 +1,5 @@
 #!/bin/bash
-# kernel-retention.sh — управляемое ретенション-удержание загрузочных артефактов
+# kernel-retention.sh — управляемое retention-удержание загрузочных артефактов
 # в boot-каталоге (openspec change kernel-update-automation, задачи 3.4/4.3;
 # design D7; spec system/boot-layout «Retention ядер и initramfs...»).
 #
@@ -90,6 +90,11 @@ for f in "$BOOT_DIR"/vmlinuz-* "$BOOT_DIR"/kernel-* "$BOOT_DIR"/initramfs-* \
     if [[ "$rest" == *.bak-* || "$rest" == *.old ]]; then
         continue
     fi
+    # суффикс .safety (конвенция bake/полигона: fallback-копия сборки для
+    # записи 2 цепочки GRUB) — срезается, чтобы файл маппился на СВОЮ сборку
+    # (KEEP_BIDS) и не классифицировался как legacy-мусор (урок матрицы
+    # 22.12 18:19: retention удалял .safety базы как «legacy не-running»)
+    [[ "$rest" == *.safety ]] && rest="${rest%.safety}"
     [[ "$rest" == *.img ]] && rest="${rest%.img}"
 
     if [[ "$rest" =~ ^(.+)-($STAMP_RE)$ ]]; then

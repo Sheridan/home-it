@@ -33,6 +33,8 @@ for i in 1 2 3; do
     guest_ssh "set -e
 cp /boot/vmlinuz-$KVER-$BASE_STAMP       /boot/vmlinuz-$KVER-$STAMP
 cp /boot/initramfs-$KVER-$BASE_STAMP.img /boot/initramfs-$KVER-$STAMP.img
+cp /boot/vmlinuz-$KVER-$STAMP            /boot/vmlinuz-$KVER-$STAMP.safety
+cp /boot/initramfs-$KVER-$STAMP.img      /boot/initramfs-$KVER-$STAMP.img.safety
 mountpoint -q /efi || mount /efi
 install -m644 /boot/vmlinuz-$KVER-$STAMP       /efi/boot/
 install -m644 /boot/initramfs-$KVER-$STAMP.img /efi/boot/

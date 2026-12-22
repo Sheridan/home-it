@@ -48,6 +48,13 @@ for id in "${ids[@]}"; do
     printf '\n================ MATRIX: %s (topology=%s) ================\n' "$id" "$topology"
     args=("$id" --topology "$topology")
     [ "$id" = "T8" ] && args+=(--cdrom "$LIVECD_ISO" --no-wait)
+    # T4/T5 — «холодное отсутствие» диска: QMP-hotplug на SATA/ahci не
+    # поддерживается моделью шины qemu (device_del -> «Bus ... does not
+    # support hotplugging», урок матрицы 22.12 18:18; см. шапки сценариев и
+    # README). T4 omit'ит FLASH-1 (не FLASH-0): гость грузится с ESP1, /efi
+    # остаётся смонтируемым; отсутствие ESP2 не фатально (noauto+automount).
+    [ "$id" = "T4" ] && args+=(--omit-disk QTST-FLASH-1)
+    [ "$id" = "T5" ] && args+=(--omit-disk QTST-POOL-1)
     rc=0
     "$SCRIPT_DIR/run.sh" "${args[@]}" || rc=$?
     report="$REPO_ROOT/.qemu/runs/$id/report.json"
