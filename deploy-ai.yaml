@@ -1,0 +1,25 @@
+---
+# Точечный деплой-плейбук хоста ai (роли kernel + grub2).
+# openspec change kernel-update-automation: транспорт выкатки для фазы 7.1
+# (решение оператора 2026-12-22; пробел зафиксирован при задаче 3.3).
+#
+# Контекст: ai НЕ входит в deploy-linux-{servers,workstations}.yaml с ролью
+# kernel — хост разведён вне ansible (AI/ai/history), роли на него никогда
+# не выкатывались. Узкий плейбук соответствует правилу точечного деплоя
+# (AGENTS.md правило 4) и не тянет на ai серверные роли, под управлением
+# которых хост не состоял. В агрегат deploy-linux-hosts.yaml НЕ включается
+# (transport узкий, намеренно).
+#
+# grub2 на ai (фаза 7.1): v1-шаблон /etc/default/grub + деплой esp-sync.sh;
+# реальный grub.cfg ai — рукописный на ESP, переход на генерируемую цепочку
+# — задача 7.1 (check-first покажет все диффы).
+#
+# Прогон (workflow скилла kernel-update, шаг [1]):
+#   ansible-playbook deploy-ai.yaml --check --diff --limit ai --tags kernel
+#   -> доклад диффов оператору -> ЯВНОЕ РАЗРЕШЕНИЕ -> apply:
+#   ansible-playbook deploy-ai.yaml --limit ai --tags kernel
+- hosts: ai
+  remote_user: root
+  roles:
+  - { role: kernel, tags: kernel }
+  - { role: grub2, tags: grub2 }

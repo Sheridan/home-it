@@ -78,5 +78,6 @@
   не целевая флешка, не трогать (kernel.md §2) — SKILL.md «Правила by-id» +
   комментарий в host_vars/ai/main.yaml.
 - **ai: нет deploy-плейбука с ролью kernel** (находка задачи 3.3): ai не входит
-  в deploy-linux-{servers,workstations} — транспорт выкатки решается в 7.1
-  (примечание в SKILL.md [1]).
+  в deploy-linux-{servers,workstations} — транспорт выкатки решён:
+  `deploy-ai.yaml` (узкий плейбук kernel+grub2, решение оператора
+  2026-12-22; см. также SKILL.md [1]).

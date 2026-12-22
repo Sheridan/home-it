@@ -51,9 +51,9 @@ ansible-playbook <deploy-плейбук хоста> --check --diff --limit X --t
 (`kernel-check-builtins.sh`): rc=1 — СТОП («развёртывание неуспешно,
 сборка не запускается», spec system/kernel-config).
 
-*Примечание фазы 7:* ai не входит в deploy-linux-{servers,workstations} —
-транспорт выкатки на ai решается в 7.1 (группа/отдельный плейбук), до того
-шаг [1] для ai через существующие плейбуки не выполняется.
+*Транспорт ai:* `deploy-ai.yaml` (узкий плейбук kernel+grub2; решение
+оператора 2026-12-22) — шаг [1] для ai:
+`ansible-playbook deploy-ai.yaml --check --diff --limit ai --tags kernel`.
 
 **[2] Sources через mcp-gentoo**: `emerge gentoo-sources` (стабильную версию
 выбирает MCP); при необходимости — firmware/microcode-пакеты хоста

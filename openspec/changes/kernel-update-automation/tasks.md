@@ -43,7 +43,7 @@
 
 - [x] 6.1 `.opencode/skills/kernel-update/SKILL.md`: workflow [0]–[8] с границами (MCP — пакеты; repo+Ansible — конфиги; сборка по ssh в рамках разрешения скилла; перезагрузка — только с явного согласия), гейты валидности (sha256 tree==/boot==ESP, initramfs sanity, out-of-tree rebuild, grub cfg check), пост-ребутный чек-лист (uname, sha256, microcode early, dmesg, модули, btrfs stats, сервисы с GPU-окном, сеть/chrony), правила by-id, journal-формат. Проверка: скилл загружается opencode; dry-run walkthrough на spc доходит до шага [1] в check-режиме и корректно останавливается на запросе разрешения
 - [x] 6.2 Журнал прогонов: `doc/kernel-history/` + `TEMPLATE.md` (дата, хост, тип, основание, инструменты, шаги, гейты, чек-лист, статус, откат). Проверка: каталог и шаблон на месте; первый реальный журнал появится при пилоте скилла (фаза 7)
-- [ ] 6.3 Поглотить наработки AI/ai: требования kernel.md §1–§9 и чек-листы history-доков (инцидент 19–20.12: main-путь проверки, built-in-nouveau-грабля, GPU-окно после FLR, USE -X -tools у nvidia) — как references скилла и как вход в чек-листы. Проверка: каждый пункт инцидента маппится на правило/проверку в скилле или specs (сверочная таблица в SKILL.md или reference-файле)
+- [x] 6.3 Поглотить наработки AI/ai: требования kernel.md §1–§9 и чек-листы history-доков (инцидент 19–20.12: main-путь проверки, built-in-nouveau-грабля, GPU-окно после FLR, USE -X -tools у nvidia) — как references скилла и как вход в чек-листы. Проверка: каждый пункт инцидента маппится на правило/проверку в скилле или specs (сверочная таблица в SKILL.md или reference-файле)
 
 ## 7. Фазы на живых хостах (каждая: check-first → доклад оператору → разрешение → apply → пост-валидность → журнал)
 
@@ -58,6 +58,9 @@
 - [ ] 8.2 Финальная валидация: `openspec validate kernel-update-automation --strict`; `python3 -m unittest discover -s tests -v`; `python3 -m tests.modules.test_secret_policy`. Проверка: все команды зелёные
 
 ## Workflow follow-up
+
+- Транспорт выкатки на ai: `deploy-ai.yaml` создан (2026-12-22, решение
+  оператора); для 7.1 — `--check --diff --limit ai --tags kernel` → разрешение → apply.
 
 - После archive change: обвести архив в openspec/changes/archive, обновить system-specs (sync) — по скиллу openspec-archive-change
 - Удалить/пометить устаревшие ad-hoc скрипты в /usr/src на живых хостах — только после успешных фаз 7.x (не раньше)
