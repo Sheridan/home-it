@@ -1,0 +1,365 @@
+#!/bin/bash
+# bake-install.sh — guest-шаг bake: установка Gentoo с livecd в ВМ полигона
+# (openspec change kernel-update-automation, задача 5.3; spec
+# tests/qemu-testbed «Bake базовых образов с livecd»).
+#
+# Запускается из livecd-окружения (хост bake.sh → tools-ISO → serial; вывод
+# скрипта перенаправлен на /dev/console — host видит его в serial.log).
+# Guards: require_qemu + QTST-allowlist на КАЖДЫЙ диск перед мутацией.
+# Имена /dev/sdX не hardcoded — резолв только по серийнику (правило D8).
+#
+# Параметры (от bake.sh, который знает топологию):
+#   --model <m>              модель топологии (ai|spc|gate)
+#   --pool-serials "S1 S2"   серийники дисков пула (QTST-POOL-*)
+#   --flash-serials "S1 S2"  серийники «флешек» (QTST-FLASH-*)
+#   --tools-dir <path>       смонтированный tools-ISO (скрипты+stage3+ключ+config)
+#   --stage3 <path>          tar.xz stage3
+#   --firmware ovmf|seabios
+#
+# Выход: 0 — успех. Протокол с хостом (bake-drive.py):
+#   manifest — между __MANIFEST_BEGIN__/__MANIFEST_END__;
+#   последняя строка — __BAKE_RC__=<код>.
+set -eu
+
+MODEL=""
+POOL_SERIALS=""
+FLASH_SERIALS=""
+TOOLS_DIR=""
+STAGE3=""
+FIRMWARE="ovmf"
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --model) MODEL="$2"; shift 2 ;;
+        --pool-serials) POOL_SERIALS="$2"; shift 2 ;;
+        --flash-serials) FLASH_SERIALS="$2"; shift 2 ;;
+        --tools-dir) TOOLS_DIR="$2"; shift 2 ;;
+        --stage3) STAGE3="$2"; shift 2 ;;
+        --firmware) FIRMWARE="$2"; shift 2 ;;
+        *) printf 'bake-install: неизвестный аргумент: %s\n' "$1" >&2; exit 2 ;;
+    esac
+done
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=/dev/null
+. "$HERE/guards.sh"
+require_qemu
+
+POOL_MNT=/mnt/qt-pool
+SYS_MNT=/mnt/qt-sys        # subvol root смонтирован отдельно (fstab-путь /)
+ESP_MNT=/mnt/qt-esp
+KVER=""
+BUILDSTAMP=""
+
+log() { printf '[bake %s] %s\n' "$(date +%H:%M:%S)" "$*"; }
+die() {
+    log "ОШИБКА: $*"
+    printf '__BAKE_RC__=1\n'
+    exit 1
+}
+
+# resolve_by_serial <serial> — путь устройства по серийнику (lsblk; без sdX);
+# деструктивная цель — только через QTST-allowlist (второй замок guards).
+resolve_by_serial() {
+    local serial="$1" dev
+    dev="$(find_disk_by_serial "$serial")" || die "диск с серийником $serial не найден"
+    assert_test_disk "$serial" || die "отказ: $serial вне allowlist QTST-*"
+    printf '%s\n' "$dev"
+}
+
+find_part_by_label() { # <label> -> /dev/...
+    local label="$1"
+    lsblk -rno NAME,LABEL | awk -v l="$label" '$2==l {print "/dev/"$1; exit}'
+}
+
+# --- 1. сеть livecd -----------------------------------------------------------
+log "сеть: dhcpcd"
+if command -v dhcpcd >/dev/null 2>&1; then
+    dhcpcd -t 30 >/dev/null 2>&1 || die "dhcpcd не поднял сеть"
+else
+    udhcpc -t 5 -n >/dev/null 2>&1 || die "DHCP-клиент не поднял сеть"
+fi
+
+# --- 2. резолв дисков ---------------------------------------------------------
+# (намеренное word-splitting списка серийников)
+# shellcheck disable=SC2086
+set -- $POOL_SERIALS
+[ $# -ge 2 ] || die "--pool-serials: ожидается >= 2 серийника"
+POOL0="$(resolve_by_serial "$1")"; POOL1="$(resolve_by_serial "$2")"
+# shellcheck disable=SC2086
+set -- $FLASH_SERIALS
+[ $# -ge 2 ] || die "--flash-serials: ожидается >= 2 серийника"
+FLASH0="$(resolve_by_serial "$1")"; FLASH1="$(resolve_by_serial "$2")"
+log "пул: $POOL0 $POOL1; флешки: $FLASH0 $FLASH1"
+
+# --- 3. пул: btrfs raid1 на голых дисках (семантика продакшена) ---------------
+log "пул: wipefs + mkfs.btrfs -d raid1 -m raid1"
+wipefs -a "$POOL0" >/dev/null 2>&1 || true
+wipefs -a "$POOL1" >/dev/null 2>&1 || true
+mkfs.btrfs -f -d raid1 -m raid1 "$POOL0" "$POOL1" >/dev/null
+mkdir -p "$POOL_MNT" "$SYS_MNT" "$ESP_MNT"
+mount "$POOL0" "$POOL_MNT"
+btrfs subvolume create "$POOL_MNT/root"
+POOL_UUID="$(btrfs filesystem show "$POOL_MNT" | awk '/uuid: / {sub(/uuid: /,""); print; exit}')"
+[ -n "$POOL_UUID" ] || die "не удалось прочитать UUID пула"
+log "пул UUID: $POOL_UUID"
+mount -o subvol=root "$POOL0" "$SYS_MNT"
+
+# --- 4. флешки: разметка + FAT -----------------------------------------------
+# UEFI: 1 раздел (весь диск) EFI FAT32; BIOS: 256M FAT32 + boot-флаг.
+# Лейблы/ID детерминированы: ESPQTST1/51510001, ESPQTST2/51510002 ( grub
+# search --label/--fs-uuid; клон-флешки не должны совпадать по UUID).
+prep_flash() { # <dev> <label> <fatid>
+    local dev="$1" label="$2" fatid="$3"
+    log "флешка $dev: label=$label"
+    wipefs -a "$dev" >/dev/null 2>&1 || true
+    if [ "$FIRMWARE" = "seabios" ]; then
+        parted -s "$dev" mklabel msdos
+        parted -s "$dev" mkpart primary fat32 1MiB 257MiB
+        parted -s "$dev" set 1 boot on
+    else
+        parted -s "$dev" mklabel gpt
+        parted -s "$dev" mkpart ESP fat32 1MiB 100%
+        parted -s "$dev" set 1 esp on
+    fi
+    partprobe "$dev" 2>/dev/null || true
+    sleep 1
+    local part
+    part="$(find_part_by_label "$label")" || die "раздел $label не появился после parted"
+    mkfs.fat -F32 -n "$label" -i "$fatid" "$part" >/dev/null
+    sleep 1
+}
+prep_flash "$FLASH0" ESPQTST1 51510001
+prep_flash "$FLASH1" ESPQTST2 51510002
+ESP1_PART="$(find_part_by_label ESPQTST1)" || die "ESPQTST1 не найден"
+ESP2_PART="$(find_part_by_label ESPQTST2)" || die "ESPQTST2 не найден"
+log "разделы ESP: $ESP1_PART $ESP2_PART"
+
+# --- 5. stage3 ----------------------------------------------------------------
+log "stage3: распаковка"
+tar -xpf "$STAGE3" -C "$SYS_MNT"
+cp /etc/resolv.conf "$SYS_MNT/etc/resolv.conf"
+# ssh-ключ и конфиг livecd-ядра + bootstrap-скрипт — в систему (для chroot)
+cp "$TOOLS_DIR/ssh_key.pub" "$SYS_MNT/root-ssh-key.pub"
+cp "$TOOLS_DIR/kernel-bootstrap.sh" "$SYS_MNT/root/kernel-bootstrap.sh"
+cp "$TOOLS_DIR/livecd.config" "$SYS_MNT/root/livecd.config"
+
+# --- 6. chroot: базовая система ----------------------------------------------
+log "chroot: bind-монты + базовая настройка"
+for m in dev proc sys run; do mount --rbind "/$m" "$SYS_MNT/$m"; done
+
+install -d "$SYS_MNT/etc/portage/package.use" "$SYS_MNT/efi"
+printf 'sys-boot/grub efi\n' > "$SYS_MNT/etc/portage/package.use/grub"
+{
+    echo 'MAKEOPTS="-j6"'
+} >> "$SYS_MNT/etc/portage/make.conf"
+echo qtest-"$MODEL" > "$SYS_MNT/etc/hostname"
+install -d -m700 "$SYS_MNT/root/.ssh"
+cat "$SYS_MNT/root-ssh-key.pub" > "$SYS_MNT/root/.ssh/authorized_keys"
+chmod 600 "$SYS_MNT/root/.ssh/authorized_keys"
+
+cat > "$SYS_MNT/etc/fstab" <<FSTAB
+UUID=$POOL_UUID  /      btrfs  rw,noatime,subvol=root  0 1
+LABEL=ESPQTST1   /efi   vfat   rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=iso8859-1,shortname=mixed,utf8,errors=remount-ro  0 2
+LABEL=ESPQTST2   /efi2  vfat   rw,noauto,x-systemd.automount  0 2
+FSTAB
+
+install -d "$SYS_MNT/etc/systemd/network"
+cat > "$SYS_MNT/etc/systemd/network/20-dhcp.network" <<'NET'
+[Match]
+Name=*
+
+[Network]
+DHCP=yes
+NET
+
+log "chroot: emerge базового набора (долго)"
+# shellcheck disable=SC2016  # одинарные кавычки намеренны: тело выполняется в chroot-bash
+chroot "$SYS_MNT" /bin/bash -eu -c '
+emerge --quiet-build sys-kernel/gentoo-sources sys-kernel/dracut sys-boot/grub sys-fs/btrfs-progs
+systemctl enable sshd systemd-networkd serial-getty@ttyS0 2>/dev/null || true
+' || die "emerge/chroot-настройка провалились"
+
+# --- 7. ядро -------------------------------------------------------------------
+log "ядро: localyesconfig + чистка (kernel-bootstrap.sh)"
+# shellcheck disable=SC2016  # тело намеренно в одинарных кавычках: выполняется в chroot-bash
+chroot "$SYS_MNT" /bin/bash -eu -c '
+SRC=$(ls -d /usr/src/linux-*-gentoo* | head -1)
+ln -sfn "$SRC" /usr/src/linux
+cp /root/livecd.config /usr/src/linux/.config
+bash /root/kernel-bootstrap.sh --tree /usr/src/linux
+# критичные символы полигона: виртуальные контроллеры qemu + бэкэнды загрузки
+for s in VIRTIO_PCI VIRTIO_BLK VIRTIO_NET ATA_AHCI BTRFS_FS SERIAL_8250 \
+         BLK_DEV_SD NLS_UTF8; do
+    /usr/src/linux/scripts/config --file /usr/src/linux/.config --enable "CONFIG_$s"
+done
+make -C /usr/src/linux olddefconfig
+' || die "конфигурация ядра провалилась"
+
+log "ядро: make -j6 (это долго)"
+chroot "$SYS_MNT" /bin/bash -eu -c '
+make -C /usr/src/linux -j6 || exit 1
+make -C /usr/src/linux modules_install || exit 1
+' || die "сборка ядра провалилась"
+
+KVER="$(chroot "$SYS_MNT" make -C /usr/src/linux kernelrelease)"
+BUILDSTAMP="$(date +%Y_%m_%d-%H_%M_%S)"
+log "ядро: kver=$KVER stamp=$BUILDSTAMP"
+
+# установка с buildstamp-именами (D7); НИКАКОГО make install/installkernel —
+# kernel-install-плагины обошли бы генерируемый cfg (решение задачи 3.4)
+chroot "$SYS_MNT" /bin/bash -eu -c "
+install -Dm644 /usr/src/linux/arch/x86/boot/bzImage /boot/vmlinuz-$KVER-$BUILDSTAMP
+install -m644 /usr/src/linux/System.map /boot/System.map-$KVER-$BUILDSTAMP
+install -m644 /usr/src/linux/.config  /boot/config-$KVER-$BUILDSTAMP
+" || die "установка артефактов ядра провалилась"
+
+cat > "$SYS_MNT/etc/dracut.conf.d/99-qtest.conf" <<'DC'
+hostonly=yes
+early_microcode=no
+compress="xz"
+DC
+log "ядро: dracut"
+chroot "$SYS_MNT" /bin/bash -eu -c "
+dracut -f /boot/initramfs-$KVER-$BUILDSTAMP.img $KVER
+" || die "dracut провалился"
+
+# safety-копия (при единственном kver safety == текущая сборка; retention
+# N=2 отработает в T6)
+chroot "$SYS_MNT" /bin/bash -eu -c "
+cp /boot/vmlinuz-$KVER-$BUILDSTAMP     /boot/vmlinuz-$KVER-$BUILDSTAMP.safety
+cp /boot/initramfs-$KVER-$BUILDSTAMP.img /boot/initramfs-$KVER-$BUILDSTAMP.img.safety
+"
+
+# --- 8. grub: цепочка main -> esp-fb -> safety --------------------------------
+# Кандидат (b) T7 по умолчанию: main читает подтом через путь (root)/root/boot
+# (GRUB видит btrfs-subvol как каталог FS-tree). T7 (5.7) сравнит кандидатов.
+log "grub: рендер grub.cfg"
+cat > "$SYS_MNT/root/grub-testbed.cfg" <<GCFG
+set timeout=5
+set default=0
+menuentry "main (pool btrfs subvol root)" {
+    search --fs-uuid --set=root $POOL_UUID
+    set recordfail=1
+    save_env recordfail
+    linux (root)/root/boot/vmlinuz-$KVER-$BUILDSTAMP root=UUID=$POOL_UUID rootflags=subvol=root rw console=ttyS0,115200n8
+    initrd (root)/root/boot/initramfs-$KVER-$BUILDSTAMP.img
+}
+menuentry "esp-fb (вторая флешка)" {
+    search --label ESPQTST2 --set=fb
+    set recordfail=1
+    save_env recordfail
+    linux (fb)/boot/vmlinuz-$KVER-$BUILDSTAMP root=UUID=$POOL_UUID rootflags=subvol=root rw console=ttyS0,115200n8
+    initrd (fb)/boot/initramfs-$KVER-$BUILDSTAMP.img
+}
+menuentry "safety (предыдущая сборка)" {
+    search --fs-uuid --set=root $POOL_UUID
+    set recordfail=1
+    save_env recordfail
+    linux (root)/root/boot/vmlinuz-$KVER-$BUILDSTAMP.safety root=UUID=$POOL_UUID rootflags=subvol=root rw console=ttyS0,115200n8
+    initrd (root)/root/boot/initramfs-$KVER-$BUILDSTAMP.img.safety
+}
+GCFG
+
+# ESP-копии ядер (esp-fb-запись читает их со второй флешки)
+copy_esp() { # <part>
+    mount "$1" "$ESP_MNT"
+    install -d "$ESP_MNT/boot"
+    cp "$SYS_MNT/boot/vmlinuz-$KVER-$BUILDSTAMP"     "$ESP_MNT/boot/"
+    cp "$SYS_MNT/boot/initramfs-$KVER-$BUILDSTAMP.img" "$ESP_MNT/boot/"
+    sync
+    umount "$ESP_MNT"
+}
+
+if [ "$FIRMWARE" = "seabios" ]; then
+    log "grub (BIOS): i386-pc в MBR обеих флешек"
+    chroot "$SYS_MNT" /bin/bash -eu -c "
+mkdir -p /efi
+mount '$ESP1_PART' /efi
+install -d /efi/grub
+install -m644 /root/grub-testbed.cfg /efi/grub/grub.cfg
+grub-editenv /efi/grub/grubenv create 2>/dev/null || true
+grub-install --target=i386-pc --boot-directory=/efi '$FLASH0' || exit 1
+umount /efi
+" || die "grub-install (BIOS, flash0) провалился"
+    # flash1: свой раздел/лейбл + те же файлы + свой MBR (не клонируем dd'ом —
+    # FAT-id/лейбл должны отличаться)
+    F1PART="$(find_part_by_label ESPQTST2)"
+    mount "$F1PART" "$ESP_MNT"
+    install -d "$ESP_MNT/grub" "$ESP_MNT/boot"
+    cp "$SYS_MNT/root/grub-testbed.cfg" "$ESP_MNT/grub/grub.cfg"
+    cp "$SYS_MNT/boot/vmlinuz-$KVER-$BUILDSTAMP" "$ESP_MNT/boot/"
+    cp "$SYS_MNT/boot/initramfs-$KVER-$BUILDSTAMP.img" "$ESP_MNT/boot/"
+    grub-editenv "$ESP_MNT/grub/grubenv" create 2>/dev/null || true
+    sync
+    umount "$ESP_MNT"
+    chroot "$SYS_MNT" /bin/bash -eu -c "
+mkdir -p /efi
+mount '$F1PART' /efi
+grub-install --target=i386-pc --boot-directory=/efi '$FLASH1' || exit 1
+umount /efi
+" || die "grub-install (BIOS, flash1) провалился"
+else
+    log "grub (UEFI): x86_64-efi на обе флешки (+removable fallback)"
+    chroot "$SYS_MNT" /bin/bash -eu -c "
+mkdir -p /efi
+mount '$ESP1_PART' /efi
+install -d /efi/grub
+install -m644 /root/grub-testbed.cfg /efi/grub/grub.cfg
+grub-editenv /efi/grub/grubenv create 2>/dev/null || true
+grub-install --target=x86_64-efi --efi-directory=/efi --boot-directory=/efi --no-nvram || exit 1
+grub-install --target=x86_64-efi --efi-directory=/efi --boot-directory=/efi --no-nvram --removable || exit 1
+umount /efi
+mkdir -p /efi
+mount '$ESP2_PART' /efi
+install -d /efi/grub
+install -m644 /root/grub-testbed.cfg /efi/grub/grub.cfg
+grub-editenv /efi/grub/grubenv create 2>/dev/null || true
+grub-install --target=x86_64-efi --efi-directory=/efi --boot-directory=/efi --no-nvram --removable || exit 1
+umount /efi
+" || die "grub-install (UEFI) провалился"
+fi
+
+copy_esp "$ESP1_PART"
+copy_esp "$ESP2_PART"
+
+# гейт: sha256 пул == ESP1 == ESP2 (зеркало esp-sync.sh; D8)
+log "гейт: sha256 vmlinuz/initramfs пул==ESP1==ESP2"
+for esp in "$ESP1_PART" "$ESP2_PART"; do
+    mount "$esp" "$ESP_MNT"
+    for f in "vmlinuz-$KVER-$BUILDSTAMP" "initramfs-$KVER-$BUILDSTAMP.img"; do
+        a="$(sha256sum "$SYS_MNT/boot/$f" | awk '{print $1}')"
+        b="$(sha256sum "$ESP_MNT/boot/$f" | awk '{print $1}')"
+        [ "$a" = "$b" ] || die "sha256 расхождение ($esp): $f"
+    done
+    umount "$ESP_MNT"
+done
+
+# --- 9. manifest (на консоль; host: bake-drive.py -> manifest.yaml) -----------
+log "manifest"
+printf '__MANIFEST_BEGIN__\n'
+printf 'model: %s\n' "$MODEL"
+printf 'firmware: %s\n' "$FIRMWARE"
+printf 'kernel_release: %s\n' "$KVER"
+printf 'buildstamp: %s\n' "$BUILDSTAMP"
+printf 'stage3: %s\n' "$(basename "$STAGE3")"
+printf 'pool_uuid: %s\n' "$POOL_UUID"
+printf 'pool_serials: [%s]\n' "$(printf '%s' "$POOL_SERIALS" | tr ' ' ',')"
+printf 'flash_serials: [%s]\n' "$(printf '%s' "$FLASH_SERIALS" | tr ' ' ',')"
+printf 'artifacts:\n'
+for f in "vmlinuz-$KVER-$BUILDSTAMP" "initramfs-$KVER-$BUILDSTAMP.img"; do
+    printf '  %s:\n' "$f"
+    printf '    pool: %s\n' "$(sha256sum "$SYS_MNT/boot/$f" | awk '{print $1}')"
+done
+printf 'subvolumes:\n'
+btrfs subvolume list "$POOL_MNT" | sed 's/^/  /' || true
+printf '__MANIFEST_END__\n'
+
+# --- 10. финал ------------------------------------------------------------------
+sync
+for m in run sys proc dev; do umount -R "$SYS_MNT/$m" 2>/dev/null || true; done
+umount "$SYS_MNT" 2>/dev/null || true
+umount "$POOL_MNT" 2>/dev/null || true
+log "ГОТОВО: $KVER $BUILDSTAMP"
+printf '__BAKE_RC__=0\n'
+exit 0
