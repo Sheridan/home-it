@@ -12,6 +12,10 @@
 #   --model <m>              модель топологии (ai|spc|gate)
 #   --pool-serials "S1 S2"   серийники дисков пула (QTST-POOL-*)
 #   --flash-serials "S1 S2"  серийники «флешек» (QTST-FLASH-*)
+#   --pool-bytes <n>         точный байтовый размер диска пула (fallback-резолв)
+#   --flash-bytes <n>        точный байтовый размер «флешки»
+#   --pool-count <n>         число дисков пула (уникальность fallback-резолва)
+#   --flash-count <n>        число «флешек»
 #   --tools-dir <path>       смонтированный tools-ISO (скрипты+stage3+ключ+config)
 #   --stage3 <path>          tar.xz stage3
 #   --firmware ovmf|seabios
@@ -30,18 +34,29 @@ FLASH_SERIALS=""
 TOOLS_DIR=""
 STAGE3=""
 FIRMWARE="ovmf"
+POOL_BYTES=""
+FLASH_BYTES=""
+POOL_COUNT=2
+FLASH_COUNT=2
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --model) MODEL="$2"; shift 2 ;;
         --pool-serials) POOL_SERIALS="$2"; shift 2 ;;
         --flash-serials) FLASH_SERIALS="$2"; shift 2 ;;
+        --pool-bytes) POOL_BYTES="$2"; shift 2 ;;
+        --flash-bytes) FLASH_BYTES="$2"; shift 2 ;;
+        --pool-count) POOL_COUNT="$2"; shift 2 ;;
+        --flash-count) FLASH_COUNT="$2"; shift 2 ;;
         --tools-dir) TOOLS_DIR="$2"; shift 2 ;;
         --stage3) STAGE3="$2"; shift 2 ;;
         --firmware) FIRMWARE="$2"; shift 2 ;;
         *) printf 'bake-install: неизвестный аргумент: %s\n' "$1" >&2; exit 2 ;;
     esac
 done
+case "$POOL_BYTES$FLASH_BYTES" in
+    ''|*[!0-9]*) printf 'bake-install: --pool-bytes/--flash-bytes обязательны (точные байты виртуального размера)\n' >&2; exit 2 ;;
+esac
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=/dev/null
@@ -63,18 +78,56 @@ die() {
     exit 1
 }
 
-# resolve_by_serial <serial> — путь устройства по серийнику (lsblk; без sdX);
-# деструктивная цель — только через QTST-allowlist (второй замок guards).
-resolve_by_serial() {
-    local serial="$1" dev
-    if ! dev="$(find_disk_by_serial "$serial")" || [ -z "$dev" ]; then
-        # диагностика: что вообще видит lsblk (серийники/транспорт)
-        printf '[bake] диагностика: lsblk -o NAME,SIZE,TRAN,SERIAL:\n' >&2
-        lsblk -o NAME,SIZE,TRAN,SERIAL >&2 2>&1 || true
-        die "диск с серийником $serial не найден"
+# resolve_disks <bytes> <transport> <count> <serial...> — резолв группы
+# целевых дисков с каскадом методов (итерация 14:24: на livecd НЕТ udev —
+# lsblk не видит ATA-серийники, колонка SERIAL пуста). Печатает пути по
+# строке, в порядке серийников (метод 1) или по сортировке имён (метод 2).
+#   1. lsblk SERIAL (реальные хосты и установленный гость — udev есть);
+#   2. fallback (только livecd): ТОЧНЫЙ размер в байтах + транспорт +
+#      строгая уникальность (ровно count дисков этой роли) + ни один
+#      кандидат не root-источник livecd и не съёмный (sr*/loop*).
+#      Отклонение задокументировано в tests/qemu/README.md (раздел Guards).
+resolve_disks() {
+    local bytes="$1" transport="$2" count="$3"
+    shift 3
+    local serials="$*" serial dev ok=1
+    # метод 1: серийники через lsblk (с QTST-allowlist на каждый)
+    for serial in $serials; do
+        if ! dev="$(find_disk_by_serial "$serial")" || [ -z "$dev" ]; then
+            ok=0
+            break
+        fi
+        assert_test_disk "$serial" || die "отказ: $serial вне allowlist QTST-*"
+    done
+    if [ "$ok" = "1" ]; then
+        for serial in $serials; do
+            find_disk_by_serial "$serial"
+        done
+        return 0
     fi
-    assert_test_disk "$serial" || die "отказ: $serial вне allowlist QTST-*"
-    printf '%s\n' "$dev"
+    # метод 2: fallback размер+транспорт (строгий замок)
+    log "WARN: серийники не видны (livecd без udev?) — fallback size=$bytes transport=$transport"
+    lsblk -o NAME,SIZE,TRAN,SERIAL >&2 || true
+    local matches n rootsrc m
+    matches="$(lsblk -rbo NAME,SIZE,TRAN |
+        awk -v b="$bytes" -v t="$transport" '$2 == b && $3 == t {print "/dev/" $1}' | sort)"
+    n="$(printf '%s\n' "$matches" | grep -c . || true)"
+    if [ "$n" -ne "$count" ]; then
+        die "fallback-резолв: ожидалось $count дисков по $bytes байт ($transport), найдено $n"
+    fi
+    rootsrc="$(findmnt -no SOURCE / 2>/dev/null || echo '')"
+    while IFS= read -r m; do
+        [ -n "$m" ] || continue
+        case "$m" in
+            /dev/sr*|/dev/loop*) die "fallback-резолв: кандидат $m — съёмный/loop, отказ" ;;
+        esac
+        if [ -n "$rootsrc" ] && { [ "$m" = "$rootsrc" ] || [ "$rootsrc" = "${m}1" ] || [ "$rootsrc" = "${m}p1" ]; }; then
+            die "fallback-резолв: кандидат $m — root-источник livecd, отказ"
+        fi
+    done <<EOF
+$matches
+EOF
+    printf '%s\n' "$matches"
 }
 
 find_part_by_label() { # <label> -> /dev/...
@@ -96,15 +149,17 @@ log "диагностика дисков (lsblk)"
 lsblk -o NAME,SIZE,TRAN,SERIAL,LABEL >&2 || true
 
 # --- 2. резолв дисков ---------------------------------------------------------
-# (намеренное word-splitting списка серийников)
+# (намеренное word-splitting списков серийников)
 # shellcheck disable=SC2086
-set -- $POOL_SERIALS
-[ $# -ge 2 ] || die "--pool-serials: ожидается >= 2 серийника"
-POOL0="$(resolve_by_serial "$1")"; POOL1="$(resolve_by_serial "$2")"
+POOL_DEVS="$(resolve_disks "$POOL_BYTES" sata "$POOL_COUNT" $POOL_SERIALS)"
 # shellcheck disable=SC2086
-set -- $FLASH_SERIALS
-[ $# -ge 2 ] || die "--flash-serials: ожидается >= 2 серийника"
-FLASH0="$(resolve_by_serial "$1")"; FLASH1="$(resolve_by_serial "$2")"
+FLASH_DEVS="$(resolve_disks "$FLASH_BYTES" sata "$FLASH_COUNT" $FLASH_SERIALS)"
+POOL0="$(printf '%s\n' "$POOL_DEVS" | sed -n 1p)"
+POOL1="$(printf '%s\n' "$POOL_DEVS" | sed -n 2p)"
+FLASH0="$(printf '%s\n' "$FLASH_DEVS" | sed -n 1p)"
+FLASH1="$(printf '%s\n' "$FLASH_DEVS" | sed -n 2p)"
+[ -n "$POOL0" ] && [ -n "$POOL1" ] && [ -n "$FLASH0" ] && [ -n "$FLASH1" ] \
+    || die "резолв дисков неполон: pool='$POOL_DEVS' flash='$FLASH_DEVS'"
 log "пул: $POOL0 $POOL1; флешки: $FLASH0 $FLASH1"
 
 # --- 3. пул: btrfs raid1 на голых дисках (семантика продакшена) ---------------

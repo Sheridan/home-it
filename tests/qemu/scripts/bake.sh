@@ -116,6 +116,16 @@ while [ "$i" -lt "$QTO_FLASH_COUNT" ]; do
 done
 say "пул:${POOL_SERIALS# } флешки:${FLASH_SERIALS# }"
 
+# точные байтовые размеры (fallback-резолв гостя: livecd без udev серийников
+# не видит — см. resolve_disks в bake-install.sh)
+virtual_bytes() {
+    qemu-img info -- "$1" | sed -n 's/.*virtual size:.*(\([0-9]\+\) bytes).*/\1/p'
+}
+POOL_BYTES="$(virtual_bytes "$BASES/pool-0.qcow2")"
+FLASH_BYTES="$(virtual_bytes "$BASES/flash-0.qcow2")"
+[ -n "$POOL_BYTES" ] && [ -n "$FLASH_BYTES" ] || die "не удалось определить байтовые размеры дисков"
+say "размеры: пул=${POOL_BYTES}B флешка=${FLASH_BYTES}B"
+
 # --- 5. запуск qemu: livecd (kernel+initrd из ISO) + tools-ISO ----------------
 QEMU_ARGS=()
 vm_qemu_base_args "$model" "$BAKES" QEMU_ARGS
@@ -151,7 +161,7 @@ cleanup_qemu() {
 trap cleanup_qemu EXIT
 
 # --- 6. serial-драйвер: логин + запуск guest-скрипта + manifest ---------------
-GUEST_CMD="mkdir -p /mnt/tools && mount -o ro \"\$(blkid -t LABEL=TOOLS -o device | head -1)\" /mnt/tools && bash /mnt/tools/guest/bake-install.sh --model $model --pool-serials \"${POOL_SERIALS# }\" --flash-serials \"${FLASH_SERIALS# }\" --tools-dir /mnt/tools --stage3 /mnt/tools/$STAGE3_NAME --firmware ${QTO_FIRMWARE:-ovmf} >/dev/console 2>&1"
+GUEST_CMD="mkdir -p /mnt/tools && mount -o ro \"\$(blkid -t LABEL=TOOLS -o device | head -1)\" /mnt/tools && bash /mnt/tools/guest/bake-install.sh --model $model --pool-serials \"${POOL_SERIALS# }\" --flash-serials \"${FLASH_SERIALS# }\" --pool-bytes $POOL_BYTES --flash-bytes $FLASH_BYTES --pool-count $QTO_POOL_DISKS --flash-count $QTO_FLASH_COUNT --tools-dir /mnt/tools --stage3 /mnt/tools/$STAGE3_NAME --firmware ${QTO_FIRMWARE:-ovmf} >/dev/console 2>&1"
 
 say "serial-драйвер (ожидание shell гостя; bake может идти десятки минут)"
 python3 "$SCRIPT_DIR/bake-drive.py" \
