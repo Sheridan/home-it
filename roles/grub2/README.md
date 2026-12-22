@@ -41,7 +41,7 @@
 | `enabled` | гейт вкатки генерируемого cfg (фаза 7; сейчас no у всех) |
 | `pool_uuid` | fs uuid btrfs-пула (main/safety/спец-записи + `root=UUID=`) |
 | `root_subvol` | `rootflags=subvol=` |
-| `boot_prefix` | префикс пути к ядру внутри пула — **итог T7** (задача 5.7), отдельная правка |
+| `boot_prefix` | префикс пути к ядру внутри пула — **итог T7** (задача 5.7), отдельная правка; синтаксис device-spec: переменная только `($root)` (голый `(root)` GRUB парсит как net-устройство — «no server is specified», урок полигона 22.12) |
 | `esp_uuid` | fs uuid ESP (запись esp-fb) |
 | `esp_copies_dir` | каталог на ESP с копиями kernel+initramfs |
 | `safety_index` | индекс default-записи при recordfail |

@@ -238,9 +238,14 @@ install -d -m700 "$SYS_MNT/root/.ssh"
 cat "$SYS_MNT/root-ssh-key.pub" > "$SYS_MNT/root/.ssh/authorized_keys"
 chmod 600 "$SYS_MNT/root/.ssh/authorized_keys"
 
+# ВАЖНО: у vfat-записей НЕТ опций codepage/iocharset/utf8 — ядро полигона
+# собирается localyesconfig'ом и NLS-наборы (iso8859-1 и т.п.) в нём ОТСУТСТВУЮТ;
+# классическая handbook-строка с iocharset=iso8859-1 роняла /efi в emergency
+# mode (FAT-fs: IO charset not found; root без пароля — консоль недоступна).
+# Имена файлов на ESP — ASCII, конвертация не нужна.
 cat > "$SYS_MNT/etc/fstab" <<FSTAB
 UUID=$POOL_UUID  /      btrfs  rw,noatime,subvol=root  0 1
-LABEL=ESPQTST1   /efi   vfat   rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=iso8859-1,shortname=mixed,utf8,errors=remount-ro  0 2
+LABEL=ESPQTST1   /efi   vfat   rw,relatime,fmask=0077,dmask=0077,errors=remount-ro  0 2
 LABEL=ESPQTST2   /efi2  vfat   rw,noauto,x-systemd.automount  0 2
 FSTAB
 
@@ -372,8 +377,12 @@ cp /boot/initramfs-$KVER-$BUILDSTAMP.img /boot/initramfs-$KVER-$BUILDSTAMP.img.s
 "
 
 # --- 8. grub: цепочка main -> esp-fb -> safety --------------------------------
-# Кандидат (b) T7 по умолчанию: main читает подтом через путь (root)/root/boot
+# Кандидат (b) T7 по умолчанию: main читает подтом через путь ($root)/root/boot
 # (GRUB видит btrfs-subvol как каталог FS-tree). T7 (5.7) сравнит кандидатов.
+# ВАЖНО (урок полигона 22.12): синтаксис device-spec — переменная только в
+# форме ($root); голый (root) GRUB парсит как NET-устройство («no server is
+# specified», net.c) и запись молча падает. В heredoc без кавычек $root
+# экранируется как \$root (иначе раскроется оболочкой livecd в пустоту).
 log "grub: рендер grub.cfg"
 # Зеркало production-шаблона (roles/grub2/.../grub.cfg.j2): load_env+recordfail
 # (D7: предыдущая загрузка не завершилась -> default=safety), fallback=1
@@ -393,22 +402,22 @@ menuentry "main (pool btrfs subvol root)" {
     set recordfail=1
     save_env recordfail
     search --fs-uuid --set=root $POOL_UUID
-    linux (root)/root/boot/vmlinuz-$KVER-$BUILDSTAMP root=UUID=$POOL_UUID rootflags=subvol=root rw console=ttyS0,115200n8 qtst.entry=main
-    initrd (root)/root/boot/initramfs-$KVER-$BUILDSTAMP.img
+    linux (\$root)/root/boot/vmlinuz-$KVER-$BUILDSTAMP root=UUID=$POOL_UUID rootflags=subvol=root rw console=ttyS0,115200n8 qtst.entry=main
+    initrd (\$root)/root/boot/initramfs-$KVER-$BUILDSTAMP.img
 }
 menuentry "esp-fb (вторая флешка)" {
     set recordfail=1
     save_env recordfail
     search --label ESPQTST2 --set=fb
-    linux (fb)/boot/vmlinuz-$KVER-$BUILDSTAMP root=UUID=$POOL_UUID rootflags=subvol=root rw console=ttyS0,115200n8 qtst.entry=esp-fb
-    initrd (fb)/boot/initramfs-$KVER-$BUILDSTAMP.img
+    linux (\$fb)/boot/vmlinuz-$KVER-$BUILDSTAMP root=UUID=$POOL_UUID rootflags=subvol=root rw console=ttyS0,115200n8 qtst.entry=esp-fb
+    initrd (\$fb)/boot/initramfs-$KVER-$BUILDSTAMP.img
 }
 menuentry "safety (предыдущая сборка)" {
     set recordfail=1
     save_env recordfail
     search --fs-uuid --set=root $POOL_UUID
-    linux (root)/root/boot/vmlinuz-$KVER-$BUILDSTAMP.safety root=UUID=$POOL_UUID rootflags=subvol=root rw console=ttyS0,115200n8 qtst.entry=safety
-    initrd (root)/root/boot/initramfs-$KVER-$BUILDSTAMP.img.safety
+    linux (\$root)/root/boot/vmlinuz-$KVER-$BUILDSTAMP.safety root=UUID=$POOL_UUID rootflags=subvol=root rw console=ttyS0,115200n8 qtst.entry=safety
+    initrd (\$root)/root/boot/initramfs-$KVER-$BUILDSTAMP.img.safety
 }
 GCFG
 

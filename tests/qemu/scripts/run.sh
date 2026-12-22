@@ -54,6 +54,40 @@ scenario="$SCRIPT_DIR/scenarios/$test_id.sh"
 
 mkdir -p "$RUN_DIR"
 
+# Остановка qemu при выходе (урок 22.12: после FAIL T1 гость остался жив —
+# таймаут ssh сам ВМ не останавливает; прогон не должен переживать run.sh).
+# Сначала штатно (QMP system_powerdown — ACPI работает на живой системе),
+# затем TERM (гость может висеть в меню GRUB — ACPI там игнорируется).
+# shellcheck disable=SC2329  # вызывается через trap EXIT
+qemu_stop() {
+    local pidf="$RUN_DIR/qemu.pid" pid
+    [ -f "$pidf" ] || return 0
+    pid="$(cat "$pidf" 2>/dev/null)" || true
+    [ -n "$pid" ] || return 0
+    kill -0 "$pid" 2>/dev/null || return 0
+    if [ -S "$RUN_DIR/qmp.sock" ]; then
+        python3 -c '
+import sys
+sys.path.insert(0, sys.argv[2])
+from qmp import Qmp
+q = Qmp(sys.argv[1], timeout=3)
+q.cmd("system_powerdown")
+q.close()
+' "$RUN_DIR/qmp.sock" "$SCRIPT_DIR/lib" >/dev/null 2>&1 || true
+        for _ in $(seq 1 6); do
+            kill -0 "$pid" 2>/dev/null || return 0
+            sleep 0.5
+        done
+    fi
+    kill "$pid" 2>/dev/null || true
+    for _ in $(seq 1 10); do
+        kill -0 "$pid" 2>/dev/null || return 0
+        sleep 0.5
+    done
+    kill -9 "$pid" 2>/dev/null || true
+}
+trap qemu_stop EXIT
+
 # --- 1. свободный порт из диапазона топологии --------------------------------
 read -r port_lo port_hi <<< "$QTO_HOSTFWD_RANGE"
 SSH_PORT=""

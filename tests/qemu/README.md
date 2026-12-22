@@ -116,6 +116,29 @@ inventory репозитория (`hosts`/`inventory/`) qemu-гостями НЕ
 (фаза 7); UEFI-часть — для ai/spc, BIOS-часть (та же матрица на gate-топологии)
 — для gate.
 
+## Уроки прогона (2026-12-22, bake ai-20261222-155528 → T1)
+
+1. **GRUB device-spec: переменная только в форме `($root)`.** Голый `(root)`
+   GRUB 2.16 НЕ раскрывает как переменную — парсит как net-устройство без
+   сервера (`error: no server is specified`, net.c) → запись молча падает,
+   меню зацикливается, ядро не грузится (в serial.log ошибки перекрывает
+   перерисовка меню — читать в терминале GRUB: сброс → «c» в окне отсчёта).
+   Подтверждено empirically: `ls ($root)/root/boot/` видит ядро,
+   `linux/initrd ($root)/...` + `boot` → ядро 6.18.68 грузится до systemd.
+   Production-шаблону соответствует: заметка в roles/grub2/README (boot_prefix).
+2. **fstab vfat без NLS-опций.** Ядро полигона = localyesconfig из livecd-
+   конфига в chroot: NLS_ISO8859_1 в него не попал. Классическая handbook-
+   строка `codepage=437,iocharset=iso8859-1,...,utf8` роняла /efi
+   (`FAT-fs: IO charset iso8859-1 not found`) → local-fs.target →
+   **emergency mode**; root без пароля (только ключ) → sulogin не пускает →
+   ssh не поднимается → сценарий висит до таймаута. Диагноз: хвост
+   serial.log (emergency-баннер), а не только report.json. Имена на ESP —
+   ASCII, опции не нужны.
+3. **livecd-консоль: keymap-промпт** (`dokeymap` в append) — команды,
+   отправленные до его разрешения, съедаются как имя keymap; голый Enter =
+   default (или промпт разрешается сам по таймауту). bake-drive/T8 это
+   учитывают; новые serial-сценарии — тоже.
+
 ## Зависимости хоста
 
 qemu (KVM), qemu-img, mkfs.fat/mke2fs, OVMF-прошивки (app-emulation/qemu

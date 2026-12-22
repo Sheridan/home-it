@@ -54,10 +54,10 @@ echo '--- диагностика chroot-пути: ядра на месте? ---'
 ls /mnt/sysroot/boot/vmlinuz-* | head -5
 mount $(blkid -L ESPQTST1 -o device) /mnt/esp
 echo '=== T8: эмуляция аварии (ломает main-запись) ==='
-sed -i 's|linux (root)/root/boot/vmlinuz|linux (root)/root/boot/BROKEN-vmlinuz|' /mnt/esp/grub/grub.cfg
+sed -i 's|linux ($root)/root/boot/vmlinuz|linux ($root)/root/boot/BROKEN-vmlinuz|' /mnt/esp/grub/grub.cfg
 grep -c BROKEN-vmlinuz /mnt/esp/grub/grub.cfg
 echo '=== T8: фикс (восстановление main-записи) ==='
-sed -i 's|linux (root)/root/boot/BROKEN-vmlinuz|linux (root)/root/boot/vmlinuz|' /mnt/esp/grub/grub.cfg
+sed -i 's|linux ($root)/root/boot/BROKEN-vmlinuz|linux ($root)/root/boot/vmlinuz|' /mnt/esp/grub/grub.cfg
 grep -c BROKEN-vmlinuz /mnt/esp/grub/grub.cfg || echo 'BROKEN-маркеров не осталось — ok'
 sync
 umount /mnt/esp /mnt/sysroot /mnt/pool

@@ -5,11 +5,15 @@
 #
 # Кандидаты (main-путь GRUB к ядру на btrfs-пуле):
 #   a: верхнеуровневый подтом boot — /boot отдельным subvol FS-tree;
-#      GRUB: (root)/boot/vmlinuz...
+#      GRUB: ($root)/boot/vmlinuz...
 #   b: путь через каталог подтома — subvol root виден как каталог FS-tree;
-#      GRUB: (root)/root/boot/vmlinuz... (схема запечённой базы)
+#      GRUB: ($root)/root/boot/vmlinuz... (схема запечённой базы)
 #   c: set-default 256 — subvol root помечен default; GRUB читает FS-tree
 #      (default-subvol на GRUB не действует) — ожидаемо НЕ работает.
+#
+# Синтаксис device-spec (урок полигона 22.12): переменная — только ($root);
+# голый (root) GRUB парсит как net-устройство («no server is specified»)
+# и запись молча падает в меню-цикл.
 #
 # Критерий победителя (spec): «GRUB reliably видит ядро с FS-tree без
 # скрытых состояний» — загрузка с entry=main + отсутствие зависимости от
@@ -52,16 +56,30 @@ record() { # <кандидат> < boot-ok|boot-fail> <заметка>
 # базовый cfg сохраняем (восстановление между кандидатами)
 guest_ssh 'mountpoint -q /efi || mount /efi; cp /efi/grub/grub.cfg /root/grub.cfg.t7-bak'
 
-cfg_write_main() { # <kernel-путь> <initramfs-путь> (относительно (root) = FS-tree)
+cfg_write_main() { # <kernel-путь> <initramfs-путь> (относительно ($root) = FS-tree)
     local kpath="$1" ipath="$2"
+    # Урок 22.12: device-spec в cfg — ($root); chr(36) в теле Python и
+    # argv-передача путей обходят тройное экранирование ($ через host-
+    # оболочку, guest-оболочку и python); heredoc кавычен — guest не трогает.
+    # shellcheck disable=SC2029  # $kpath/$ipath раскрываются намеренно
     guest_ssh "set -e
 mountpoint -q /efi || mount /efi
-python3 - <<PY
-import re
-cfg = open('/root/grub.cfg.t7-bak').read()
-cfg = re.sub(r'linux \(root\)[^ \n]*', 'linux (root)$kpath', cfg, count=1)
-cfg = re.sub(r'initrd \(root\)[^ \n]*', 'initrd (root)$ipath', cfg, count=1)
-open('/efi/grub/grub.cfg','w').write(cfg)
+python3 - '$kpath' '$ipath' <<'PY'
+import sys
+kpath, ipath = sys.argv[1], sys.argv[2]
+D = '(' + chr(36) + 'root)'
+lines = open('/root/grub.cfg.t7-bak').read().splitlines()
+out = []
+for ln in lines:
+    s = ln.strip()
+    if s.startswith('linux ' + D):
+        parts = s.split(' ', 2)
+        out.append('    linux ' + D + kpath + ' ' + parts[2])
+    elif s.startswith('initrd ' + D):
+        out.append('    initrd ' + D + ipath)
+    else:
+        out.append(ln)
+open('/efi/grub/grub.cfg', 'w').write('\n'.join(out) + '\n')
 PY
 grub-script-check /efi/grub/grub.cfg"
 }
@@ -83,7 +101,7 @@ try_boot() { # <метка> — ребут + проверка entry=main; печ
 # --- кандидат b: путь через каталог подтома (схема базы) ----------------------
 step "T7: кандидат b (базовая схема — уже смонтирована)"
 RES_B="$(try_boot)"
-record "кандидат-b ((root)/root/boot/...)" "$RES_B" "путь через каталог подтома в FS-tree"
+record "кандидат-b ((\$root)/root/boot/...)" "$RES_B" "путь через каталог подтома в FS-tree"
 # после try_boot гость загружен (main или нет) — для следующего кандидата
 # восстанавливаем ssh-доступ: если загрузился не main — чиним через esp-fb
 # не нужно: cfg не меняли между b и a кроме main-пути; верим в wait_ssh.
@@ -99,7 +117,7 @@ cp /boot/initramfs-*'"$KVER"'-'"$STAMP"'.img /mnt/boot/initramfs-test.img 2>/dev
 sync; umount /mnt' || true
 cfg_write_main "/boot/vmlinuz-test" "/boot/initramfs-test.img"
 RES_A="$(try_boot)"
-record "кандидат-a ((root)/boot/... верхнеуровневый subvol)" "$RES_A" "требует fstab-монтирования subvol boot в системе"
+record "кандидат-a ((\$root)/boot/... верхнеуровневый subvol)" "$RES_A" "требует fstab-монтирования subvol boot в системе"
 
 # восстановление после A: базовый cfg + снос тестового subvol boot (иначе
 # кандидат-c будет читать не то /boot, который мы хотим проверить)
@@ -134,7 +152,7 @@ fi
     echo "---"
     echo "критерий: GRUB reliably видит ядро с FS-tree без скрытых состояний"
     case "$RES_B" in
-        boot-ok*) VERDICT="победитель: кандидат-b — путь (root)/<subvol>/boot/... ( grub видит подтом как каталог FS-tree, скрытых состояний нет)" ;;
+        boot-ok*) VERDICT="победитель: кандидат-b — путь (\$root)/<subvol>/boot/... (GRUB видит подтом как каталог FS-tree, скрытых состояний нет)" ;;
         *) VERDICT="ВНИМАНИЕ: базовая схема b не подтвердилась — разбор обязателен ($RES_B)" ;;
     esac
     echo "$VERDICT"

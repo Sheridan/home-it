@@ -14,10 +14,11 @@ setup_guest
 check "ssh гостя доступен" guest_ssh true
 
 # 1) ломаем main-запись: путь к ядру -> заведомо отсутствующий
+# (device-spec в cfg — ($root); \$ экранирован для host-оболочки guest_ssh)
 guest_ssh "set -e
 mountpoint -q /efi || mount /efi
 cp /efi/grub/grub.cfg /root/grub.cfg.bak
-sed -i '0,/linux (root)\/root\/boot\/vmlinuz/s|linux (root)/root/boot/vmlinuz|linux (root)/root/boot/MISSING-vmlinuz|' /efi/grub/grub.cfg
+sed -i '0,/linux (\$root)\/root\/boot\/vmlinuz/s|linux (\$root)/root/boot/vmlinuz|linux (\$root)/root/boot/MISSING-vmlinuz|' /efi/grub/grub.cfg
 grep -q 'MISSING-vmlinuz' /efi/grub/grub.cfg"
 check "main-запись сломана (MISSING-vmlinuz)" guest_ssh "grep -q MISSING-vmlinuz /efi/grub/grub.cfg"
 

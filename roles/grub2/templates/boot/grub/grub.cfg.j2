@@ -25,6 +25,9 @@
 
   T7-хук: grub2.chain.boot_prefix — префикс пути к ядру внутри пула;
   итог схемы GRUB<->btrfs-subvol (задача 5.7) вносится отдельной правкой.
+  СИНТАКСИС device-spec (урок полигона 22.12): переменная в путях — только
+  в форме ($root); голый (root) GRUB парсит как net-устройство («no server
+  is specified») и запись молча падает. Значит boot_prefix = ($root)/<...>/boot/.
 -#}
 #Generated file — manual editing is forbidden (source: roles/grub2/templates/boot/grub/grub.cfg.j2).
 #Host: {{ inventory_hostname }}. Chain: main(btrfs) -> esp-fb -> safety -> special.
