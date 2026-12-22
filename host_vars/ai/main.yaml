@@ -13,6 +13,9 @@
     # серийнику/by-id, буквы sdX запрещены. Перенесено из AI/ai/kernel.md §2
     # (вне-repo журнал остаётся артефактом, источник правды — repo);
     # сверено с live lsblk на ai 2026-12-22.
+    # ⚠️ Не путать с livecd: Kingston DataTraveler 3.0 серийник
+    # 4CEDFB77958BE821795B0008 — НЕ целевая флешка, не трогать
+    # (AI/ai/kernel.md §2, поглощено в скилл kernel-update).
     boot_flashes:
     - serial: 56163E2E0CCC19A0 # General USB Flash Disk #1
       by_id: /dev/disk/by-id/usb-General_USB_Flash_Disk_56163E2E0CCC19A0-0:0
