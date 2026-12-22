@@ -351,6 +351,9 @@ install -m644 /usr/src/linux/System.map /boot/System.map-$KVER-$BUILDSTAMP
 install -m644 /usr/src/linux/.config  /boot/config-$KVER-$BUILDSTAMP
 " || die "установка артефактов ядра провалилась"
 
+# каталог dracut.conf.d в системе нет (stage3 его не приносит; роль kernel
+# создаёт его задачей — bake должен то же) — итерация 15:55
+install -d "$SYS_MNT/etc/dracut.conf.d"
 cat > "$SYS_MNT/etc/dracut.conf.d/99-qtest.conf" <<'DC'
 hostonly=yes
 early_microcode=no
