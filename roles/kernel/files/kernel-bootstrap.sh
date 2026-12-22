@@ -122,7 +122,11 @@ do_run() {
     fi
 
     log "make localyesconfig (в $TREE)"
-    make -C "$TREE" localyesconfig
+    # интерактивные промплы kconfig на НОВЫЕ символы (конфиг старее дерева:
+    # "(NEW)"-вопросы висят на stdin — итерация 15:08 полигона: прогон завис
+    # на SCHED_PROXY_EXEC). Авто-ответ=default (пустая строка) на все промпты;
+    # SIGPIPE от yes гасится ||true (pipefail не роняет конвейер).
+    { yes '' || true; } | make -C "$TREE" localyesconfig
 
     log "чистка: LOCALVERSION='', debug off, CC_OPTIMIZE_FOR_PERFORMANCE=y"
     "$TREE/scripts/config" --file "$TREE/.config" --set-str LOCALVERSION ""
