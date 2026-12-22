@@ -138,11 +138,6 @@ EOF
     printf '%s\n' "$matches"
 }
 
-find_part_by_label() { # <label> -> /dev/...
-    local label="$1"
-    lsblk -rno NAME,LABEL | awk -v l="$label" '$2==l {print "/dev/"$1; exit}'
-}
-
 # --- 1. сеть livecd -----------------------------------------------------------
 log "сеть: dhcpcd"
 if command -v dhcpcd >/dev/null 2>&1; then
@@ -178,7 +173,9 @@ mkfs.btrfs -f -d raid1 -m raid1 "$POOL0" "$POOL1" >/dev/null
 mkdir -p "$POOL_MNT" "$SYS_MNT" "$ESP_MNT"
 mount "$POOL0" "$POOL_MNT"
 btrfs subvolume create "$POOL_MNT/root"
-POOL_UUID="$(btrfs filesystem show "$POOL_MNT" | awk '/uuid: / {sub(/uuid: /,""); print; exit}')"
+# UUID: строка "Label: none  uuid: <uuid>" — вырезаем ровно uuid (итерация
+# 14:33: прежний awk захватывал "Label: none  <uuid>" целиком)
+POOL_UUID="$(btrfs filesystem show "$POOL_MNT" | sed -n 's/.*uuid: \([0-9a-f-]\{36\}\).*/\1/p' | head -1)"
 [ -n "$POOL_UUID" ] || die "не удалось прочитать UUID пула"
 log "пул UUID: $POOL_UUID"
 mount -o subvol=root "$POOL0" "$SYS_MNT"
@@ -187,9 +184,12 @@ mount -o subvol=root "$POOL0" "$SYS_MNT"
 # UEFI: 1 раздел (весь диск) EFI FAT32; BIOS: 256M FAT32 + boot-флаг.
 # Лейблы/ID детерминированы: ESPQTST1/51510001, ESPQTST2/51510002 ( grub
 # search --label/--fs-uuid; клон-флешки не должны совпадать по UUID).
+# Резолв раздела — ДЕТЕРМИНИРОВАНЫЙ ${dev}1 (SATA: sda -> sda1, без 'p'):
+# на livecd без udev lsblk LABEL/SERIAL пусты (урок итерации 14:33),
+# find_part_by_label здесь неприменим; узлы раздела создаёт devtmpfs.
 prep_flash() { # <dev> <label> <fatid>
-    local dev="$1" label="$2" fatid="$3"
-    log "флешка $dev: label=$label"
+    local dev="$1" label="$2" fatid="$3" part="${dev}1"
+    log "флешка $dev: label=$label, раздел $part"
     wipefs -a "$dev" >/dev/null 2>&1 || true
     if [ "$FIRMWARE" = "seabios" ]; then
         parted -s "$dev" mklabel msdos
@@ -202,15 +202,16 @@ prep_flash() { # <dev> <label> <fatid>
     fi
     partprobe "$dev" 2>/dev/null || true
     sleep 1
-    local part
-    part="$(find_part_by_label "$label")" || die "раздел $label не появился после parted"
+    [ -b "$part" ] || { partprobe "$dev" 2>/dev/null || true; sleep 2; }
+    [ -b "$part" ] || die "раздел $part не появился после parted (ожидался детерминированно)"
     mkfs.fat -F32 -n "$label" -i "$fatid" "$part" >/dev/null
     sleep 1
 }
 prep_flash "$FLASH0" ESPQTST1 51510001
 prep_flash "$FLASH1" ESPQTST2 51510002
-ESP1_PART="$(find_part_by_label ESPQTST1)" || die "ESPQTST1 не найден"
-ESP2_PART="$(find_part_by_label ESPQTST2)" || die "ESPQTST2 не найден"
+ESP1_PART="${FLASH0}1"
+ESP2_PART="${FLASH1}1"
+[ -b "$ESP1_PART" ] && [ -b "$ESP2_PART" ] || die "разделы ESP отсутствуют: $ESP1_PART $ESP2_PART"
 log "разделы ESP: $ESP1_PART $ESP2_PART"
 
 # --- 5. stage3 ----------------------------------------------------------------
@@ -390,7 +391,7 @@ umount /efi
 " || die "grub-install (BIOS, flash0) провалился"
     # flash1: свой раздел/лейбл + те же файлы + свой MBR (не клонируем dd'ом —
     # FAT-id/лейбл должны отличаться)
-    F1PART="$(find_part_by_label ESPQTST2)"
+    F1PART="${FLASH1}1"
     mount "$F1PART" "$ESP_MNT"
     install -d "$ESP_MNT/grub" "$ESP_MNT/boot"
     cp "$SYS_MNT/root/grub-testbed.cfg" "$ESP_MNT/grub/grub.cfg"

@@ -29,8 +29,18 @@ class Qmp:
                     raise TimeoutError(f"qmp-сокет недоступен: {path}")
                 time.sleep(0.2)
         self._id = 0
-        # приветствие + GREETINGS/event-поток проглатываем до первого JSON
+        # 1) greeting-объект QMP
         self._read_until(lambda o: "QMP" in o, timeout)
+        # 2) capability-negotiation — без неё qemu отвергает команды
+        #    (итерация 14:33: CommandNotFound 'Expecting capabilities
+        #    negotiation with qmp_capabilities')
+        self._raw_send({"execute": "qmp_capabilities"})
+        self._read_until(lambda o: o.get("return") is not None or "error" in o,
+                         timeout)
+
+    def _raw_send(self, obj):
+        self.sock.settimeout(30)
+        self.sock.sendall((json.dumps(obj) + "\n").encode())
 
     def _recv_line(self, timeout):
         self.sock.settimeout(timeout)
@@ -55,9 +65,8 @@ class Qmp:
         При error — RuntimeError с описанием."""
         self._id += 1
         mid = self._id
-        self.sock.settimeout(30)
-        self.sock.sendall((json.dumps(
-            {"execute": command, "arguments": args, "id": mid}) + "\n").encode())
+        self._raw_send(
+            {"execute": command, "arguments": args, "id": mid})
 
         def is_reply(o):
             return o.get("return") is not None or o.get("error") is not None
