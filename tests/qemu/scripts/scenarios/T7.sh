@@ -29,7 +29,7 @@ setup_guest
 check "ssh гостя доступен" guest_ssh true
 
 KVER="$(guest_ssh 'uname -r')"
-STAMP="$(guest_ssh 'ls -1 /boot/vmlinuz-* | grep -v safety | tail -1 | sed -E "s|^vmlinuz-[^-]+-[^-]+-||; s|\.safety$||"' | tr -d '[:space:]')"
+STAMP="$(guest_ssh 'ls -1 /boot/vmlinuz-* | grep -v safety | tail -1 | sed -E "s|^/boot/vmlinuz-[^-]+-[^-]+-||; s|\.safety$||"' | tr -d '[:space:]')"
 POOL_UUID="$(guest_ssh 'findmnt -no UUID /' | tr -d '[:space:]')"
 # shellcheck disable=SC2016  # \$NF/\$2 экранированы намеренно: раскрываются
 # awk'ом в госте, а не локальной оболочкой

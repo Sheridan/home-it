@@ -21,7 +21,7 @@ RETENTION="$REPO_ROOT/roles/kernel/files/kernel-retention.sh"
 scp -i "$SSH_KEY" -P "$SSH_PORT" -o StrictHostKeyChecking=no \
     -o UserKnownHostsFile=/dev/null "$RETENTION" root@127.0.0.1:/usr/local/sbin/kernel-retention.sh >/dev/null
 
-BASE_STAMP="$(guest_ssh 'ls -1 /boot/vmlinuz-* | grep -v safety | tail -1 | sed -E "s|^vmlinuz-[^-]+-[^-]+-||"' | tr -d '[:space:]')"
+BASE_STAMP="$(guest_ssh 'ls -1 /boot/vmlinuz-* | grep -v safety | tail -1 | sed -E "s|^/boot/vmlinuz-[^-]+-[^-]+-||"' | tr -d '[:space:]')"
 STAMPS=()
 for i in 1 2 3; do
     STAMP="$(date +%Y_%m_%d-%H_%M_%S)-c$i"

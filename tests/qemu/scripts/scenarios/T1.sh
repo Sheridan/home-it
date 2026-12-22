@@ -16,7 +16,7 @@ setup_guest
 check "ssh гостя доступен" guest_ssh true
 
 KVER="$(guest_ssh 'uname -r')"
-OLD_STAMP="$(guest_ssh 'ls -1 /boot/vmlinuz-* | grep -v safety | tail -1 | sed -E "s|^vmlinuz-[^-]+-[^-]+-||; s/\.safety$//"' | tr -d '[:space:]')"
+OLD_STAMP="$(guest_ssh 'ls -1 /boot/vmlinuz-* | grep -v safety | tail -1 | sed -E "s|^/boot/vmlinuz-[^-]+-[^-]+-||; s/\.safety$//"' | tr -d '[:space:]')"
 NEW_STAMP="$(date +%Y_%m_%d-%H_%M_%S)"
 step "KVER=$KVER old=$OLD_STAMP new=$NEW_STAMP"
 
