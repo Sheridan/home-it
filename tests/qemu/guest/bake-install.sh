@@ -27,6 +27,10 @@ set -Eeu
 # ERR-trap: строка+код на stderr (stderr НЕ захватывается $() — диагностика
 # доживает до консоли даже внутри command substitution)
 trap 'printf "[bake] ОШИБКА: строка %s, код %s, команда: %s\n" "$LINENO" "$?" "$BASH_COMMAND" >&2' ERR
+# EXIT-trap: маркер завершения ВСЕГДА (любой путь выхода — die, set -e,
+# сигнал): драйвер ждёт __BAKE_RC__ и без него висит до таймаута
+# (урок итерации 14:26: скрипт умер без маркера, прогон завис)
+trap 'printf "__BAKE_RC__=%s\n" "$?"' EXIT
 
 MODEL=""
 POOL_SERIALS=""
@@ -72,9 +76,9 @@ BUILDSTAMP=""
 log() { printf '[bake %s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 die() {
     # stderr — чтобы вывод НЕ захватывался $(...) вызывающей стороны
-    # (урок итерации 13:23: die внутри $() терял диагностику)
+    # (урок итерации 13:23: die внутри $() терял диагностику).
+    # Маркер __BAKE_RC__ печатает EXIT-trap (единая точка) — здесь не дублируем.
     printf '[bake %s] ОШИБКА: %s\n' "$(date +%H:%M:%S)" "$*" >&2
-    printf '__BAKE_RC__=1\n'
     exit 1
 }
 
@@ -105,8 +109,12 @@ resolve_disks() {
         done
         return 0
     fi
-    # метод 2: fallback размер+транспорт (строгий замок)
-    log "WARN: серийники не видны (livecd без udev?) — fallback size=$bytes transport=$transport"
+    # метод 2: fallback размер+транспорт (строгий замок).
+    # ВНИМАНИЕ: весь вывод диагностики — только stderr; stdout захватывается
+    # $(resolve_disks ...) вызывающей стороной и должен содержать РОВНО пути
+    # (урок итерации 14:26: WARN в stdout попадал в значение POOL0)
+    printf '[bake %s] WARN: серийники не видны (livecd без udev?) — fallback size=%s transport=%s\n' \
+        "$(date +%H:%M:%S)" "$bytes" "$transport" >&2
     lsblk -o NAME,SIZE,TRAN,SERIAL >&2 || true
     local matches n rootsrc m
     matches="$(lsblk -rbo NAME,SIZE,TRAN |
@@ -459,5 +467,5 @@ for m in run sys proc dev; do umount -R "$SYS_MNT/$m" 2>/dev/null || true; done
 umount "$SYS_MNT" 2>/dev/null || true
 umount "$POOL_MNT" 2>/dev/null || true
 log "ГОТОВО: $KVER $BUILDSTAMP"
-printf '__BAKE_RC__=0\n'
+# маркер __BAKE_RC__=0 печатает EXIT-trap (единая точка)
 exit 0
