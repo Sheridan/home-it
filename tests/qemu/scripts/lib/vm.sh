@@ -116,7 +116,12 @@ vm_qemu_base_args() {
         -cpu host
         -accel "${QTO_ACCEL:-kvm}"
         -display none
-        -no-reboot
+        # БЕЗ -no-reboot (урок полигона 22.12): с ним QMP system_reset И
+        # guest-reboot превращаются в ВЫХОД qemu (команда принимается — {},
+        # но ВМ умирает, сброса нет) — эмпирически проверено. Матрица T1/T2/
+        # T3/T7/T8 целиком зависит от ребутов (T3: panic=-1 -> ребут гостя ->
+        # GRUB recordfail -> safety). Цикл ребута огорожен таймаутами
+        # сценариев (wait_ssh) и trap-остановкой qemu в run.sh.
         -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:${QEMU_SSH_PORT:-2222}-:22"
         -device virtio-net-pci,netdev=net0
         -serial "unix:$run_dir/serial.sock,server=on,wait=off,logfile=$run_dir/serial.log"
