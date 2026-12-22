@@ -72,9 +72,13 @@ check "livecd-фаза: диагностика+фикс через serial" true
 
 # --- 4. извлечь livecd и перезагрузиться в починенную систему -----------------
 step "T8: QMP eject livecd + system_reset"
-qmp eject '{"device": "drv-rescue"}' >/dev/null 2>&1 \
-    || qmp eject '{"device": "ide-cd"}' >/dev/null 2>&1 \
-    || printf '[WARN] eject не сработал — пробуем reset с CD (boot order)\n'
+# диагностика: ошибку eject печатаем (урок матрицы #2 23.12 00:31 —
+# «eject не сработал» без текста был недиагностируем)
+EJECT_ERR=""
+EJECT_ERR="$(qmp eject '{"device": "drv-rescue"}' 2>&1)" \
+    || { printf '[WARN] eject drv-rescue: %s — пробуем ide-cd\n' "$EJECT_ERR" >&2
+         EJECT_ERR="$(qmp eject '{"device": "ide-cd"}' 2>&1)" \
+         || printf '[WARN] eject второй путь не сработал: %s — reset с CD\n' "$EJECT_ERR" >&2; }
 guest_reboot
 check "ssh после rescue-загрузки (починенная main-запись)" wait_ssh 420
 CMDLINE="$(guest_ssh 'cat /proc/cmdline')"

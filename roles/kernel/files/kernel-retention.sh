@@ -199,6 +199,10 @@ for f in "$BOOT_DIR"/vmlinuz-* "$BOOT_DIR"/kernel-* "$BOOT_DIR"/initramfs-* \
         plan_delete "$f" "кладбище .bak/.old"
         continue
     fi
+    # .safety срезается и ЗДЕСЬ (второй проход): без этого файл не матчит
+    # STAMP_RE и уходит в «legacy не-running» (итерация матрицы #2 23.12:
+    # первый проход был починен, второй — забыли; T6 FAIL=1)
+    [[ "$rest" == *.safety ]] && rest="${rest%.safety}"
     [[ "$rest" == *.img ]] && rest="${rest%.img}"
     if [[ "$rest" =~ ^(.+)-($STAMP_RE)$ ]]; then
         bid="${BASH_REMATCH[1]}|${BASH_REMATCH[2]}"
