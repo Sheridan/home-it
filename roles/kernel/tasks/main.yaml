@@ -43,13 +43,19 @@
   - build.sh
   - configure.sh
 
-- name: kernel scripts | деплоим kernel-bootstrap.sh
+- name: kernel scripts | деплоим скрипты в /usr/local/sbin
   copy:
-    src: kernel-bootstrap.sh
-    dest: /usr/local/sbin/kernel-bootstrap.sh
+    src: "{{ item }}"
+    dest: "/usr/local/sbin/{{ item }}"
     owner: root
     group: root
     mode: '0755'
+  loop:
+  - kernel-bootstrap.sh
+  - kernel-build.sh
+  - kernel-retention.sh
+  # kernel-build.sh/kernel-retention.sh — пайплайн сборки v2 (задача 3.4):
+  # make -> modules_install -> dracut -> гейты -> retention N=2+safety.
 
 - name: dracut | каталог /etc/dracut.conf.d
   file:

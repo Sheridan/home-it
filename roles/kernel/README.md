@@ -175,6 +175,39 @@ host_vars. Манифест роли (`defaults/main.yaml`) объявляет `
 - initramfs-размер: контроль только sanity-гейтом [1 МБ, 512 МБ] (D5, Non-Goals:
   оптимизация размера не цель); 141 МБ на ai — легитимны (GSP-прошивки).
 
+## Сборка и retention (задача 3.4; design D6 шаг [5], D7)
+
+Скрипты (роли-файлы → деплой в `/usr/local/sbin`):
+
+- **`kernel-build.sh`** — пайплайн сборки v2:
+  `olddefconfig → make bzImage modules → modules_install → установка с
+  buildstamp-именами (vmlinuz/System.map/config/initramfs-<kver>-<stamp>) →
+  dracut → гейты`. Имена: `kver` = полный KERNELRELEASE
+  (`include/config/kernel.release`), `buildstamp` = `YYYY_MM_DD-HH_MM_SS`
+  (формат spc-процесса; решает коллизии rebuild'ов одной версии — грабля
+  инцидента). Гейты: sha256 дерево==/boot; initramfs-размер в [1 МБ, 512 МБ];
+  ветка ESP-сверки — после ESP-синка (задача 4.2). Режим `--dry-run` печатает
+  план без мутаций. Чего скрипт НЕ делает: `make install`/installkernel
+  (триггернул бы kernel-install-плагины 90-loaderentry/uki-copy в обход
+  генерируемого grub.cfg), grub-генерацию, ESP-синк, перезагрузку.
+- **`kernel-retention.sh`** — ретенション N=2+safety (D7; spec
+  system/boot-layout): keep = 2 последние сборки + safety (последняя сборка
+  предыдущего kver) + `--protect`-файлы + legacy running-ядра
+  (`uname -r`: kernel-/vmlinuz-/config-/System.map-/initramfs-* без stamp).
+  Удаляет: сборки сверх политики, legacy чужих версий (кладбище spc/ai/gate),
+  `.bak-*` и `.old` (кладбище ручных копий). `--dry-run` печатает план;
+  реальный прогон на живом хосте — только в фазе 7.2 (spc) после подтверждения
+  оператора. Bash-тест на фиктивном каталоге: `tools/test-kernel-retention.sh`
+  (4 сценария: dry-run, N=2+safety, --protect, --keep 1).
+- **`kernel-bootstrap.sh`** — см. выше (задача 3.2).
+
+Вызов retention из build-скрипта — с `--protect` всех четырёх файлов новой
+сборки (свежая сборка никогда не удаляется).
+
+Проверка (задача 3.4): shellcheck чист на всех трёх скриптах; retention-тест
+зелёный; `kernel-build.sh --dry-run` на spc печатит корректный план
+(kver=6.18.52-gentoo.Sheridan.home.spc из kernel.release, buildstamp spc-формата).
+
 ## Параметры загрузочной схемы (задача 2.2)
 
 ```yaml
