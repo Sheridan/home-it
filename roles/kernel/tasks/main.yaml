@@ -99,6 +99,26 @@
     group: root
     mode: '0644'
 
+# Out-of-tree expectation (задача 3.6; design D4): роль только фиксирует,
+# какие модули должны быть под новое ядро; пересборка — через mcp-gentoo
+# (шаг workflow [5], скилл kernel-update). Файл на хосте — вход для гейтов
+# скилла, выполняемых на хосте.
+- name: out-of-tree | каталог /usr/local/share/kernel-update
+  file:
+    path: /usr/local/share/kernel-update
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: out-of-tree | expectation-файл модулей под новое ядро
+  template:
+    src: usr/local/share/kernel-update/expected-modules.yaml.j2
+    dest: /usr/local/share/kernel-update/expected-modules.yaml
+    owner: root
+    group: root
+    mode: '0644'
+
 # Подготовка gate к миграции genkernel -> dracut (design D5, задача 7.3).
 # На 2026-12-22 genkernel-хуков в kernel-install на gate не обнаружено
 # (проверено read-only) — задачи-страховка целевого состояния: хуки genkernel

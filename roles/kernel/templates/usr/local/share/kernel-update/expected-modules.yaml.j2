@@ -1,0 +1,16 @@
+# управляется Ansible: роль kernel (openspec change
+# kernel-update-automation, задача 3.6).
+#
+# Out-of-tree модули, которые ДОЛЖНЫ существовать под новое ядро
+# (spec system/kernel-config «Out-of-tree модули пересобираются под каждую
+# версию ядра»). Роль только фиксирует expectation — пересборка выполняется
+# шагом workflow [5] через mcp-gentoo (скилл kernel-update; MCP-first,
+# AGENTS.md правило 1), а его гейты проверяют наличие модулей под новое
+# ядро до перезагрузки.
+#
+# Источник правды — kernel.out_of_tree в host_vars/<host>/main.yaml
+# (USE-флаги фиксируются в репозитории, формат — как в манифестах пакетов).
+host: {{ inventory_hostname }}
+expectation_version: 1
+modules:
+{{ (kernel.out_of_tree | default([])) | to_nice_yaml | indent(2, true) }}

@@ -249,6 +249,35 @@ host_vars. Манифест роли (`defaults/main.yaml`) объявляет `
 зелёный; `kernel-build.sh --dry-run` на spc печатит корректный план
 (kver=6.18.52-gentoo.Sheridan.home.spc из kernel.release, buildstamp spc-формата).
 
+## Out-of-tree модули (задача 3.6; design D4)
+
+Пер-host список — `kernel.out_of_tree` (host_vars): atom + USE-флаги
+(формат манифеста пакетов). Текущее состояние (снято read-only 2026-12-22,
+согласовано с expectation-переменными):
+
+| хост | expectation | установлено на хосте (2026-12-22) |
+|---|---|---|
+| ai | x11-drivers/nvidia-drivers (`-X -tools persistenced`), sys-kernel/gpu-unlock (`firmware`) | nvidia-drivers-595.112.07-r2, gpu-unlock-2.0.0 ✓ |
+| spc | x11-drivers/nvidia-drivers (`kernel-open`) | nvidia-drivers-595.112.07-r2 ✓ |
+| gate | — (nouveau — in-tree) | нет out-of-tree пакетов ✓ |
+| eee-linux | TODO (7.4) | ? |
+
+Границы (spec system/kernel-config, design D4/D6):
+
+- out-of-tree модули — **всегда модули** (никогда `=y` в конфиге ядра;
+  проверка `forbid_y` — задача 3.5);
+- пересборка под новое ядро — шаг workflow [5] **через mcp-gentoo**
+  (MCP-first, AGENTS.md правило 1), до перезагрузки; роль и build-скрипт
+  модули не пересобирают;
+- роль **только фиксирует expectation**: деплоит
+  `/usr/local/share/kernel-update/expected-modules.yaml` (шаблон из
+  host_vars) — вход для гейтов скилла, выполняемых на хосте;
+- гейт скилла (задача 6.1): для каждого atom — модуль(и) присутствуют под
+  новое ядро в `/lib/modules/<kver>/` до запроса согласия на перезагрузку;
+- USE-флаги фиксируются в репозитории (host_vars); `/etc/portage/package.use`
+  на хостах пока не управляется репозиторием — записи host_vars от
+  2026-12-22 отправная точка (см. также расхождение USE ai/spc выше).
+
 ## Параметры загрузочной схемы (задача 2.2)
 
 ```yaml
