@@ -110,6 +110,16 @@ done
 mk_overlay() { # <base.qcow2> <overlay.qcow2>
     qemu-img create -f qcow2 -F qcow2 -b "$1" "$2" >/dev/null
 }
+# guard: --omit-disk обязан совпасть хотя бы с одной базой (урок матрицы #2
+# 23.12 00:32: серийник QTST-FLASH-1 не совпал с basename flash-1.qcow2 —
+# диск подключился, сценарий T4 упал на проверке отсутствия)
+if [ -n "$omit_disk" ]; then
+    found=no
+    for f in "$BASES"/pool-*.qcow2 "$BASES"/flash-*.qcow2; do
+        case "$(basename -- "$f")" in *"$omit_disk"*) found=yes ;; esac
+    done
+    [ "$found" = yes ] || { printf 'run.sh: --omit-disk %s: ни одна база не совпала\n' "$omit_disk" >&2; exit 1; }
+fi
 for f in "$BASES"/pool-*.qcow2 "$BASES"/flash-*.qcow2; do
     b="$(basename -- "$f")"
     if [ -n "$omit_disk" ]; then

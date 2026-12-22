@@ -53,8 +53,9 @@ for id in "${ids[@]}"; do
     # support hotplugging», урок матрицы 22.12 18:18; см. шапки сценариев и
     # README). T4 omit'ит FLASH-1 (не FLASH-0): гость грузится с ESP1, /efi
     # остаётся смонтируемым; отсутствие ESP2 не фатально (noauto+automount).
-    [ "$id" = "T4" ] && args+=(--omit-disk QTST-FLASH-1)
-    [ "$id" = "T5" ] && args+=(--omit-disk QTST-POOL-1)
+    # подстрока сравнивается с basename базы (flash-1.qcow2), НЕ с серийником
+    [ "$id" = "T4" ] && args+=(--omit-disk flash-1)
+    [ "$id" = "T5" ] && args+=(--omit-disk pool-1)
     rc=0
     "$SCRIPT_DIR/run.sh" "${args[@]}" || rc=$?
     report="$REPO_ROOT/.qemu/runs/$id/report.json"
