@@ -19,3 +19,16 @@
     sound: '60 800 1'
     kernel:
       options: []
+    # Генерируемая цепочка записей (задача 4.1; design D1/D7) — схема в
+    # roles/grub2/README.md. Значения — фаза 7.4 (после инспекции хоста,
+    # когда будет online). Вкатка — chain.enabled: yes.
+    chain:
+      enabled: no
+      pool_uuid: ""
+      root_subvol: "root"
+      boot_prefix: "" # итог T7 — отдельная правка (задача 5.7)
+      esp_uuid: ""
+      esp_copies_dir: "/"
+      safety_index: 2
+      safety_on_esp: false
+      serial_console: false

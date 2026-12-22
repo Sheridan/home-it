@@ -1,0 +1,107 @@
+{#-
+  grub.cfg — ГЕНЕРИРУЕМЫЙ файл, ручное писание запрещено
+  (spec system/boot-layout: «Ручное писание grub.cfg запрещено:
+  конфигурация загрузчика генерируется из шаблонов репозитория»).
+
+  Источник: roles/grub2/templates/boot/grub/grub.cfg.j2
+  Схема переменных — roles/grub2/README.md (grub2.chain + render-time).
+  Рендер: скилл kernel-update (шаг workflow [5], после сборки — имена
+  артефактов известны) / роль grub2 (фаза 7). Валидация: grub-script-check.
+
+  Цепочка записей (design D1, задача 4.1):
+    0: main   — kernel+initramfs из /boot на btrfs-пуле (search --fs-uuid)
+    1: esp-fb — копии на той же ESP (переход GRUB на следующую запись при
+                file not found — штатный механизм деградации, D1/D7)
+    2: safety — предыдущее ядро+initramfs (btrfs или ESP — safety_on_esp)
+    3+: спец-варианты per-host (kernel.cfg_extra_entries; ai:
+        module_blacklist=gpu_unlock)
+
+  recordfail (design D7): каждая запись перед загрузкой ставит
+  recordfail=1 + save_env (grubenv на ESP). Флаг на момент старта cfg =>
+  предыдущая загрузка не завершилась => default = safety-запись.
+  Очистка после успешной загрузки — на стороне ОС (сервис
+  grub-recordfail-clear, фаза 7; grub-editenv на ESP): без очистки каждая
+  перезагрузка будет стартовать с safety.
+
+  T7-хук: grub2.chain.boot_prefix — префикс пути к ядру внутри пула;
+  итог схемы GRUB<->btrfs-subvol (задача 5.7) вносится отдельной правкой.
+-#}
+#Generated file — manual editing is forbidden (source: roles/grub2/templates/boot/grub/grub.cfg.j2).
+#Host: {{ inventory_hostname }}. Chain: main(btrfs) -> esp-fb -> safety -> special.
+
+if [ -s $prefix/grubenv ]; then
+  load_env
+fi
+{% if grub2.chain.serial_console %}
+
+# qemu-рендер только (design D9: console=ttyS0 в test-cmdline гостей)
+serial --unit=0 --speed=115200
+terminal_input console serial
+terminal_output console serial
+{% else %}
+
+terminal_output console
+{% endif %}
+
+set timeout={{ grub2.menu.timeout }}
+
+# --- recordfail (D7): предыдущая загрузка не завершилась -> default = safety ---
+if [ "x${recordfail}" = "x1" ]; then
+  set default={{ grub2.chain.safety_index }}
+else
+  set default={{ grub2.menu.default }}
+fi
+{% macro cmdline(extra) %}
+root=UUID={{ grub2.chain.pool_uuid }} rootflags=subvol={{ grub2.chain.root_subvol }} rw{% for opt in grub2.kernel.options %} {{ opt }}{% endfor %}{% if extra %} {{ extra }}{% endif %}
+{% endmacro %}
+{% set esp_dir = (grub2.chain.esp_copies_dir | default('/') | trim('/')) %}
+{% set esp_prefix = ('/' + esp_dir + '/') if esp_dir else '/' %}
+
+# --- 0: main — kernel+initramfs из /boot на btrfs (D1) ---
+menuentry "{{ grub2.distributor }} — main (btrfs {{ kernel.boot_path }})" {
+  set recordfail=1
+  save_env recordfail
+  search --no-floppy --fs-uuid --set=root {{ grub2.chain.pool_uuid }}
+  linux {{ grub2.chain.boot_prefix }}{{ kernel_file }} {{ cmdline('') }}
+  initrd {{ grub2.chain.boot_prefix }}{{ initramfs_file }}
+}
+
+# --- 1: esp-fb — копии на той же ESP (fallback-запись, D1) ---
+menuentry "{{ grub2.distributor }} — fallback (ESP copy)" {
+  set recordfail=1
+  save_env recordfail
+  search --no-floppy --fs-uuid --set=root {{ grub2.chain.esp_uuid }}
+  linux {{ esp_prefix }}{{ kernel_file }} {{ cmdline('') }}
+  initrd {{ esp_prefix }}{{ initramfs_file }}
+}
+
+{% if grub2.chain.safety_on_esp %}
+# --- 2: safety — предыдущее ядро с ESP (safety_on_esp) ---
+menuentry "{{ grub2.distributor }} — safety (ESP copy, предыдущее ядро)" {
+  set recordfail=1
+  save_env recordfail
+  search --no-floppy --fs-uuid --set=root {{ grub2.chain.esp_uuid }}
+  linux {{ esp_prefix }}{{ safety_kernel_file }} {{ cmdline('') }}
+  initrd {{ esp_prefix }}{{ safety_initramfs_file }}
+}
+{% else %}
+# --- 2: safety — предыдущее ядро на btrfs (retention хранит его в /boot) ---
+menuentry "{{ grub2.distributor }} — safety (предыдущее ядро)" {
+  set recordfail=1
+  save_env recordfail
+  search --no-floppy --fs-uuid --set=root {{ grub2.chain.pool_uuid }}
+  linux {{ grub2.chain.boot_prefix }}{{ safety_kernel_file }} {{ cmdline('') }}
+  initrd {{ grub2.chain.boot_prefix }}{{ safety_initramfs_file }}
+}
+{% endif %}
+{% for e in kernel.cfg_extra_entries | default([]) %}
+
+# --- {{ 3 + loop.index0 }}: спец-вариант per-host: {{ e.title }} ---
+menuentry "{{ grub2.distributor }} — {{ e.title }}" {
+  set recordfail=1
+  save_env recordfail
+  search --no-floppy --fs-uuid --set=root {{ grub2.chain.pool_uuid }}
+  linux {{ grub2.chain.boot_prefix }}{{ kernel_file }} {{ cmdline(e.options | join(' ')) }}
+  initrd {{ grub2.chain.boot_prefix }}{{ initramfs_file }}
+}
+{% endfor %}

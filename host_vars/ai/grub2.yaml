@@ -21,3 +21,18 @@
     kernel:
       options:
       - 'mitigations=off'
+    # Генерируемая цепочка записей (задача 4.1; design D1/D7) — схема в
+    # roles/grub2/README.md. pool_uuid/root_subvol — факты из
+    # AI/ai/kernel.md §4/§7 (btrfs RAID1 51ffbeec-744d-4bab-ba4f-ad25d0b387b6,
+    # subvol root). esp_uuid/boot_prefix — фаза 7: после T7 (задача 5.7) и
+    # инспекции ESP-разметки. Вкатка — chain.enabled: yes (фаза 7.1).
+    chain:
+      enabled: no
+      pool_uuid: "51ffbeec-744d-4bab-ba4f-ad25d0b387b6"
+      root_subvol: "root"
+      boot_prefix: "" # итог T7 — отдельная правка (задача 5.7)
+      esp_uuid: ""
+      esp_copies_dir: "/"
+      safety_index: 2
+      safety_on_esp: false
+      serial_console: false
