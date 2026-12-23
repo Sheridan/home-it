@@ -1,6 +1,9 @@
 ---
   - name: Checking firewall ruleset
-    shell: "nft --check -f {{ config.location }}/nftables.rules"
+    # Проверка через менеджер: валидация «файл загрузится на чистом состоянии
+    # своих таблиц» (изолированный netns) — прямой `nft --check -f` конфликтует
+    # с живыми таблицами/сетами при новой семантике без flush ruleset (D1).
+    shell: "/usr/local/bin/firewall-manager.sh check"
     register: firewall_check_result
 
   - name: Looking result

@@ -4,13 +4,27 @@ command=$1
 
 function clear()
 {
-  nft flush ruleset
-  return $?
+  # Firewall владеет только своими таблицами: глобальный flush ruleset не используется,
+  # состояние чужих nft-подсистем (например, inet f2b-table у fail2ban) должно переживать
+  # любое применение конфигурации firewall. Отсутствие своей таблицы — не ошибка
+  # (первичный запуск, повторный stop).
+  nft delete table inet filter 2>/dev/null
+  nft delete table ip mangle 2>/dev/null
+  nft delete table ip nat 2>/dev/null
+  return 0
 }
 
 function check()
 {
-  nft -cf {{ config.location }}/nftables.rules
+  # Валидация = «файл загрузится на чистом состоянии своих таблиц» (контракт reload:
+  # clear() удаляет свои таблицы, затем load() загружает файл). Поэтому проверка
+  # выполняется в изолированном network namespace (пустой ruleset — нет конфликтов
+  # с живыми таблицами/сетами хоста) с конвертацией iif/oif (по индексу, требует
+  # существования устройства) в iifname/oifname (по имени — устройство для
+  # сверки не нужно; на хосте статические интерфейсы существуют).
+  sed -e 's/\biif[[:space:]]\{1,\}\([a-zA-Z0-9_]\{1,\}\)/iifname "\1"/g' \
+      -e 's/\boif[[:space:]]\{1,\}\([a-zA-Z0-9_]\{1,\}\)/oifname "\1"/g' \
+      {{ config.location }}/nftables.rules | unshare -n nft --check -f -
   return $?
 }
 

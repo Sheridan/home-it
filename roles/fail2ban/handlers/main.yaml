@@ -1,9 +1,8 @@
 ---
-  - name: restart all streams
+  # Рестарт при изменении любого шаблона: reload не гарантирует перечитывания
+  # action/filter (change gate-defense-hardening, D8). С dbpurgeage >= bantime
+  # (D6) рестарт безопасен для банов — восстановление проверяется сценарием 4.5.
+  - name: restart fail2ban
     systemd:
-      name: "stream-to-m3u8-{{ i_camera }}"
+      name: fail2ban
       state: restarted
-    loop: "{{ groups.cameras }}"
-    loop_control:
-      loop_var: i_camera
-    when: "'stream_paths' in hostvars[i_camera]"

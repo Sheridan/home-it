@@ -13,7 +13,7 @@
 
 **Non-Goals:**
 - Аутентификация или фаервол на spc (LAN доверенная, решение пользователя).
-- Jail fail2ban для nginx-авторизаций (обсуждалось, не подтверждено — возможный follow-up).
+- Jail fail2ban для nginx-авторизаций (обсуждалось, не подтверждено — возможный follow-up). **Покрыто change'ом `gate-defense-hardening` (archived 2026-12-23): jail `nginx-http-auth` (filter `nginx-http-auth`, `banaction = nftables`, iifname-скоуп внешних интерфейсов) разворачивается ролью `roles/fail2ban` на gate; фильтр верифицирован `fail2ban-regex` по живым логам (33/33 матчей), бан-направление подтверждено на живых данных.**
 - Модификация `simple_proxy.conf.j2` и перевод существующих сайтов на новый шаблон.
 - systemd-обвязка/автозапуск opencode — процесс остаётся ручным.
 - TLS-выдача: сертификат уже wildcard, covers `ai.sheridan-home.ru`.

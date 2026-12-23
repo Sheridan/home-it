@@ -2,6 +2,13 @@
 
 # Managed by ansible. Editing is useless
 # Sheridan
+#
+# Точка входа — firewall.service / firewall-manager.sh (check/start/stop/reload).
+# Файл определяет только свои таблицы firewall (inet filter, ip mangle, ip nat)
+# и НЕ выполняет flush ruleset: прямой `nft -f` предполагает чистое состояние этих
+# таблиц в ruleset (отсутствуют таблицы прежних итераций). Очистка своих таблиц —
+# за firewall-manager.sh; состояние чужих подсистем (например, inet f2b-table у
+# fail2ban) при применении конфигурации firewall сохраняется.
 
 {% from 'sets_common.j2' import has_group_addrs, has_host_addrs with context %}
 {% set internal_interface       = internal_interfaces                                                   | first %}
@@ -9,11 +16,10 @@
 {% set external_interfaces_ipv6 = external_interfaces | selectattr('ifname', 'match', '.*_he_.*')       | list  %}
 {% set external_interface_rt    = external_interfaces | selectattr('ifname', 'match', '.*_rt_.*')       | first %}
 {% set external_interface_kis   = external_interfaces | selectattr('ifname', 'match', '.*_kis_.*')      | first %}
+{% set external_ifnames         = external_interfaces | map(attribute='ifname') | map('to_json') | join(', ') %}
 
 {% set route_addr_test = "216.239.0.0/16" %}
 {# '"ifconfig.me"' #}
-
-flush ruleset
 
 # include "/etc/nftables/hosts.define"
 include "/etc/nftables/groups.define"
@@ -238,8 +244,10 @@ table inet filter {
   chain input {
     type filter hook input priority 0; policy drop;
     jump global
+{# cap of new connections from external interfaces: щедрый для домашнего трафика, срабатывает только при флуде; established/related уже принят в global #}
+    iifname { {{ external_ifnames }} } ct state new limit rate over {{ wan_new_conn_rate }} counter drop comment "[->{{ inventory_hostname }}] wan new connections rate cap"
     jump to_self
-    limit rate {{ input_packets_per_second_drop_rate }}/second log prefix "Input dropped: "
+    limit rate {{ drop_log_rate }} log prefix "Input dropped: "
     counter comment "input dropped packets"
   }
 
@@ -270,7 +278,7 @@ table inet filter {
     jump slaac_devices_ipv6
     jump onion_to_tor
     jump guests_direct
-    limit rate {{ input_packets_per_second_drop_rate }}/second log prefix "Forward dropped: "
+    limit rate {{ drop_log_rate }} log prefix "Forward dropped: "
     counter comment "forward dropped packets"
   }
 }

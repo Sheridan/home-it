@@ -86,7 +86,9 @@ dbfile = /var/lib/fail2ban/fail2ban.sqlite3
 # Notes.: Sets age at which bans should be purged from the database
 # Values: [ SECONDS ] Default: 86400 (24hours)
 #}
-dbpurgeage = 1d
+{# >= bantime (1w): тикеты банов не должны вычищаться из db раньше истечения бана,
+   иначе после рестарта сервиса баны не восстанавливаются (D6, change gate-defense-hardening) #}
+dbpurgeage = 1w
 
 {#
 # Options: dbmaxmatches

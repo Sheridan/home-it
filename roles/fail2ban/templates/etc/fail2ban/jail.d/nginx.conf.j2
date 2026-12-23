@@ -1,0 +1,23 @@
+# Managed by ansible. Editing is useless
+# Sheridan
+
+{# Джейл защиты basic-auth nginx (change gate-defense-hardening, D7):
+   - фильтр проверен fail2ban-regex по живым логам гейта (33/33 матчей auth-отказов,
+     2026-12-23) — fallback на access-лог не потребовался;
+   - logpath — error-логи nginx (путь подтверждён на хосте: основной error.log и
+     per-site *.error.log; тот же glob, что в дистрибутивном paths-common.conf);
+   - banaction явный — не зависим от [DEFAULT] живого jail.conf;
+   - имя секции совпадает с дистрибутивной [nginx-http-auth] в jail.conf —
+     jail.d переопределяет её, дубля джейла нет;
+   - параметры строже sshd не берём (401 бывает от опечаток), тюнинг — по
+     наблюдениям после включения #}
+[nginx-http-auth]
+enabled            = true
+port               = http,https
+filter             = nginx-http-auth
+logpath            = /var/log/nginx/*error.log
+banaction          = nftables
+maxretry           = 5
+findtime           = 1d
+bantime            = 1w
+ignoreip           = {{ fail2ban_ignoreip }}

@@ -27,6 +27,7 @@
   - { role: dyn_dns, tags: dyn_dns }
   - { role: dhcp, tags: dhcp }
   - { role: firewall, tags: firewall }
+  - { role: fail2ban, tags: fail2ban }
   - { role: ntpd, tags: ntpd }
   - { role: nginx, tags: nginx }
   - { role: prometheus, tags: [ prometheus, monitoring ] }

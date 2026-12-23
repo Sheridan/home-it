@@ -2,3 +2,11 @@
   # Манифест пакетов роли — проверка через check_packages (see package-manifest)
   packages:
   - { name: net-analyzer/fail2ban }
+
+  # ignoreip джейлов: loopback + v4-подсеть home + делегированный v6 /48 оператора.
+  # D5 (change gate-defense-hardening): покрытие ДОЛЖНО быть ⊇ прежней ручной
+  # конфигурации хоста (127.0.0.1/8 ::1 10.0.0.0/8 2001:470:70c8::/48);
+  # сужение диапазонов (особенно v6 /48 → /64) — блокер деплоя.
+  # v6-источник — networks.home.delegated.full (делегированный /48), НЕ
+  # networks.home.subnet.ipv6.full (там уже /64).
+  fail2ban_ignoreip: "127.0.0.1/8 ::1 {{ networks.home.subnet.ipv4.full }} {{ networks.home.delegated.full }}"

@@ -1,6 +1,12 @@
 # Managed by ansible. Editing is useless
 # Sheridan
 
+{# Скоуп банов — только внешние интерфейсы (change gate-defense-hardening, D4):
+   множество рендерится из инвентаря (network | external_.*), баны никогда не
+   действуют на internal-трафик; новый внешний интерфейс в network.yaml попадает
+   в скоуп автоматически #}
+{% set external_ifnames = network | selectattr('ifname', 'match', 'external_.*') | map(attribute='ifname') | map('to_json') | join(', ') %}
+
 
 {#
 # Fail2Ban configuration file
@@ -48,7 +54,7 @@ match = <rule_match-<type>>
 #          leaving it empty will block all (include udp and icmp)
 # Values:  nftables statement
 #
-rule_stat = %(match)s <addr_family> saddr @<addr_set> <blocktype>
+rule_stat = %(match)s <addr_family> saddr @<addr_set> iifname { {{ external_ifnames }} } <blocktype>
 
 # optional interator over protocol's:
 _nft_for_proto-custom-iter =
@@ -186,7 +192,9 @@ protocol = tcp
 #          as per the nftables man page (section 8). Common values are drop,
 #          reject, reject with icmpx type host-unreachable, redirect to 2222
 # Values:  STRING
-blocktype = reject
+#          Явный reject с port-unreachable — семантика прежней живой таблицы
+#          (для уже забаненных атакующих reject не даёт утечки информации, D4)
+blocktype = reject with icmp port-unreachable
 
 # Option:  nftables
 # Notes.:  Actual command to be executed, including common to all calls options
@@ -207,3 +215,4 @@ addr_family = ip
 addr_family = ip6
 addr_type = ipv6_addr
 addr_set = addr6-set-<name>
+blocktype = reject with icmpv6 port-unreachable

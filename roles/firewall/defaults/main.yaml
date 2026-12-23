@@ -7,6 +7,12 @@
 
   icmp_packets_per_second_drop_rate: 1024
   input_packets_per_second_drop_rate: 64
+  # Кап новых соединений (ct state new) с внешних интерфейсов: щедрое значение для
+  # домашнего трафика, срабатывает только при флуде (D2 change gate-defense-hardening)
+  wan_new_conn_rate: 200/second
+  # Rate catch-all логов дропов (Input/Forward dropped): диагностическая капля,
+  # журнал — источник systemd-backend fail2ban (D3 change gate-defense-hardening)
+  drop_log_rate: 1/second
   config:
     location: /etc/nftables
     # filename: nftables.rules
