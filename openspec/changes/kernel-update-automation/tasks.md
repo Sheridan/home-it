@@ -59,8 +59,10 @@
 
 ## 8. Интеграционная проверка
 
-- [ ] 8.1 End-to-end пилот: полный прогон скилла kernel-update на qemu-госте (T1-пайплайн: роль → MCP-emerge sources (или его эмуляция в полигоне) → тюнинг → сборка → гейты → «ребут» → чек-лист) с журналом. Проверка: report.json + журнал прогона зелёные; ни одного обращения к дискам/сети хоста вне `.qemu/` (осознанно проверено: lsof/мониторинг во время прогона)
-- [ ] 8.2 Финальная валидация: `openspec validate kernel-update-automation --strict`; `python3 -m unittest discover -s tests -v`; `python3 -m tests.modules.test_secret_policy`. Проверка: все команды зелёные
+- [x] 8.1 End-to-end пилот: полный прогон скилла kernel-update на qemu-госте (T1-пайплайн: роль → MCP-emerge sources (или его эмуляция в полигоне) → тюнинг → сборка → гейты → «ребут» → чек-лист) с журналом. Проверка: report.json + журнал прогона зелёные; ни одного обращения к дискам/сети хоста вне `.qemu/` (осознанно проверено: lsof/мониторинг во время прогона)
+  - Статус 2026-12-23: выполнено (прогон №3, report.json status=pass 14:28:30; журнал — `doc/kernel-history/2026-12-23-qemu-guest-pilot-kernel-update-e2e.md`). Прогон №2 завис на гонке загрузки Wall-1 (root cause + фикс `70-btrfs-recheck.rules`, commit `797a09b`; механизм верифицирован diag5l — детали в журнале, раздел «Находки»). Изоляция подтверждена: qemu держит только `.qemu/` + `/dev/kvm` + OVMF (ro) + slirp. Оговорки: ESP-синк эмулирован (esp-sync.sh); tuning [3]/[4] — конфиг bake + olddefconfig; чек-лист [7] адаптирован для ВМ (нет GPU/nvidia/microcode-early).
+- [x] 8.2 Финальная валидация: `openspec validate kernel-update-automation --strict`; `python3 -m unittest discover -s tests -v`; `python3 -m tests.modules.test_secret_policy`. Проверка: все команды зелёные
+  - Статус 2026-12-23: выполнено — `openspec validate --strict`: «Change 'kernel-update-automation' is valid» (rc=0); unittest: Ran 80 tests — OK; secret policy: rc=0.
 
 ## Workflow follow-up
 
