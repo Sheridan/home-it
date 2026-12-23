@@ -54,7 +54,7 @@ while [ $# -gt 0 ]; do
         --config) CONFIG="${2:?--config требует путь}"; shift 2 ;;
         --video) VIDEO="${2:?--video требует значение}"; shift 2 ;;
         --critical) CRITICAL_LIST="${2:?--critical требует список}"; shift 2 ;;
-        --forbid-y) FORBID_Y_LIST="${2:?--forbid-y требует список}"; shift 2 ;;
+        --forbid-y) FORBID_Y_LIST="${2-}"; shift 2 ;;
         -h|--help) sed -n '2,40p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) die "неизвестный аргумент: $1 (см. --help)" ;;
     esac
