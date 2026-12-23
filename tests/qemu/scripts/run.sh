@@ -150,6 +150,11 @@ attach_disk() { # <base.qcow2> <pool|flash>
 }
 for f in "$BASES"/pool-*.qcow2; do attach_disk "$f" pool; done
 for f in "$BASES"/flash-*.qcow2; do attach_disk "$f" flash; done
+# снапшот для фазы 2 (T8 rescue): disk-boot без cdrom/-kernel/-boot. fw_cfg
+# direct-boot (-kernel/-initrd/-append) переживает system_reset — после rescue
+# гость перезагрузил бы livecd-ядро, а не диск (урок матрицы #4 23.12 01:52).
+# run.sh пишет снапшот в qemu-p2.args; сценарий перезапускает qemu по нему.
+QEMU_ARGS_P2=("${QEMU_ARGS[@]}")
 if [ -n "$cdrom" ]; then
     vm_cdrom_args "$cdrom" QEMU_ARGS rescue
     QEMU_ARGS+=(-boot order=d)
@@ -171,6 +176,15 @@ if [ -n "$cdrom" ]; then
         -initrd "$RUN_DIR/iso-boot/initrd.img"
         -append "dokeymap nodhcp root=live:CDLABEL=$CDLABEL rd.live.dir=/ rd.live.squashimg=image.squashfs cdroot console=tty0 console=ttyS0,115200n8"
     )
+    # фаза 2 (T8): disk-boot args для перезапуска сценарием (см. снапшот выше)
+    {
+        printf '# qemu-p2.args — сгенерировано run.sh: фаза 2 (disk-boot) проверки rescue T8\n'
+        printf '[ -r %q ] && cp -- %q %q || true\n' \
+            "${QTO_OVMF_VARS_TEMPLATE:-}" "${QTO_OVMF_VARS_TEMPLATE:-}" "$RUN_DIR/ovmf-vars.fd"
+        printf 'QEMU_P2_ARGS=('
+        printf '%q ' "${QEMU_ARGS_P2[@]}"
+        printf ')\n'
+    } > "$RUN_DIR/qemu-p2.args"
 fi
 "${QEMU_ARGS[@]}" || { printf 'run.sh: qemu не стартовал\n' >&2; exit 1; }
 

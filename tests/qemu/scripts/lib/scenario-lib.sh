@@ -86,6 +86,43 @@ guest_reboot() {
     qmp system_reset >/dev/null
 }
 
+# vm_rescue_disk_reboot — фаза 2 T8: перезапуск qemu в disk-режиме.
+# system_reset не годится: fw_cfg direct-boot (-kernel/-initrd/-append из
+# run.sh --cdrom) переживает reset — гость перезагрузил бы livecd-ядро, а с
+# извлечённым CD упал бы в debug-шелл (урок матрицы #4 23.12 01:52). run.sh
+# пишет qemu-p2.args (base+прошивка+диски, БЕЗ cdrom/-kernel/-boot); хелпер
+# гасит фазу 1 и поднимает фазу 2 с тех же overlay (фикс уже слит на диск).
+vm_rescue_disk_reboot() {
+    local pidf="$RUN_DIR/qemu.pid" pid
+    [ -f "$RUN_DIR/qemu-p2.args" ] || {
+        printf 'vm_rescue: нет qemu-p2.args (run.sh запущен без --cdrom?)\n' >&2
+        return 1
+    }
+    if [ -f "$pidf" ]; then
+        pid="$(cat "$pidf" 2>/dev/null)" || true
+        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+            kill "$pid" 2>/dev/null || true
+            for _ in $(seq 1 20); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+            kill -9 "$pid" 2>/dev/null || true
+        fi
+    fi
+    rm -f "$pidf" "$RUN_DIR/serial.sock" "$RUN_DIR/qmp.sock"
+    # serial.log фазы 1 сохраняем для разбора (qemu фазы 2 откроет свой заново)
+    [ ! -f "$RUN_DIR/serial.log" ] || mv -f "$RUN_DIR/serial.log" "$RUN_DIR/serial-phase1.log"
+    # shellcheck source=/dev/null
+    . "$RUN_DIR/qemu-p2.args"
+    "${QEMU_P2_ARGS[@]}" >/dev/null 2>&1 || {
+        printf 'vm_rescue: qemu фазы 2 не стартовал\n' >&2
+        return 1
+    }
+    for _ in $(seq 1 20); do [ -s "$pidf" ] && break; sleep 0.5; done
+    [ -s "$pidf" ] || {
+        printf 'vm_rescue: qemu фазы 2 не стартовал (нет pidfile)\n' >&2
+        return 1
+    }
+    return 0
+}
+
 # serial_wait <regex> <timeout> — ждёт появления паттерна в serial.log (poll)
 serial_wait() {
     local pattern="$1" timeout="${2:-300}"

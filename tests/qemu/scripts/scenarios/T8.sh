@@ -10,8 +10,9 @@
 # (2) диагностирует состояние через serial (cat grub.cfg, btrfs subvol list,
 #     проверка наличия ядер в /boot — read-only),
 # (3) чинит cfg (восстановление пути ядра),
-# (4) извлекает livecd (QMP eject) и перезагружается — система грузится
-#     с починенной main-записи; валидность подтверждается по ssh.
+# (4) перезапускает qemu в disk-режиме (фаза 2: system_reset не годится —
+#     fw_cfg direct-boot переживает reset, см. урок матрицы #4) — система
+#     грузится с починенной main-записи; валидность подтверждается по ssh.
 # Отклонение от спека: фикс — grub.cfg (chroot не требуется для этого типа
 # аварии); chroot-путь используется для диагностики (/mnt/sysroot + проверка
 # /boot), как при реальной починке загрузчика.
@@ -70,20 +71,23 @@ print("T8: livecd-фаза завершена (авария -> диагност�
 PY
 check "livecd-фаза: диагностика+фикс через serial" true
 
-# --- 4. извлечь livecd и перезагрузиться в починенную систему -----------------
-step "T8: QMP eject livecd + system_reset"
-# force=true обязателен: root живущей livecd — squashfs НА CD, трей заперт
-# running-системой, qemu без force отвечает «locked and force was not
-# specified» (урок матрицы #3, 23.12 01:43). Fallback на «ide-cd» бесперспективен:
-# у -device ide-cd нет id=, в QMP такое имя не найти.
-EJECT_ERR="$(qmp eject '{"device": "drv-rescue", "force": true}' 2>&1)" \
-    || printf '[WARN] eject drv-rescue (force): %s — reset с CD\n' "$EJECT_ERR" >&2
-guest_reboot
-check "ssh после rescue-загрузки (починенная main-запись)" wait_ssh 420
-CMDLINE="$(guest_ssh 'cat /proc/cmdline')"
-case "$CMDLINE" in
-    *qtst.entry=main*) printf '[PASS] система загружена с починенной main-записи\n' ;;
-    *) printf '[FAIL] не main-запись: %s\n' "$CMDLINE"; FAILURES=$((FAILURES + 1)) ;;
-esac
+# --- 4. перезагрузка в починенную систему (фаза 2: disk-boot) ------------------
+step "T8: перезапуск qemu в disk-режиме (проверка rescue)"
+# system_reset не работает: fw_cfg direct-boot (-kernel/-initrd/-append)
+# переживает reset — гость перезагрузил бы livecd-ядро, а с извлечённым CD
+# упал бы в debug-шелл (урок матрицы #4 23.12 01:52). vm_rescue_disk_reboot
+# поднимает qemu с тех же overlay без cdrom: прошивка грузит ESP -> починенную
+# main-запись (как штатная загрузка T1-T6).
+if vm_rescue_disk_reboot; then
+    check "ssh после rescue-загрузки (починенная main-запись)" wait_ssh 420
+    CMDLINE="$(guest_ssh 'cat /proc/cmdline')"
+    case "$CMDLINE" in
+        *qtst.entry=main*) printf '[PASS] система загружена с починенной main-записи\n' ;;
+        *) printf '[FAIL] не main-запись: %s\n' "$CMDLINE"; FAILURES=$((FAILURES + 1)) ;;
+    esac
+else
+    printf '[FAIL] qemu фазы 2 (disk-режим) не стартовал\n'
+    FAILURES=$((FAILURES + 1))
+fi
 
 finish

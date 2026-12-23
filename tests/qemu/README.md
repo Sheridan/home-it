@@ -167,6 +167,19 @@ inventory репозитория (`hosts`/`inventory/`) qemu-гостями НЕ
    bake — fallback-копия для записи 2 цепочки) маппятся теперь на СВОЮ
    сборку (суффикс срезается до разбора buildstamp) и сохраняются вместе
    с ней, а не удаляются как «legacy не-running» (урок матрицы 22.12 18:19).
+9. **fw_cfg direct-boot (`-kernel/-initrd/-append`) переживает `system_reset`**
+    (урок матрицы #3/#4 23.12 01:43/01:52): после rescue-фикса T8 QMP-reset
+    перезагружал livecd-ядро заново (cmdline из `-append`), а с извлечённым CD
+    initrd падал в debug-шелл — в починенную систему гость не грузился НИКОГДА.
+    Eject-трей при этом заперт running-системой (root livecd — squashfs на CD):
+    `eject` без `force=true` отвечает «locked and force was not specified».
+    Патч ISO (xorriso `-update`) не спас: boot-каталог El Torito теряется
+    («Discarded boot image»), OVMF оптический привод не грузит. Решение —
+    ДВУХФАЗНЫЙ T8: фаза 1 (livecd через `-kernel`, фикс grub.cfg) →
+    `vm_rescue_disk_reboot` гасит qemu и поднимает фазу 2 по `qemu-p2.args`
+    (снапшот disk-boot-аргументов из run.sh, без cdrom/-kernel/-boot, свежие
+    OVMF vars) — прошивка грузит ESP → починенную main-запись, как штатная
+    загрузка T1–T6.
 
 ## Зависимости хоста
 
