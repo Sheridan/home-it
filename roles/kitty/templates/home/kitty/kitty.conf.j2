@@ -9,11 +9,16 @@ cursor_blink_interval      0.7
 cursor_stop_blinking_after 600.0
 focus_follows_mouse yes
 scrollback_lines 8196
-copy_on_select yes
+# выделение мышкой в Linux и так уходит в PRIMARY автоматически; буфер обмена
+# не должен засоряться выделением — только явным копированием (change
+# restore-split-clipboard-buffers; значение primary у copy_on_select в kitty
+# 0.51.1 — имя приватного буфера, не системное значение)
+copy_on_select no
 # дефолт kitty: shift+insert и средняя кнопка -> paste_from_selection
 # (PRIMARY selection); на Hyprland состояние primary сбрасывается при
 # установке от XWayland-окон, поэтому привычные клавиши маппим на буфер
-# обмена (change fix-kitty-paste-clipboard-sync)
+# обмена (change fix-kitty-paste-clipboard-sync — историческая ссылка;
+# баг primary Hyprland 0.57.2 в силе)
 map shift+insert paste_from_clipboard
 mouse_map middle release ungrabbed paste_from_clipboard
 tab_bar_edge top

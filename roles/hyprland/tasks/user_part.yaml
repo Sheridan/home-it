@@ -26,15 +26,54 @@
     become: true
     become_user: "{{ i_user.name }}"
 
-  # copy не сохраняет exec-бит источника (deploy -> 0644); юнит clipboard-sync
-  # запускает скрипт напрямую через ExecStart — нужен явный mode (change
-  # fix-kitty-paste-clipboard-sync)
-  - name: "Выставляем exec-бит скриптам ~/.config/hypr/scripts [{{ i_user.name }}]"
-    file:
-      dest: "/home/{{ i_user.name }}/.config/hypr/scripts/clipboard-sync.sh"
-      mode: '0755'
+  # Очистка демона clipboard-sync (change restore-split-clipboard-buffers):
+  # буферы PRIMARY/CLIPBOARD снова независимы — демон зеркалирования не нужен.
+  # Порядок disable --now -> file absent -> daemon-reload (design D4): менеджер
+  # сбрасывает юнит из памяти, post-deploy статус — not-found. Каталог состояния
+  # ~/.local/state/hypr не удаляется (создаётся ролью и используется заново)
+  - name: "Останавливаем и отключаем юнит clipboard-sync [{{ i_user.name }}]"
+    shell: |
+      uid=$(id -u)
+      export XDG_RUNTIME_DIR="/run/user/$uid"
+      if [ ! -S "$XDG_RUNTIME_DIR/bus" ]; then
+        echo "user manager не запущен — отключение применится на первой сессии"
+        exit 0
+      fi
+      export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+      # disable при отсутствующем unit-файле завершается ненулевым кодом — это
+      # уже выполненная очистка/демон никогда не деплоился (идемпотентность,
+      # design D4); отказ при живом файле — реальная ошибка и роняет задачу
+      systemctl --user disable --now clipboard-sync \
+        || [ ! -e "/home/{{ i_user.name }}/.config/systemd/user/clipboard-sync.service" ]
     become: true
     become_user: "{{ i_user.name }}"
+    changed_when: false
+
+  - name: "Удаляем юнит, скрипт и state-файлы clipboard-sync [{{ i_user.name }}]"
+    file:
+      dest: "/home/{{ i_user.name }}/{{ item }}"
+      state: absent
+    become: true
+    become_user: "{{ i_user.name }}"
+    loop:
+    - .config/systemd/user/clipboard-sync.service
+    - .config/hypr/scripts/clipboard-sync.sh
+    - .local/state/hypr/clipboard-sync.last-primary
+    - .local/state/hypr/clipboard-sync.last-clipboard
+
+  - name: "Обновляем юниты user-менеджера после очистки clipboard-sync [{{ i_user.name }}]"
+    shell: |
+      uid=$(id -u)
+      export XDG_RUNTIME_DIR="/run/user/$uid"
+      if [ ! -S "$XDG_RUNTIME_DIR/bus" ]; then
+        echo "user manager не запущен — daemon-reload не требуется"
+        exit 0
+      fi
+      export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+      systemctl --user daemon-reload
+    become: true
+    become_user: "{{ i_user.name }}"
+    changed_when: false
 
   - name: "Генерируем конфиги из переменных [{{ i_user.name }}]"
     template:

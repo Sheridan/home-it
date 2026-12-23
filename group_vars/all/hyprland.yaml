@@ -140,13 +140,6 @@
       hyprpaper:
         description: Hyprpaper wallpaper daemon
         exec: /usr/bin/hyprpaper
-      # Слияние буферов PRIMARY<->CLIPBOARD (только текст): наблюдатели
-      # wl-paste --watch через ext-data-control — единственный канал, который
-      # Hyprland оповещает независимо от фокуса; анти-цикл — сравнение с
-      # целевым буфером перед записью (change fix-kitty-paste-clipboard-sync)
-      clipboard-sync:
-        description: Clipboard PRIMARY/CLIPBOARD text sync
-        exec: "%h/.config/hypr/scripts/clipboard-sync.sh"
     # размещение терминала автостарта: воркспейс из hyprland.workspaces;
     # монитор выводится из карты обратным поиском в windows-rules.lua,
     # отдельной переменной не задаётся; другие kitty не трогаются
