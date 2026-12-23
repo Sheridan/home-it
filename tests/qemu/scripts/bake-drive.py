@@ -6,7 +6,8 @@
 (вывод скрипта идёт на /dev/console => виден здесь и в serial.log),
 стримит до маркера __BAKE_RC__=<n>, захватывает manifest между
 __MANIFEST_BEGIN__/__MANIFEST_END__ и пишет в --manifest-out, затем
-шлёт QMP system_powerdown и ждёт выхода qemu.
+шлёт QMP system_powerdown (выход qemu НЕ ждёт — это делает bake.sh
+перед sha-сверкой баз, см. шаг 6b; гонка sha/flush — урок 2026-12-23).
 """
 
 import argparse

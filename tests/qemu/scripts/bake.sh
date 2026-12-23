@@ -174,6 +174,25 @@ python3 "$SCRIPT_DIR/bake-drive.py" \
     --manifest-out "$BASES/manifest.yaml" \
     --log "$logf" || die "bake-drive провалился (см. $logf и $BAKES/serial.log)"
 
+# --- 6b. ждём реального выхода qemu до sha-сверки ----------------------------
+# Финальный flush qcow2 происходит при ЗАКРЫТИИ образа процессом qemu;
+# system_powerdown асинхронен — без ожидания sha256sum в шаге 7 гонится с
+# flush'ем (урок 2026-12-23: stale sha256 flash-дисков в manifest — flash
+# пишутся в госте последними, их qcow2-метаданные были dirty на момент
+# хеша; pool-дискам не попало). Ждём смерть pid'а (до 60s), потом 1s на
+# добивание flush'ов ФС.
+if [ -f "$BAKES/qemu.pid" ]; then
+    qpid="$(cat "$BAKES/qemu.pid" 2>/dev/null || true)"
+    if [ -n "$qpid" ]; then
+        say "ожидание выхода qemu (pid $qpid) перед sha-сверкой"
+        for _ in $(seq 1 120); do
+            kill -0 "$qpid" 2>/dev/null || break
+            sleep 0.5
+        done
+        sleep 1
+    fi
+fi
+
 # --- 7. манифест: дописываем хост-часть; базы — read-only ---------------------
 {
     printf 'baked_at: %s\n' "$(date -Is)"
