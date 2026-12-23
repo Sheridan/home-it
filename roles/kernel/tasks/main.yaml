@@ -59,6 +59,23 @@
   # make -> modules_install -> dracut -> гейты -> retention N=2+safety.
   # kernel-check-builtins.sh — чек-лист built-in политики (задача 3.5).
 
+- name: udev | разворачиваем 70-btrfs-recheck.rules (фикс Wall-1)
+  copy:
+    src: 70-btrfs-recheck.rules
+    dest: /usr/lib/udev/rules.d/70-btrfs-recheck.rules
+    owner: root
+    group: root
+    mode: '0644'
+  # 64-btrfs.rules sticky-ит SYSTEMD_READY=0 в udev db, когда
+  # BTRFS_IOC_DEVICES_READY проигрывает гонку со сканом соседних дисков пула
+  # (и никогда его не снимает): PID1 считает устройство «not ready» и не
+  # активирует dev-disk-by\x2duuid-*.device — вечный hang загрузки (finding
+  # Wall-1, tasks.md Workflow follow-up; diag5e-l, 2026-12-23). Правило на
+  # каждом событии ре-чекит готовность и пишет текущую истину. dracut
+  # подхватывает /usr/lib/udev/rules.d автоматически — правило вступает в
+  # силу после следующего dracut-прогона (kernel-build.sh). Верифицировано
+  # в полигоне: diag5l (initrd + change-события + штатная загрузка).
+
 - name: kernel config | built-in чек-лист (критичные символы + политика NOUVEAU)
   command:
     argv:

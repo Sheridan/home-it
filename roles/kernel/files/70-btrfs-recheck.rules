@@ -1,0 +1,28 @@
+# 70-btrfs-recheck.rules — не-sticky ре-чек готовности btrfs (фикс Wall-1).
+#
+# Проблема: 64-btrfs.rules (btrfs-progs) вызывает builtin "btrfs ready"
+# (kernel BTRFS_IOC_DEVICES_READY: скан устройства + проверка
+# num_devices == total_devices) и при неудаче ставит SYSTEMD_READY=0. На
+# мультидисковом пуле при загрузке чек первого диска гонится со сканом
+# соседнего (num < total) — даже на ЗДОРОВОМ пуле в udev db может улечь
+# SYSTEMD_READY=0. Значение sticky: 64- его не снимает (при SYSTEMD_READY=="0"
+# в env правило пропускает ре-чек и пишет только 0), а systemd (PID1)
+# считает такое устройство «busy not ready» и никогда не активирует
+# dev-disk-by\x2duuid-*.device — загрузка виснет вечно на
+# «A start job is running for ...» (JobTimeoutSec=infinity, emergency-фолбэка нет).
+#
+# Фикс: на КАЖДОМ событии btrfs-блочного устройства повторить чек готовности
+# и записать ТЕКУЩУЮ истину (1/0) — перекрыв sticky-0, когда ФС стала полной.
+# Re-trigger (строка :15 самого 64-btrfs.rules либо ручной udevadm trigger)
+# даёт застрявшему диску ре-чек и разблокирует device-unit.
+#
+# Верифицировано: diag5l (2026-12-23, qemu-полигон) — правило доставляется
+# dracut в initrd, пишет SYSTEMD_READY=1 на change-событиях здорового пула,
+# штатная загрузка не ломается. Механизм гонки: kernel super.c
+# (BTRFS_IOC_DEVICES_READY), systemd src/core/device.c (DEVICE_BUSY_NOT_READY),
+# udev-builtin-btrfs.c. Детали: openspec change kernel-update-automation
+# (tasks.md, Workflow follow-up), roles/kernel/README.md.
+SUBSYSTEM=="block", ACTION!="remove", ENV{ID_FS_TYPE}=="btrfs"
+IMPORT{builtin}="btrfs ready $devnode"
+ENV{ID_BTRFS_READY}=="1", ENV{SYSTEMD_READY}="1"
+ENV{ID_BTRFS_READY}=="0", ENV{SYSTEMD_READY}="0"

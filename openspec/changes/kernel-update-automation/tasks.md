@@ -37,6 +37,7 @@
 - [ ] 5.4 `run.sh <test-id>`: фабрика overlay из баз → qemu (serial.sock, qmp.sock, serial.log, hostfwd-ssh) → генерация inventory в `.qemu/runs/<id>/inventory.ini` (гость по localhost:port) → выполнение сценария → report.json → clean.sh (откат = удаление overlay). Проверка: прогон-пустышка стартует гостя, `ansible -i .qemu/runs/<id>/inventory.ini <guest> -m ping` успешен, `clean.sh` возвращает систему в состояние баз (sha256 overlay-файлов удалены, следующий run идентичен)
 - [ ] 5.5 Сценарии матрицы T1–T6, T8 как scripts сценарии (T7 — см. 5.7): T1 штатное обновление; T2 поломка main-записи → fallback ESP; T3 panic → recordfail → safety; T4 отвязка флешки через QMP → загрузка со второй; T5 отвязка диска пула → raid1 degraded грузит; T6 серия из 3 обновлений → retention+safety валидна; T8 livecd-загрузка → serial-диагностика → chroot-фикс. Проверка: `matrix.sh` прогоняет все сценарии на UEFI-топологии, report.json зелёный; serial.log каждого сценария сохраняет артефакты для разбора
   - Статус 2026-12-23: T1 T2 T3 T4 T6 T8 — ЗЕЛЁНЫЕ (матрица #7, база hostonly=no, buildstamp 2026_12_23-08_49_48; фикс by-uuid-гонки — commit 1098b23). T5 — ОТЛОЖЕН решением оператора и детерминированно блокирован (FAIL rc=124, 3/3 прогона) двумя «стенами» (diag 2026-12-23: rd.break-шелл initrd + host loop-тесты): (1) systemd device-unit `dev-disk-by\x2duuid-<пул>.device` застревает в `inactive dead` при единственном (degraded) диске пула — symlink существует и валиден, blkid/монтирование работают, но юнит не plug'ится ни одним проверенным средством (`udevadm trigger --action=add/change`, `systemctl restart` — «not applicable for device unit», sysfs-uevent — ядро отвергает -22); в норме (2 диска пула) юнит срабатывает после скана второго устройства; systemd вообще не видит пул-диск (нет by-id-ata/by-path юнитов для QTST-POOL-0, в отличие от ESP-дисков). (2) монтирование degraded btrfs требует `-o degraded`: в `rootflags=subvol=root` его нет → `BTRFS error: failed to read chunk tree: -2 / open_ctree failed: -2`; dracut сам флаг не добавляет. Прод-импликация — см. Workflow follow-up (degraded-boot)
+  - Уточнение 2026-12-23 (diag5e–l, после ре-прогона PILOT): root cause «стены 1» НАЙДЕН — это не «systemd не видит пул-диск»: `64-btrfs.rules` (btrfs-progs) sticky-ит `SYSTEMD_READY=0` в udev db, когда `BTRFS_IOC_DEVICES_READY` (kernel: скан устройства + `num_devices == total_devices`) проигрывает гонку со сканом соседнего диска пула; на degraded-пуле чек падает детерминированно (диска физически нет). Правило никогда не снимает флаг (при `SYSTEMD_READY=="0"` пропускает ре-чек), а systemd `src/core/device.c` (`DEVICE_BUSY_NOT_READY`) считает диск busy → device-unit не plug'ится → вечный hang. Механизм работает И для здорового пула (интермиттирующая гонка, ~1 из ~12 ребутов — matrix7/PILOT-зелёные были отчасти удачей), И для degraded (детерминированно). Фикс — `70-btrfs-recheck.rules` (роль kernel; README «udev-правило»): ре-чек + запись текущей истины на каждом событии; механизм верифицирован diag5l (правило в initrd, `SYSTEMD_READY=1` на change-событиях, штатная загрузка целая).
 - [x] 5.6 Прогон ролей/плейбуков на госте через генеримый inventory (ansible — consumer полигона; inventory.ini репозитория не трогается): задача/скрипт, применяющий роль kernel v2 к запечённому гостю. Проверка: роль применяется к гостю, `--check` и apply без ошибок; деплой-плейбуки репозитория не изменились (git diff пуст для play*.yaml)
   - Итог 2026-12-23 (qemu-полигон, база hostonly=no, сценарий `scenarios/ROLE.sh` + плейбук `tests/qemu/playbooks/guest-kernel.yaml`, vars `tests/qemu/vars/guest.yaml`): check-first `--check --diff` rc=0/failed=0 → apply ok=14 changed=4 failed=0 → верификация (4 скрипта роли в /usr/local/sbin, expectation-файл, dracut-конфиг 99-home-it.conf, built-in чек-лист на конфиге гостя) — все PASS → идемпотентность (второй apply changed=0). Деплой-плейбуки репозитория не тронуты (git diff пуст для play*.yaml/deploy-*.yaml).
   - Вскрыт и починен латентный баг роли: `kernel-check-builtins.sh` отвергал пустой список `--forbid-y` (`${2:?...}` → `${2-}`); у гостя `forbid_y: []` (нет out-of-tree) — apply падал на пустом списке (`--forbid-y требует список`, rc=2). `--check` «проходил», т.к. command-задачи в check-режиме пропускаются. Прод-хосты (непустой forbid_y: nvidia/gpu_unlock) не затронуты.
@@ -80,7 +81,23 @@
   лишён `degraded` → degraded btrfs mount падает (`open_ctree failed: -2`);
   dracut флаг сам не добавляет. Фикс стены (2) проверен на host: добавление
   `degraded` в rootflags безвреден для целой ФС (монтируется OK) — но не применён
-  (решение: отдельная работа). Стена (1) требует upstream-разбора
-  (dracut/btrfs/systemd) либо dracut-хук-обхода. Детали — заметка в 5.5. T5 в
+  (решение: отдельная работа). Детали — заметка в 5.5. T5 в
   матрице остаётся красным (блокирован); зелёная матрица-минус-T5 (предусловие
   миграции для ai-топологии) достигнута (матрица #7).
+  **Обновление 2026-12-23 (diag5e–l): root cause стены (1) найден; для здорового
+  кейса починен.** Механизм: `64-btrfs.rules` sticky-ит `SYSTEMD_READY=0` в udev
+  db (чек `BTRFS_IOC_DEVICES_READY` — kernel `fs/btrfs/super.c`: скан устройства
+  + `num_devices == total_devices` — проигрывает гонку со сканом соседнего диска
+  пула; на degraded падает детерминированно — диска нет), правило флаг никогда
+  не снимает, а systemd (`src/core/device.c`, `DEVICE_BUSY_NOT_READY`) не plug'ит
+  device-unit → вечный hang без emergency-фолбэка (`JobTimeoutSec=infinity`).
+  Тот же механизм интермиттирует и на ЗДОРОВОМ пуле (~1 из ~12 ребутов; прежний
+  «фикс» hostonly=no лишь снизил частоту — matrix7/PILOT-зелёные были отчасти
+  удачей). Фикс: `70-btrfs-recheck.rules` (роль kernel — ре-чек + запись текущей
+  истины на каждом событии; dracut подхватывает автоматически; механизм
+  верифицирован diag5l; для 2-дискового пула «оба застряли» невозможен — второй
+  чек всегда ready → ре-триггер из `64-btrfs.rules:15`). **Не починено (отдельная
+  работа):** degraded-кейс — чек честно вернёт 0 (диска нет), hang остаётся;
+  опция перевести hang в чистый отказ: `rd.timeout=<N>` (JobTimeoutSec →
+  «Timed out waiting for device» → emergency + rdsosreport) — на решение
+  оператора. Стена (2) (rootflags `degraded`) — без изменений.
