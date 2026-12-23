@@ -1,0 +1,16 @@
+# Managed by ansible. Editing is useless
+# Sheridan
+
+[Unit]
+Description=Switch journald to persistent storage after log disk mount
+Wants={{ journald.switch_after_mount }}
+After={{ journald.switch_after_mount }}
+Requires={{ journald.switch_after_mount }}
+ConditionPathExists=/var/log/journal
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/journalctl --flush
+
+[Install]
+WantedBy=multi-user.target

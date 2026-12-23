@@ -23,3 +23,28 @@
     systemd:
       name: systemd-journald
       enabled: yes
+
+  - name: Deploying journald switch-after-mount unit
+    template:
+      src: etc/systemd/system/switch-after-mount.service.j2
+      dest: /etc/systemd/system/journald-switch-after-mount.service
+      owner: root
+      group: root
+      mode: 0644
+    when: journald.switch_after_mount | length > 0
+
+  - name: Enabling and starting journald switch-after-mount unit
+    systemd:
+      name: journald-switch-after-mount.service
+      enabled: yes
+      state: started
+      daemon_reload: yes
+    when: journald.switch_after_mount | length > 0 and not ansible_check_mode
+
+  - name: Removing journald switch-after-mount unit (switch_after_mount is empty)
+    file:
+      dest: /etc/systemd/system/journald-switch-after-mount.service
+      state: absent
+    when: journald.switch_after_mount | length == 0
+    notify:
+    - systemd daemon reload

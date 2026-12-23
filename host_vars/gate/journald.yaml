@@ -1,0 +1,32 @@
+---
+  # Полное дерево (merged-vars-removal, D7/P3): generic-значения из
+  # roles/journald/defaults/main.yaml + host-оверрайд gate:
+  # switch_after_mount — mount-юнит, после которого oneshot-юнит переключает
+  # journald с volatile на persistent (change journald-persistent-gate, D1/D3).
+  journald:
+    switch_after_mount: storage-hdd.mount
+    # Значения хоста (ручная подстройка 2026-07-18; drift выявлен check-first
+    # change journald-persistent-gate, задача 3.1 — решение оператора: сохранить):
+    # defaults роли не совпадают (yes/yes/debug/notice/notice)
+    forward_to_console: no
+    forward_to_wall: no
+    max_level:
+      syslog: emerg
+      kmsg: emerg
+      console: warning
+    storage:
+      compress: yes
+      type: persistent
+      seal: yes
+      split_mode: none
+    sizes:
+      system:
+        max_filesystem_usage: 512M
+        keep_filesystem_free: 128M
+        max_file_size: 32M
+        max_files: 16
+      runtime:
+        max_filesystem_usage: 8M
+        keep_filesystem_free: 64M
+        max_file_size: 2M
+        max_files: 2

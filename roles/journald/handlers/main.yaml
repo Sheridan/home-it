@@ -3,3 +3,7 @@
     systemd:
       name: systemd-journald
       state: restarted
+
+  - name: systemd daemon reload
+    systemd:
+      daemon_reload: yes

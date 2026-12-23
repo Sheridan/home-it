@@ -1,5 +1,8 @@
 ---
   journald:
+    # mount-юнит, после монтирования которого oneshot-юнит переключает journald
+    # с volatile на persistent (journalctl --flush); пусто — юнит не деплоится
+    switch_after_mount: ''
     storage:
       compress: yes
       type: persistent
@@ -16,3 +19,12 @@
         keep_filesystem_free: 64M
         max_file_size: 2M
         max_files: 2
+    # Форвардинг и максимальные уровни (journald.conf.j2): defaults совпадают
+    # с историческими значениями шаблона (рендер других хостов не меняется),
+    # host-оверрайд — в host_vars (см. host_vars/gate/journald.yaml)
+    forward_to_console: yes
+    forward_to_wall: yes
+    max_level:
+      syslog: debug
+      kmsg: notice
+      console: notice
