@@ -5,7 +5,7 @@
 $ORIGIN {{ zone.domain }}.
 $TTL {{ 60*60*8 }}
 @ IN SOA ns.{{ zone.domain }}. root.{{ zone.domain }}. (
-  {{ ansible_date_time.epoch }} ; serial
+  {{ ansible_facts['date_time']['epoch'] }} ; serial
   {{ 60*60*24 }} ; refresh
   {{ 60*15 }} ; rertry
   {{ 60*60*24*7*2 }} ; expire

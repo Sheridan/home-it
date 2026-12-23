@@ -11,7 +11,7 @@
       mode: 0644
     vars:
       hosted_at: "{{ target.hoster | default(inventory_hostname) }}"
-      dist: "{{ hostvars[target.hoster | default(inventory_hostname)].ansible_facts.distribution | default(ansible_distribution) }}"
+      dist: "{{ hostvars[target.hoster | default(inventory_hostname)].ansible_facts.distribution | default(ansible_facts['distribution']) }}"
     notify:
     - reload nginx
 

@@ -1,6 +1,6 @@
 ---
   - name: Устанавливаем необходимые пакеты
-    include_tasks: "{{ ansible_distribution }}/packages.yaml"
+    include_tasks: "{{ ansible_facts['distribution'] }}/packages.yaml"
     tags:
     - packages
 
@@ -8,7 +8,7 @@
     file:
       dest: "{{ item }}"
       state: directory
-      owner: "{{ dist_difference.nginx.user[ansible_distribution] }}"
+      owner: "{{ dist_difference.nginx.user[ansible_facts['distribution']] }}"
     with_items:
       - /etc/nginx/sites
       - /var/log/nginx
@@ -18,8 +18,8 @@
 
   - name: deploy nginx configuration"
     template:
-      owner: "{{ dist_difference.nginx.user[ansible_distribution] }}"
-      group: "{{ dist_difference.nginx.user[ansible_distribution] }}"
+      owner: "{{ dist_difference.nginx.user[ansible_facts['distribution']] }}"
+      group: "{{ dist_difference.nginx.user[ansible_facts['distribution']] }}"
       src: etc/nginx/nginx.conf.j2
       dest: /etc/nginx/nginx.conf
       mode: 0644
@@ -48,7 +48,7 @@
           name: "{{ opencode_proxy.auth.login }}"
           password: "{{ opencode_proxy.auth.password }}"
           owner: root
-          group: "{{ dist_difference.nginx.user[ansible_distribution] }}"
+          group: "{{ dist_difference.nginx.user[ansible_facts['distribution']] }}"
           mode: 0640
         no_log: true
         notify:
@@ -56,8 +56,8 @@
 
       - name: "ai : Deploying nginx configuration"
         template:
-          owner: "{{ dist_difference.nginx.user[ansible_distribution] }}"
-          group: "{{ dist_difference.nginx.user[ansible_distribution] }}"
+          owner: "{{ dist_difference.nginx.user[ansible_facts['distribution']] }}"
+          group: "{{ dist_difference.nginx.user[ansible_facts['distribution']] }}"
           src: etc/nginx/sites/ai.conf.j2
           dest: "/etc/nginx/sites/{{ opencode_proxy.name }}.conf"
           mode: 0644

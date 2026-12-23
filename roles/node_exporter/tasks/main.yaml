@@ -1,19 +1,19 @@
 ---
   - name: Устанавливаем необходимые пакеты
-    include_tasks: "{{ ansible_distribution }}/packages.yaml"
+    include_tasks: "{{ ansible_facts['distribution'] }}/packages.yaml"
     tags:
     - packages
 
   - name: Определение имени юзера
     set_fact:
-      f_node_exporter_user: "{{ 'node_exporter' if ansible_distribution == 'Gentoo' else 'prometheus' }}"
-      f_node_exporter_binary: "{{ '/usr/bin/node_exporter' if ansible_distribution == 'Gentoo' else '/usr/bin/prometheus-node-exporter' }}"
+      f_node_exporter_user: "{{ 'node_exporter' if ansible_facts['distribution'] == 'Gentoo' else 'prometheus' }}"
+      f_node_exporter_binary: "{{ '/usr/bin/node_exporter' if ansible_facts['distribution'] == 'Gentoo' else '/usr/bin/prometheus-node-exporter' }}"
 
   - name: create dirs for node_exporter
     file:
       dest: "{{ item }}"
       state: directory
-      owner: "{{ dist_difference.node_exporter.user[ansible_distribution] }}"
+      owner: "{{ dist_difference.node_exporter.user[ansible_facts['distribution']] }}"
     with_items:
       - /var/lib/node_exporter/textfile_collector
 
@@ -33,9 +33,9 @@
         name: node_exporter
         description: Node exporter service
         restart: on-failure
-        user: "{{ dist_difference.node_exporter.user[ansible_distribution] }}"
+        user: "{{ dist_difference.node_exporter.user[ansible_facts['distribution']] }}"
         exec_start: >
-          {{ dist_difference.node_exporter.binary_path[ansible_distribution] }}
+          {{ dist_difference.node_exporter.binary_path[ansible_facts['distribution']] }}
           {{ enabled_collectors }}
           {{ disabled_collectors }}
           --web.listen-address=[::]:{{ node_exporter.listen.port }}

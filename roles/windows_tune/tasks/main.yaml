@@ -1,7 +1,7 @@
 ---
   - name: Определяем некоторые переменные
     set_fact:
-      mem_one_percent: "{{ (ansible_memtotal_mb/100)|int }}"
+      mem_one_percent: "{{ (ansible_facts['memtotal_mb']/100)|int }}"
 
   - name: Устанавливаем хостнейм на правильный
     win_hostname:

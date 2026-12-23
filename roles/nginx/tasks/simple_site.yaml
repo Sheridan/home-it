@@ -1,8 +1,8 @@
 ---
   - name: "{{ target.name }} : Deploying nginx configuration"
     template:
-      owner: "{{ dist_difference.nginx.user[ansible_distribution] }}"
-      group: "{{ dist_difference.nginx.user[ansible_distribution] }}"
+      owner: "{{ dist_difference.nginx.user[ansible_facts['distribution']] }}"
+      group: "{{ dist_difference.nginx.user[ansible_facts['distribution']] }}"
       src: etc/nginx/sites/simple_site.conf.j2
       dest: "/etc/nginx/sites/{{ target.name }}.conf"
       mode: 0644
@@ -15,7 +15,7 @@
       name: "{{ target.auth.login }}"
       password: "{{ target.auth.pw }}"
       owner: root
-      group: "{{ dist_difference.nginx.user[ansible_distribution] }}"
+      group: "{{ dist_difference.nginx.user[ansible_facts['distribution']] }}"
       mode: 0640
     when: "'auth' in target"
 

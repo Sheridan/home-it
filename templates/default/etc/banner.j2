@@ -1,1 +1,1 @@
-Last reconfigured by ansible: {{ ansible_date_time.date }} {{ ansible_date_time.time }} from {{ ansible_env['SSH_CLIENT'].split() | first }}
+Last reconfigured by ansible: {{ ansible_facts['date_time']['date'] }} {{ ansible_facts['date_time']['time'] }} from {{ ansible_facts['env']['SSH_CLIENT'].split() | first }}

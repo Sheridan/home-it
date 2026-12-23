@@ -1,6 +1,6 @@
 ---
   - name: Устанавливаем необходимые пакеты
-    include_tasks: "{{ ansible_distribution }}/packages.yaml"
+    include_tasks: "{{ ansible_facts['distribution'] }}/packages.yaml"
     tags:
     - packages
     # notify:
