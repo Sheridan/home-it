@@ -357,10 +357,18 @@ install -m644 /usr/src/linux/.config  /boot/config-$KVER-$BUILDSTAMP
 " || die "установка артефактов ядра провалилась"
 
 # каталог dracut.conf.d в системе нет (stage3 его не приносит; роль kernel
-# создаёт его задачей — bake должен то же) — итерация 15:55
+# создаёт его задачей — bake должен то же) — итерация 15:55.
+# hostonly="no" + add_drivers btrfs — КАК В ПРОДЕ (host_vars/ai: kernel.dracut
+# hostonly="no", add_drivers=[btrfs]; design D5 «full-режим»; шаблон роли
+# 99-home-it.conf.j2 default hostonly=no). Прежний hostonly=yes (minimal
+# initrd) вызывал интермиттирующее висение загрузки: udev не создавал by-uuid
+# symlink для btrfs-корня (~12% быстрых загрузок, systemd device-unit ждал
+# «no limit» вечно; матрица-6 T3/T4, T5). Full-initrd (hostonly=no) резолвит
+# by-uuid надёжно — как на проде. Итерация 11:30.
 install -d "$SYS_MNT/etc/dracut.conf.d"
 cat > "$SYS_MNT/etc/dracut.conf.d/99-qtest.conf" <<'DC'
-hostonly=yes
+hostonly="no"
+add_drivers+=" btrfs "
 early_microcode=no
 compress="xz"
 DC
