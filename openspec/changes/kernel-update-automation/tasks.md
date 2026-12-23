@@ -36,6 +36,7 @@
 - [ ] 5.3 `bake.sh`: старт с livecd → разметка → btrfs raid1 → stage3 → chroot → базовая установка (по рецепту install-gentoo.md) → полная сборка ядра (KVM) → dracut → grub на обе флешки → `manifest.yaml` (версии, sha256, серийники, состояние subvol) → базы RO. Guest-шаги — скрипты из `tests/qemu/guest/` с `require_qemu()` + allowlist QTST-серийников, доставка tools-vdisk'ом. Проверка: bake для UEFI-топологии завершается, гость грузится (serial.log содержит приглашение shell), sha256 в manifest совпадает с файлами баз; bake для BIOS-топологии — грузится и с SeaBIOS
 - [ ] 5.4 `run.sh <test-id>`: фабрика overlay из баз → qemu (serial.sock, qmp.sock, serial.log, hostfwd-ssh) → генерация inventory в `.qemu/runs/<id>/inventory.ini` (гость по localhost:port) → выполнение сценария → report.json → clean.sh (откат = удаление overlay). Проверка: прогон-пустышка стартует гостя, `ansible -i .qemu/runs/<id>/inventory.ini <guest> -m ping` успешен, `clean.sh` возвращает систему в состояние баз (sha256 overlay-файлов удалены, следующий run идентичен)
 - [ ] 5.5 Сценарии матрицы T1–T6, T8 как scripts сценарии (T7 — см. 5.7): T1 штатное обновление; T2 поломка main-записи → fallback ESP; T3 panic → recordfail → safety; T4 отвязка флешки через QMP → загрузка со второй; T5 отвязка диска пула → raid1 degraded грузит; T6 серия из 3 обновлений → retention+safety валидна; T8 livecd-загрузка → serial-диагностика → chroot-фикс. Проверка: `matrix.sh` прогоняет все сценарии на UEFI-топологии, report.json зелёный; serial.log каждого сценария сохраняет артефакты для разбора
+  - Статус 2026-12-23: T1 T2 T3 T4 T6 T8 — ЗЕЛЁНЫЕ (матрица #7, база hostonly=no, buildstamp 2026_12_23-08_49_48; фикс by-uuid-гонки — commit 1098b23). T5 — ОТЛОЖЕН решением оператора и детерминированно блокирован (FAIL rc=124, 3/3 прогона) двумя «стенами» (diag 2026-12-23: rd.break-шелл initrd + host loop-тесты): (1) systemd device-unit `dev-disk-by\x2duuid-<пул>.device` застревает в `inactive dead` при единственном (degraded) диске пула — symlink существует и валиден, blkid/монтирование работают, но юнит не plug'ится ни одним проверенным средством (`udevadm trigger --action=add/change`, `systemctl restart` — «not applicable for device unit», sysfs-uevent — ядро отвергает -22); в норме (2 диска пула) юнит срабатывает после скана второго устройства; systemd вообще не видит пул-диск (нет by-id-ata/by-path юнитов для QTST-POOL-0, в отличие от ESP-дисков). (2) монтирование degraded btrfs требует `-o degraded`: в `rootflags=subvol=root` его нет → `BTRFS error: failed to read chunk tree: -2 / open_ctree failed: -2`; dracut сам флаг не добавляет. Прод-импликация — см. Workflow follow-up (degraded-boot)
 - [ ] 5.6 Прогон ролей/плейбуков на госте через генеримый inventory (ansible — consumer полигона; inventory.ini репозитория не трогается): задача/скрипт, применяющий роль kernel v2 к запечённому гостю. Проверка: роль применяется к гостю, `--check` и apply без ошибок; деплой-плейбуки репозитория не изменились (git diff пуст для play*.yaml)
 - [ ] 5.7 T7: эксперимент GRUB↔btrfs-subvol — три кандидата (a: верхнеуровневый подтом boot; b: путь /root/boot; c: set-default 256) на multi-device raid1 (по возможности с block-group-tree). Проверка: зафиксирован победитель по критерию «GRUB reliably видит ядро с FS-tree без скрытых состояний»; результат внесён в design.md (апендикс) и host_vars (правка 2.2)
 
@@ -65,3 +66,18 @@
 - После archive change: обвести архив в openspec/changes/archive, обновить system-specs (sync) — по скиллу openspec-archive-change
 - Удалить/пометить устаревшие ad-hoc скрипты в /usr/src на живых хостах — только после успешных фаз 7.x (не раньше)
 - Eee-linux: когда хост появится в сети — фаза 7.4
+
+- **degraded-boot уязвимость (найдено при diag T5, 2026-12-23; решение оператора
+  2026-12-23 — записать и идти дальше, не чинить в этом change):** прод-хост с
+  мёртвым/отвязанным диском пула НЕ загрузится после ребута — две независимые
+  стены. (1) systemd device-unit для by-uuid root застревает `inactive dead` при
+  единственном диске пула (не plug'ится `udevadm trigger add/change`,
+  `systemctl restart`, sysfs-uevent; в норме срабатывает после скана 2-го диска
+  пула; systemd не видит пул-диск — нет by-id/by-path юнитов). (2) `rootflags`
+  лишён `degraded` → degraded btrfs mount падает (`open_ctree failed: -2`);
+  dracut флаг сам не добавляет. Фикс стены (2) проверен на host: добавление
+  `degraded` в rootflags безвреден для целой ФС (монтируется OK) — но не применён
+  (решение: отдельная работа). Стена (1) требует upstream-разбора
+  (dracut/btrfs/systemd) либо dracut-хук-обхода. Детали — заметка в 5.5. T5 в
+  матрице остаётся красным (блокирован); зелёная матрица-минус-T5 (предусловие
+  миграции для ai-топологии) достигнута (матрица #7).
