@@ -231,7 +231,7 @@ host_vars. Манифест роли (`defaults/main.yaml`) объявляет `
   план без мутаций. Чего скрипт НЕ делает: `make install`/installkernel
   (триггернул бы kernel-install-плагины 90-loaderentry/uki-copy в обход
   генерируемого grub.cfg), grub-генерацию, ESP-синк, перезагрузку.
-- **`kernel-retention.sh`** — ретенション N=2+safety (D7; spec
+- **`kernel-retention.sh`** — retention N=2+safety (D7; spec
   system/boot-layout): keep = 2 последние сборки + safety (последняя сборка
   предыдущего kver) + `--protect`-файлы + legacy running-ядра
   (`uname -r`: kernel-/vmlinuz-/config-/System.map-/initramfs-* без stamp).
@@ -286,7 +286,10 @@ host_vars. Манифест роли (`defaults/main.yaml`) объявляет `
 
 - Расхождения текущего состояния (gate: /boot ext2 на USB-флешке; spc: live-ядро
   на ESP, btrfs-копия протухла) устраняются в фазах 7.2/7.3.
-- Итог T7 (схема GRUB↔btrfs-subvol: boot-подтом / путь `/root/boot` /
-  set-default 256) вносится сюда отдельной правкой после qemu (задачи 2.2/5.7).
+- Итог T7 (2026-12-23, design Апендикс A): победитель — схема (a) верхнеуровневый
+  подтом `boot` (GRUB всегда видит /boot с FS-tree, без скрытых состояний); (b)
+  `/root/boot` — подтверждённый рабочий запасной (текущая схема базы/прода, нулевая
+  миграция); (c) set-default 256 — fail (GRUB игнорирует default-subvol). Миграция
+  на (a) — фаза 7 по хостам.
 - Опции командной строки ядра НЕ дублируем — живут в `grub2.kernel.options`
   (roles/grub2, host_vars/<host>/grub2.yaml).

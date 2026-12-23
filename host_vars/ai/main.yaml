@@ -42,8 +42,11 @@
     - title: "Ядро без gpu_unlock"
       options: ["module_blacklist=gpu_unlock"]
     # Параметры загрузочной схемы (задача 2.2; design D1): целевой путь /boot
-    # на btrfs-пуле. Итог T7 (схема GRUB↔btrfs-subvol) внесётся отдельной
-    # правкой после qemu. Схема и оговорки — roles/kernel/README.md.
+    # на btrfs-пуле. Итог T7 (2026-12-23, design Апендикс A): победитель — схема
+    # (a) верхнеуровневый подтом boot (GRUB всегда видит /boot с FS-tree, без
+    # скрытых состояний); текущая база/прод — схема (b) (`/root/boot` — подтверждённый
+    # рабочий запасной, нулевая миграция); миграция на (a) — фаза 7 по хостам.
+    # Схема и оговорки — roles/kernel/README.md.
     boot_path: /boot
     # Критичные built-in символы (задача 3.5; design D4) — из hw-аудита
     # (lspci/lscpu, журнал doc/kernel-history/2026-12-22): I219-V->e1000e,
