@@ -1,6 +1,78 @@
 ---
   # rx: \(\?P<(.+?)>.+?\)
   # rp: ${$1}
+  # Порядок задач (design D3): legacy-cleanup (до manifest-check!) →
+  # manifest-check → рендер конфига → шаблоны + purge .tpl → enabled+started.
+  #
+  # Legacy-cleanup (design D3/D4): на хостах со старой установкой (git clone
+  # в /opt/observer, пользователь observer с shell /bin/false и root-группой,
+  # юнит-заместитель в /etc/systemd/system) снос выполняется ДО manifest-check.
+  # acct-user существующего пользователя не трогает («Not touching existing
+  # user»), иначе root-группа и /bin/false переживут миграцию. Первый apply на
+  # legacy-хосте закономерно краснеет на manifest-check («пакет не установлен»)
+  # — это сигнал идти на bootstrap через mcp-gentoo (design D3). Guard по shell
+  # делает снос no-op на хостах без legacy, включая хосты, где пользователь уже
+  # создан acct-user (shell /sbin/nologin).
+  # Probe — read-only команда: check_mode: false, чтобы guard был виден и в
+  # --check-отчёте (Migration Plan шаг 2).
+  - name: Probe legacy observer user
+    command: getent passwd observer
+    register: observer_legacy_probe
+    changed_when: false
+    check_mode: false
+    ignore_errors: true
+
+  - name: Фиксируем наличие legacy-установки observer (shell /bin/false)
+    set_fact:
+      observer_legacy_present: "{{ observer_legacy_probe.rc == 0 and observer_legacy_probe.stdout is match('.*:/bin/false$') }}"
+
+  - name: Останавливаем и отключаем legacy-сервис observer
+    systemd:
+      name: observer
+      state: stopped
+      enabled: no
+    when: observer_legacy_present
+
+  - name: Удаляем legacy-юнит observer из /etc
+    file:
+      path: /etc/systemd/system/observer.service
+      state: absent
+    when: observer_legacy_present
+
+  - name: daemon-reload после сноса юнита
+    systemd:
+      daemon_reload: yes
+    when: observer_legacy_present
+
+  # userdel без remove: домашнего каталога у старого пользователя не было
+  # (system_user ставил create_home: False); /var/lib/observer стирается
+  # отдельно (design D4).
+  - name: Удаляем legacy-пользователя observer
+    user:
+      name: observer
+      state: absent
+    when: observer_legacy_present
+
+  - name: Удаляем legacy-группу observer
+    group:
+      name: observer
+      state: absent
+    when: observer_legacy_present
+
+  - name: Стираем /opt/observer
+    file:
+      path: /opt/observer
+      state: absent
+    when: observer_legacy_present
+
+  # Старый session state несовместим с новым форматом; пакет recre-ит каталог
+  # (keepdir + fowners, design D4).
+  - name: Стираем /var/lib/observer
+    file:
+      path: /var/lib/observer
+      state: absent
+    when: observer_legacy_present
+
   # packages_to_check разрешается через set_fact в контексте ЭТОЙ роли:
   # vars на include_role вычисляются лениво в контексте portage-роли (see D4).
   - name: Готовим манифест пакетов к проверке
@@ -16,86 +88,74 @@
     tags:
     - packages
 
-  - name: Setup observer user
-    import_role:
-      name: system_user
-      tasks_from: setup_user
-    vars:
-      user:
-        name: "{{ observer_user }}"
-        comment: Observer and alerter
-        groups:
-        - root
-        - portage
-        - systemd-journal
+  # Дополнительные группы пользователя (решение оператора 2026-12-24):
+  # пользователя создаёт acct-user при merge пакета (существующего не
+  # трогает), поэтому доп. группы — зона Ansible: задача идемпотентна
+  # (append), переживает повторные merge и пересоздание пользователя.
+  # portage нужен logfile-правилам: /var/log/emerge*.log с владельцем
+  # portage:portage 660 (иначе — Permission denied-шторм в журнале).
+  # До manifest-check задача не доходит: без пакета пользователя нет.
+  - name: Включаем observer в дополнительные группы
+    user:
+      name: '{{ observer_user }}'
+      groups: '{{ observer_extra_groups }}'
+      append: yes
 
-  - name: Создаём каталоги для наблюдателя
-    file:
-      dest: "{{ item }}"
-      state: directory
-      owner: "{{ observer_user }}"
-      group: "{{ observer_user }}"
-      mode: 0755
-    with_items:
-      - "{{ observer_install_path }}"
-      - "{{ observer_config_path }}"
-      - "{{ observer_templates_path }}"
-      - "{{ storage_folder }}"
-
-  - name: Клонируем observer
-    git:
-      repo: https://github.com/Sheridan/observer.git
-      dest: '{{ observer_install_path }}'
-    notify:
-    - restart observer
-
-  - name: deploy observer configuration
+  # Конфиг из repo-шаблона (единственный источник правды). В файле telegram-
+  # токены — no_log, чтобы значения не попадали в check/diff-вывод и логи
+  # прогона (прецедент: /etc/portage/mcp-gentoo.toml роли mcp-gentoo).
+  # Права 0640 observer:observer — по образцу пакета (design D6).
+  - name: Деплоим /etc/observer/config.yaml
     template:
       src: etc/observer/config.yaml.j2
-      dest: /etc/observer/config.yaml
+      dest: '{{ observer_config_path }}/config.yaml'
       owner: '{{ observer_user }}'
-      mode: 0644
+      group: '{{ observer_user }}'
+      mode: '0640'
     notify:
     - restart observer
+    no_log: true
 
-  - name: Проверка наличия директорий шаблонов
-    file:
-      path: '{{ observer_templates_path }}/{{ item.path }}'
-      state: directory
-      mode: 0755
-      owner: '{{ observer_user }}'
-    with_filetree: templates/etc/observer/templates/
-    when: item.state == 'directory'
-
-  - name: Копируем шаблоны
-    template:
+  # Шаблоны (design D7): default_footer.j2 — в собственности роли (старый
+  # облик 🕰 timestamp + 💻 host, перекрывает пакетный минимальный ▶◀ через
+  # CONFIG_PROTECT) + telegram/<rule>.j2 для всех правил доставки. Каталог
+  # /etc/observer/templates (и telegram/) ставит пакет — роль каталоги не
+  # создаёт. Модуль copy, НЕ template: файлы — Jinja2-шаблоны рантайма
+  # observer (рендерит сервис на событии, контекст — поля события), Ansible
+  # их рендерить не должен; template-модуль упал бы на полях событий
+  # (rsync_url, package, …), которых в контексте Ansible нет.
+  - name: Деплоим шаблоны observer
+    copy:
       src: '{{ item.src }}'
       dest: '{{ observer_templates_path }}/{{ item.path }}'
-      mode: 0644
+      mode: '0644'
       owner: '{{ observer_user }}'
     with_filetree: templates/etc/observer/templates/
     when: item.state == 'file'
 
-  - name: Install observer service
-    import_role:
-      name: systemd_unit
-      tasks_from: setup_service
-    vars:
-      service:
-        name: observer
-        description: Observer service for pushing alerts from many to many
-        user: "{{ observer_user }}"
-        group: portage
-        restart_sec: 30s
-        exec_start: >-
-          /usr/bin/python3
-          -u
-          {{ observer_install_path }}/observer.py
-          {{ observer_config_path }}/config.yaml
-        after:
-        - network-online.target
-        wanted_by:
-        - multi-user.target
-        on_changed: restarted
-        state: started
-        enabled: yes
+  # Безусловный purge старых *.tpl (design D7): мёртвому formatter'у они
+  # невидимы, но мусор; безусловно (вне guard'а legacy), чтобы пережить
+  # частичную миграцию.
+  - name: Ищем legacy-шаблоны .tpl в каталоге observer
+    find:
+      paths: '{{ observer_templates_path }}'
+      patterns: '*.tpl'
+      recurse: yes
+    register: observer_legacy_tpl
+
+  - name: Удаляем legacy-шаблоны .tpl
+    file:
+      path: '{{ item.path }}'
+      state: absent
+    loop: '{{ observer_legacy_tpl.files }}'
+    loop_control:
+      label: '{{ item.path }}'
+
+  # Сервис: enabled+started (design D5; юнит ставит пакет в /usr/lib — роль
+  # свой юнит не создаёт: дубль = рассинхрон; /etc-заместитель под снос).
+  # Check-mode-safe.
+  - name: Убеждаемся, что сервис observer включён и запущен
+    systemd:
+      name: observer
+      enabled: yes
+      state: started

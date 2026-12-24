@@ -4,15 +4,25 @@
 
 
   session_storage:
-    storage_folder: /var/lib/observer
+    storage_folder: {{ storage_folder }}
 
   formatter:
-    templates_path: /etc/observer/templates
+    templates_path: {{ observer_templates_path }}
 
   output:
     telegram:
-      token: '{{ telegram.bots.logger.token }}'
-      ipv4: yes
+      # Пул токенов (round-robin, апстрим): оба бота — в одном конфиге,
+      # target'ов один (чат log), поэтому пул — единственная рабочая
+      # раскладка (design D6). Токены — из vault (vars/telegram.yaml).
+      tokens:
+      - '{{ telegram.bots.logger.token }}'
+      - '{{ telegram.bots.alerter.token }}'
+      # Ключа ipv4 нет намеренно: апстрим опцию упразднил (change
+      # preferred-ip-protocol, 2026-12-24) — наличие ключа роняет startup
+      # с ValueError. Вместо неё preferred_protocol (default ipv6): A и
+      # AAAA резолвятся вместе, предпочтительное семейство диалится первым,
+      # второе — fallback. Решение оператора 2026-12-24 «пусть пробует и
+      # IPv6» обеспечено дефолтом.
       targets:
       - name: Observers
         destination:
@@ -38,7 +48,6 @@
 {% endfor %}
 
     logfile:
-      positions_file: {{ observer_positions_file }}
       rules:
 {% for entry in observer_logfile | default([]) %}
       - name: "{{ entry.name }}"
@@ -60,11 +69,3 @@
       outputs:
         - Observers
 {% endif %}
-
-  {% if observer_proxy is defined -%}
-  proxy:
-    host: '{{ observer_proxy.addr }}'
-    port: {{ observer_proxy.port }}
-    type: '{{ observer_proxy.proto }}'
-  {# -#}
-  {%- endif %}

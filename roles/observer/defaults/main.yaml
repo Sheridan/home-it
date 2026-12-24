@@ -1,14 +1,30 @@
 ---
-  # Манифест пакетов роли — проверка через check_packages (see package-manifest)
+  # Манифест пакета роли — проверка через check_packages (see package-manifest).
+  #
+  # app-admin/observer — live-ebuild из оверлея babylon_5 (KEYWORDS="") —
+  # keyword-сверка отключена (check_keyword: false); версия запинена
+  # (=app-admin/observer-9999) — vartree.match принимает пин (образец —
+  # манифест роли mcp-gentoo). USE systemd — требование: без флага нет
+  # юнита и journal-биндингов (ранний читаемый drift, design D2); USE
+  # включён по умолчанию через profiles/package.use оверлея. Установка и
+  # пересборка — через mcp-gentoo, не Ansible (роль — детектор drift'а).
   packages:
-  - { name: dev-python/requests }
-  - { name: dev-python/python-systemd }
-  - { name: dev-python/pyyaml }
-  - { name: dev-python/bottle }
+  - name: "=app-admin/observer-9999"
+    check_keyword: false
+    use:
+      enabled:
+      - systemd
 
-  observer_install_path: /opt/observer
   observer_config_path: /etc/observer
   observer_templates_path: /etc/observer/templates
-  observer_positions_file: /tmp/observer.positions
   observer_user: observer
-  storage_folder: /var/lib/observer
+
+  # Дополнительные группы пользователя observer (решение оператора
+  # 2026-12-24): пользователя при merge создаёт acct-user/observer и не
+  # трогает существующих — членство в доп. группах зона Ansible (задача
+  # роли, идемпотентна). portage — функциональное членство: logfile-
+  # правила читают /var/log/emerge*.log (владелец portage:portage, 660).
+  observer_extra_groups:
+  - portage
+
+  storage_folder: /var/lib/observer/storage

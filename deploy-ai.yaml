@@ -1,5 +1,5 @@
 ---
-# Точечный деплой-плейбук хоста ai (роли kernel + grub2).
+# Точечный деплой-плейбук хоста ai (роли kernel + grub2 + observer).
 # openspec change kernel-update-automation: транспорт выкатки для фазы 7.1
 # (решение оператора 2026-12-22; пробел зафиксирован при задаче 3.3).
 #
@@ -14,12 +14,21 @@
 # реальный grub.cfg ai — рукописный на ESP, переход на генерируемую цепочку
 # — задача 7.1 (check-first покажет все диффы).
 #
+# observer на ai (openspec change observer-ebuild-migration, design D8):
+# путь доставки у ai был — хост разведён вне ansible; vars_files (vault +
+# telegram) нужны рендеру конфига роли. Legacy-снос на ai не требуется
+# (legacy-установки никогда не было) — guard делает cleanup no-op.
+#
 # Прогон (workflow скилла kernel-update, шаг [1]):
 #   ansible-playbook deploy-ai.yaml --check --diff --limit ai --tags kernel
 #   -> доклад диффов оператору -> ЯВНОЕ РАЗРЕШЕНИЕ -> apply:
 #   ansible-playbook deploy-ai.yaml --limit ai --tags kernel
 - hosts: ai
   remote_user: root
+  vars_files:
+  - vars/vault.yaml
+  - vars/telegram.yaml
   roles:
   - { role: kernel, tags: kernel }
   - { role: grub2, tags: grub2 }
+  - { role: observer, tags: observer }
