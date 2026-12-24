@@ -23,6 +23,7 @@
   - { role: sshd, tags: sshd }
   - { role: logrotate, tags: logrotate }
   - { role: journald, tags: journald }
+  - { role: letsencrypt, tags: letsencrypt }
   - { role: bind, tags: bind }
   - { role: dyn_dns, tags: dyn_dns }
   - { role: dhcp, tags: dhcp }

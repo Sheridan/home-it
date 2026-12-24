@@ -14,18 +14,28 @@
     - reload named
     register: zone_hosts
 
+  # zones.include рендерим безусловно: волатильного контента нет, рендер
+  # идемпотентен; под guard он попадал только при смене hosts-файла, и
+  # изменения update-policy не доезжали до хоста (see letsencrypt-renewal D4)
+  - name: "{{ zone.domain }} : Make zone include configuration"
+    template:
+      src: etc/bind/pri/domain.external.zones.include.j2
+      dest: "/etc/bind/pri/{{ zone.domain }}.zones.include"
+      owner: root
+      group: root
+      mode: 0644
+    notify:
+    - reload named
+
+  # zone-файл содержит epoch-серийный — перерендериваем только при смене
+  # записей, иначе named будет перезагружаться на каждом деплое
   - name: "{{ zone.domain }} : Make zone configuration"
     template:
-      src: "{{ filename.src }}"
-      dest: "{{ filename.dst }}"
+      src: etc/bind/pri/domain.external.zone.j2
+      dest: "/etc/bind/pri/{{ zone.domain }}.zone"
       owner: root
       group: root
       mode: 0644
     when: zone_hosts.changed
-    loop:
-      - {src: etc/bind/pri/domain.external.zones.include.j2, dst: "/etc/bind/pri/{{ zone.domain }}.zones.include" }
-      - {src: etc/bind/pri/domain.external.zone.j2,          dst: "/etc/bind/pri/{{ zone.domain }}.zone" }
-    loop_control:
-      loop_var: filename
     notify:
     - reload named

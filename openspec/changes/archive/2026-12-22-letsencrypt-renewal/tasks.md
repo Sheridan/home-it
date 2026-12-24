@@ -1,0 +1,38 @@
+# Tasks
+
+## 1. Роль letsencrypt: ключ, hooks, таймер (repo)
+
+- [x] 1.1 Расширить `roles/letsencrypt/defaults/main.yaml` блоком `letsencrypt`: `key_name: acme`, `key_file: /etc/bind/acme.key`, пути hook-скриптов (`/usr/local/bin/acme-dns-auth.sh`, `/usr/local/bin/acme-dns-cleanup.sh`), deploy-hook (`/etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh`), имя таймера `certbot-renew` и расписание `*-*-* 04,16:17` — сверить со design D3/D5; проверка: `ansible-playbook deploy-gate.yaml --limit gate --tags letsencrypt --list-tasks` не падает, переменные видны
+- [x] 1.2 Задача генерации TSIG-ключа по образцу dyn_dns (stat → `tsig-keygen -a hmac-sha256 acme` при отсутствии → copy в `{{ letsencrypt.key_file }}`, owner root / group named / mode 0640, notify reload named); проверка: в check-прогоне задача присутствует и не падает, после apply — `/etc/bind/acme.key` существует с режимом 0640 root:named
+- [x] 1.3 Шаблоны hook-скриптов: auth — nsupdate добавляет `TXT _acme-challenge.<CERTBOT_DOMAIN>` (TTL 60, ключ из `letsencrypt.key_file`, сервер 127.0.0.1), затем ожидает видимость записи (цикл `dig +short TXT ... @127.0.0.1`, таймаут ~120 с, ненулевой exit при таймауте); cleanup — nsupdate удаляет TXT; проверка: `bash -n` на отрендеренных скриптах, на хосте — ручной прогон auth-hook с тестовым доменом/токеном и последующим cleanup (TXT появилась и исчезла в зоне)
+- [x] 1.4 Шаблон deploy-hook `reload-nginx.sh` (`systemctl reload nginx-daemon`, mode 0755) + задача развёртывания в `/etc/letsencrypt/renewal-hooks/deploy/`; проверка: `bash -n`, после apply файл на месте и исполняемый
+- [x] 1.5 Задача таймера через `systemd_unit/setup_timer` (import_role, vars `timer:` — name/description/start_at/command `certbot renew --manual-auth-hook=... --manual-cleanup-hook=...`/user root), по образцу logrotate; проверка: после apply `systemctl list-timers` показывает `certbot-renew.timer` (enabled, активирован), `systemctl start certbot-renew.service` завершается с кодом 0
+
+## 2. Роли bind и systemd_unit: update-policy, зачистка, check-режим (repo)
+
+- [x] 2.1 `roles/bind/templates/etc/bind/named.conf.j2`: добавить `include "/etc/bind/acme.key";` рядом с `dyn_dns.key`; удалить строку `include "/etc/bind/pri/cephos.live.zones.include";` (design D3/D7); проверка: check-прогон с `--diff` показывает оба изменения
+- [x] 2.2 `roles/bind/templates/etc/bind/pri/domain.external.zones.include.j2`: заменить `allow-update { none; }` на `update-policy { grant acme. name _acme-challenge.<zone>. txt; }` (точное имя + тип; формулировку grant сверить по ARM BIND 9 и `named-checkconf`) + добавить `journal "dyn-<zone через дефис>";` относительным именем (требование спеки gate/dns); проверка: `named-checkconf -z` на отрендеренном конфиге на хосте без ошибок
+- [x] 2.3 `roles/bind/tasks/deploy_zone.yaml`: разделить `Make zone configuration` — zones.include рендерить безусловно (волатильного контента нет), guard `when: zone_hosts.changed` оставить только для zone-файла (epoch-серийный); иначе update-policy из 2.2 не доедет до хоста (вскрыто check-run'ом, design D4); проверка: check-run diff показывает новый `/etc/bind/pri/sheridan-home.ru.zones.include` с journal+update-policy
+- [x] 2.4 `roles/systemd_unit/tasks/setup_timer.yaml`: в задачу «Включаем таймер» добавить `and not ansible_check_mode` к when (паттерн dyn_dns) — в check-режиме юнит-файл не записан и systemd-модуль не находит новый сервис; проверка: check-run с `--tags letsencrypt` проходит до конца без `Could not find the requested service certbot-renew.timer`
+
+## 3. Плейбук и реестры (repo)
+
+- [x] 3.1 `deploy-gate.yaml`: добавить `- { role: letsencrypt, tags: letsencrypt }` ПЕРЕД ролью bind (ключевик должен появиться до include в named.conf — design D3); проверка: `ansible-playbook deploy-gate.yaml --limit gate --list-tasks` показывает задачи letsencrypt раньше bind
+- [x] 3.2 `TODO.md`: запись в «Будущие работы» про делегацию `sheridan-home.ru` — 4 из 5 NS мертвы (REFUSED/timeout, проверено 2026-12-22), живой только NS на динамическом IP gate; влияет на надёжность DNS-01 валидации и публичного DNS; варианты: чистка делегации у регистратора или оживление secondaries; отдельной строкой — идея мониторинга истечения сертификатов (telegraf x509 / observer) и сиротский zone-файл на gate `/etc/bind/pri/xn--d1aacby7c9a.xn--p1ai.zone` (домен `дедушке.рф`, файл от января 2022, на named.conf не ссылается, в repo отсутствует) — кандидат на удаление; проверка: записи в файле
+
+## 4. Check-прогон (до apply)
+
+- [x] 4.1 `ansible-playbook deploy-gate.yaml --limit gate --tags letsencrypt,bind --check --diff --skip-tags packages` — результат доложить оператору; при `DEPRECATION WARNING` в выводе — занести в `DEPRECATION.md` (правило 7 AGENTS.md); проверка: прогон завершается без ошибок, диффы ожидаемые
+
+## 5. Деплой и проверка на хосте (выполняет пользователь, с разрешения оператора)
+
+- [x] 5.1 Apply: `ansible-playbook deploy-gate.yaml --limit gate --tags letsencrypt,bind` — проверка: named активен (`systemctl status named`, `rndc status`), в journal нет ошибок update-policy/journal/include
+- [x] 5.2 Round-trip nsupdate с ключом `acme`: добавить тестовый TXT в `_acme-challenge.sheridan-home.ru` → виден через `dig @127.0.0.1` → удалить; затем попытаться ключом обновить чужую запись (напр. A `ai`) → ожидаем REFUSED; проверка: сценарии спеки «Валидация challenge» и «Ключ не даёт менять чужие записи» выполнены
+- [x] 5.3 Зачистка `cephos.live`: удалить на хосте сиротские `/etc/bind/pri/cephos.live.zones.include` и `/etc/bind/pri/cephos.live.zone` (оба файла в repo отсутствуют), затем `certbot delete --cert-name cephos.live`; проверка: `certbot certificates` показывает только `sheridan-home.ru`, named перезапускается без ошибок
+- [x] 5.4 Миграция линии `sheridan-home.ru` с `installer = nginx` (design D6). Основной путь: убрать строку `installer = nginx` из `/etc/letsencrypt/renewal/sheridan-home.ru.conf`. Запасной (если certbot 5.5.0 вернёт installer или откажется продлевать без него): delete + перевыпуск `certbot certonly --cert-name sheridan-home.ru -d '*.sheridan-home.ru' --manual --manual-auth-hook=... --manual-cleanup-hook=...` — имя линии и набор идентификаторов должны совпасть с текущими: каталог `/etc/letsencrypt/live/sheridan-home.ru/` захардкожен в `group_vars/all/ssl.yaml`, а текущий сертификат — только wildcard `*.sheridan-home.ru` (apex в SAN нет, проверено openssl); в запасном пути тест механизма выполняется здесь же. Проверка: в conf нет строки `installer`
+- [x] 5.5 Первичное продление (тест механизма): `certbot renew --manual-auth-hook=/usr/local/bin/acme-dns-auth.sh --manual-cleanup-hook=/usr/local/bin/acme-dns-cleanup.sh` (при прогоне по ssh без TTY certbot спит случайно 1–480 с перед продлением — для теста добавить `--no-random-sleep-on-renew`; если CLI-hooks при renew не подхватятся — проверить ключи manual-hooks в renewal-conf, design D2). Если 5.4 выполнен запасным путём — здесь проверяется только чистое завершение команды (срок уже свежий, renewal не требуется). Проверка: `certbot certificates` — новый срок ~90 дней; снаружи `openssl s_client -connect ai.sheridan-home.ru:443 -servername ai.sheridan-home.ru` — notAfter обновлён, SAN = `*.sheridan-home.ru`; конфиги nginx не changed (сверка контрольных сумм `/etc/nginx` до/после); в renewal-conf installer не воскрес; `systemctl start certbot-renew.service` → exit 0
+
+## Workflow follow-up
+
+- Архивация change после успешного деплоя и верификации: `openspec-archive-change` (синк спеки `gate/tls-certificates` в основные спеки)
+- Follow-up (отдельный change, по решению оператора): чистка lame-делегации `sheridan-home.ru` у реграратора; мониторинг истечения сертификатов

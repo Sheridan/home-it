@@ -6,7 +6,15 @@ zone "{{ zone.domain }}" in
 {
   type master;
   file "/etc/bind/pri/{{ zone.domain }}.zone";
-  allow-update { none; };
+  # journal — в рабочем каталоге named (/var/bind), он записуем;
+  # в /var/bind/pri named писать не может (see gate/dns, letsencrypt-renewal D4)
+  journal "dyn-{{ zone.domain | replace('.', '-') }}";
+  # TSIG-ключ acme генерирует роль letsencrypt; grant — только TXT-записи
+  # _acme-challenge этой зоны (RFC 2136 для Let's Encrypt DNS-01)
+  update-policy
+  {
+    grant acme. name _acme-challenge.{{ zone.domain }}. txt;
+  };
   notify explicit;
   also-notify
   {

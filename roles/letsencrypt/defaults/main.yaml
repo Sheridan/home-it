@@ -3,3 +3,17 @@
   packages:
   - { name: app-crypt/certbot }
   - { name: app-crypt/certbot-nginx }
+
+  # Автоматическое продление Let's Encrypt через DNS-01: nsupdate в локальный
+  # BIND (grant на _acme-challenge — в roles/bind), таймер certbot-renew.
+  # Ключ генерируется на хосте (паттерн dyn_dns), в repo/vault не попадает.
+  # See openspec change letsencrypt-renewal.
+  letsencrypt:
+    key_name: acme
+    key_file: /etc/bind/acme.key
+    auth_hook_path: /usr/local/bin/acme-dns-auth.sh
+    cleanup_hook_path: /usr/local/bin/acme-dns-cleanup.sh
+    deploy_hook_path: /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+    nginx_unit: nginx-daemon
+    timer_name: certbot-renew
+    timer_start_at: "*-*-* 04,16:17"

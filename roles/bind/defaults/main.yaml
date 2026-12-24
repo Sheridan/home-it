@@ -1,5 +1,5 @@
 packages:
-- { name: net-dns/bind, use: { enabled: [dlz, geoip, json, xml] } }
+- { name: net-dns/bind, use: { enabled: [geoip, xml] } }
 
 bind:
   logging:

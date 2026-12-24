@@ -1,0 +1,12 @@
+#!/bin/sh
+# Managed by ansible. Editing is useless
+# Sheridan
+#
+# Deploy-hook certbot: перезагружает nginx после успешного продления
+# (каталог renewal-hooks/deploy certbot сканирует нативно).
+# Конфиги nginx при этом не меняются — линия продляется без installer'а
+# (see letsencrypt-renewal D5/D6).
+
+set -eu
+
+systemctl reload {{ letsencrypt.nginx_unit }}

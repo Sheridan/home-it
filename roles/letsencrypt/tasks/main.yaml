@@ -13,3 +13,75 @@
       tasks_from: check_packages
     tags:
     - packages
+
+  # TSIG-ключ для динамических обновлений зоны sheridan-home.ru (паттерн
+  # dyn_dns): генерируется на хосте, секрет в repo/vault не попадает.
+  # Grant'ит этот ключ в update-policy зоны — roles/bind (see letsencrypt-renewal D3/D4).
+  - name: Проверяем наличие TSIG-ключа ACME
+    stat:
+      path: "{{ letsencrypt.key_file }}"
+    register: letsencrypt_key_stat
+
+  - name: Генерируем TSIG-ключ для DNS-01
+    command: "tsig-keygen -a hmac-sha256 {{ letsencrypt.key_name }}"
+    when: not letsencrypt_key_stat.stat.exists
+    register: letsencrypt_key_gen
+    changed_when: true
+
+  - name: Устанавливаем TSIG-ключ
+    copy:
+      content: "{{ letsencrypt_key_gen.stdout }}\n"
+      dest: "{{ letsencrypt.key_file }}"
+      owner: root
+      group: named
+      mode: 0640
+    when: letsencrypt_key_gen is changed
+    notify: reload named
+
+  - name: Создаём каталог renewal-hooks
+    file:
+      path: "{{ letsencrypt.deploy_hook_path | dirname }}"
+      state: directory
+      owner: root
+      group: root
+      mode: 0755
+
+  - name: Устанавливаем hook-скрипт DNS-01 (auth)
+    template:
+      src: usr/local/bin/acme-dns-auth.sh.j2
+      dest: "{{ letsencrypt.auth_hook_path }}"
+      owner: root
+      group: root
+      mode: 0755
+
+  - name: Устанавливаем hook-скрипт DNS-01 (cleanup)
+    template:
+      src: usr/local/bin/acme-dns-cleanup.sh.j2
+      dest: "{{ letsencrypt.cleanup_hook_path }}"
+      owner: root
+      group: root
+      mode: 0755
+
+  - name: Устанавливаем deploy-hook перезагрузки nginx
+    template:
+      src: etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh.j2
+      dest: "{{ letsencrypt.deploy_hook_path }}"
+      owner: root
+      group: root
+      mode: 0755
+
+  # Команда таймера: hooks передаются явно при каждом продлении — персистентность
+  # manual-hooks в renewal-conf ненадёжна (see letsencrypt-renewal D2).
+  # Случайный sleep certbot (1-480s при неинтерактивном запуске) — не отключаем:
+  # это jitter для нагрузки LE; для ручных прогонов есть --no-random-sleep-on-renew.
+  - name: Устанавливаем таймер продления сертификатов
+    import_role:
+      name: systemd_unit
+      tasks_from: setup_timer
+    vars:
+      timer:
+        name: "{{ letsencrypt.timer_name }}"
+        description: "Let's Encrypt certificates renewal"
+        start_at: "{{ letsencrypt.timer_start_at }}"
+        command: "/usr/bin/certbot renew --manual-auth-hook={{ letsencrypt.auth_hook_path }} --manual-cleanup-hook={{ letsencrypt.cleanup_hook_path }}"
+        user: root

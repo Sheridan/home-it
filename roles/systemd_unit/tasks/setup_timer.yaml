@@ -24,10 +24,12 @@
         type: oneshot
         standalone: no
 
+  # в check-режиме юнит-файл не записан — systemd-модуль не найдёт новый
+  # сервис; паттерн роли dyn_dns (see letsencrypt-renewal D5)
   - name: "{{ timer.name }} : Включаем таймер"
     systemd:
       name: "{{ timer.name }}.timer"
       state: restarted
       daemon_reload: yes
       enabled: yes
-    when: ts.changed
+    when: ts.changed and not ansible_check_mode

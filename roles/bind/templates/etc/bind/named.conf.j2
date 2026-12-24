@@ -3,6 +3,8 @@
 # Sheridan
 
 include "/etc/bind/dyn_dns.key";
+# TSIG-ключ для DNS-01 (Let's Encrypt) — генерирует роль letsencrypt
+include "/etc/bind/acme.key";
 
 acl "xfer" { none; };
 
@@ -133,4 +135,3 @@ include "/etc/bind/pri/{{ networks.home.domain }}.zones.include";
 {% for zone in bind.zones %}
 include "/etc/bind/pri/{{ zone.domain }}.zones.include";
 {% endfor %}
-include "/etc/bind/pri/cephos.live.zones.include";

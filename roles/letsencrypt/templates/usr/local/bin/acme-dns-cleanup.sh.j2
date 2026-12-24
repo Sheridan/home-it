@@ -1,0 +1,21 @@
+#!/bin/sh
+# Managed by ansible. Editing is useless
+# Sheridan
+#
+# Убирает TXT-запись _acme-challenge.<domain> после DNS-01 валидации.
+# Вызывается certbot'ом через --manual-cleanup-hook.
+
+set -eu
+
+key="{{ letsencrypt.key_file }}"
+server=127.0.0.1
+
+domain="${CERTBOT_DOMAIN#\*.}"
+name="_acme-challenge.${domain}."
+
+/usr/bin/nsupdate -k "$key" <<EOF
+server ${server}
+zone ${domain}.
+update delete ${name} TXT
+send
+EOF

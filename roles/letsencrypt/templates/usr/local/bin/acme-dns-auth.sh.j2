@@ -1,0 +1,39 @@
+#!/bin/sh
+# Managed by ansible. Editing is useless
+# Sheridan
+#
+# DNS-01 challenge (RFC 2136) для Let's Encrypt: добавляет TXT-запись
+# _acme-challenge.<domain> в локальный BIND (master зоны sheridan-home.ru).
+# Вызывается certbot'ом через --manual-auth-hook; переменные CERTBOT_DOMAIN
+# и CERTBOT_VALIDATION передаёт certbot.
+
+set -eu
+
+key="{{ letsencrypt.key_file }}"
+server=127.0.0.1
+ttl=60
+
+# для wildcard-идентификатора certbot может передать домен с префикс "*." — снимаем
+domain="${CERTBOT_DOMAIN#\*.}"
+name="_acme-challenge.${domain}."
+
+/usr/bin/nsupdate -k "$key" <<EOF
+server ${server}
+zone ${domain}.
+update add ${name} ${ttl} IN TXT "${CERTBOT_VALIDATION}"
+send
+EOF
+
+# nsupdate на мастер применяется синхронно; ожидание видимости записи —
+# страховка от рассинхрона, таймаут ~2 минуты
+i=0
+while [ "$i" -lt 120 ]; do
+  if /usr/bin/dig +short TXT "$name" @"$server" 2>/dev/null | grep -q "$CERTBOT_VALIDATION"; then
+    exit 0
+  fi
+  sleep 1
+  i=$((i + 1))
+done
+
+echo "acme-dns-auth: TXT ${name} не виден на ${server} за 120s" >&2
+exit 1
